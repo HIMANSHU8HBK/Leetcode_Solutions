@@ -12,7 +12,7 @@
 
 ### 1. Explain the bias-variance tradeoff. How do you tell which one is hurting your model?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Expected test error decomposes into three parts: **bias²** (error from a model too simple to represent the true function), **variance** (error from sensitivity to the particular training sample - fitting noise), and irreducible noise. A linear model on a nonlinear problem has high bias; a deep net trained on 500 examples has high variance.
 
@@ -45,7 +45,7 @@ flowchart TD
 
 ### 2. How do you detect overfitting and underfitting in practice, and what do you do about each?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Watch train and validation loss over training. **Underfitting**: both losses are high and close together, or train loss is still steadily decreasing when you stop - the model hasn't extracted the available signal. **Overfitting**: train loss keeps falling while val loss plateaus and then rises - the model is memorizing.
 
@@ -81,7 +81,7 @@ flowchart TD
 
 ### 3. Compare L1 and L2 regularization. Why does L1 produce sparse weights?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Both add a penalty on weight magnitude to the loss. **L2** adds λ‖w‖², shrinking all weights proportionally toward zero but rarely *to* zero. **L1** adds λ‖w‖₁ and drives many weights exactly to zero, performing implicit feature selection.
 
@@ -97,7 +97,7 @@ In practice: L1 matters for linear models and feature selection (lasso); deep le
 
 ### 4. How does dropout work - and what changes between training and inference?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 During training, dropout independently zeroes each activation with probability p (commonly 0.1-0.5), forcing the network not to rely on any single unit and breaking co-adaptation. It's often described as training an implicit ensemble of exponentially many thinned subnetworks that share weights.
 
@@ -118,7 +118,7 @@ Variants worth naming if asked: DropPath/stochastic depth (drop whole residual b
 
 ### 5. Walk me through train/validation/test splits. When do you use cross-validation, and when is it a bad idea?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Three sets, three jobs: **train** fits parameters, **validation** drives all the choices you make between runs (hyperparameters, architecture, checkpoint selection, early stopping), and **test** estimates generalization *once*, at the end. Every decision you make while looking at a set "spends" it - tune against the test set enough times and it silently becomes a second validation set, and your reported number is optimistic.
 
@@ -152,7 +152,7 @@ flowchart LR
 
 ### 6. Explain precision, recall, and F1. Give a concrete case where 99% accuracy means the model is useless.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 From the confusion matrix: **precision** = TP/(TP+FP) - of everything flagged positive, what fraction was right; **recall** = TP/(TP+FN) - of all true positives, what fraction was found; **F1** = 2PR/(P+R), the harmonic mean, which punishes imbalance between the two (harmonic, so a model with P=1.0, R=0.01 gets F1≈0.02, not 0.5).
 
@@ -187,7 +187,7 @@ flowchart TD
 
 ### 7. What's the difference between parameters and hyperparameters? How do you tune hyperparameters efficiently?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 **Parameters** are learned from data by the optimizer - weights, biases, embedding tables. A 7B-parameter LLM has 7 billion of them. **Hyperparameters** are set *before* training and control the learning process: learning rate, batch size, weight decay, dropout rate, architecture choices (depth, width, number of heads), warmup steps, LoRA rank. A quick sanity check interviewers like: a `Linear(in=4096, out=11008)` layer has 4096×11008 weights + 11008 biases ≈ 45M parameters.
 
@@ -204,7 +204,7 @@ Practical guidance a senior candidate gives: learning rate is almost always the 
 
 ### 8. What's the difference between batch, mini-batch, and stochastic gradient descent? What does batch size actually change?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 **Batch GD** computes the exact gradient over the full dataset per step - accurate but one slow step per epoch and infeasible at scale. **SGD** (strictly, single-example) updates on one sample - very noisy, poor hardware utilisation. **Mini-batch GD** - what everyone actually runs - averages the gradient over a batch (dozens to millions of tokens), balancing gradient quality against throughput. Confusingly, practitioners call mini-batch training "SGD" too.
 
@@ -222,7 +222,7 @@ The interview trap: "bigger batch is always better." It isn't - per-step cost gr
 
 ### 9. What are embeddings? Compare cosine similarity, dot product, and Euclidean distance - when does the choice matter?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 An embedding is a learned dense vector (typically 256-4096 dims) where geometry encodes semantics: similar items map to nearby points. They're produced by an encoder trained so that a chosen similarity function scores related pairs highly - words, sentences, images, users, code.
 
@@ -255,7 +255,7 @@ flowchart TD
 
 ### 10. Define supervised, unsupervised, and self-supervised learning. Where does each stage of modern LLM training fit?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 **Supervised**: learn from (input, label) pairs where labels come from outside the data - human annotation, logged outcomes. **Unsupervised**: find structure with no labels at all - clustering, density estimation, dimensionality reduction. **Self-supervised**: manufacture the labels *from the data itself* via a pretext task, then learn with standard supervised machinery - no annotation cost, effectively unlimited data.
 
@@ -286,7 +286,7 @@ flowchart LR
 
 ### 11. Random forest vs gradient boosting: how does each work, and why do tree ensembles still beat neural networks on tabular data?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 They sit on opposite sides of the bias-variance lever. **Random forest** is bagging: train many deep trees in parallel, each on a bootstrap sample and each split considering a random feature subset, then average. Deep trees are low-bias and high-variance; averaging decorrelated trees kills the variance. Adding trees never hurts, so it is hard to overfit by tuning.
 
@@ -325,7 +325,7 @@ flowchart LR
 
 ### 12. What is feature scaling? Compare normalization and standardization, and tell me which models actually need it.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Standardization subtracts the mean and divides by the standard deviation, giving roughly zero mean and unit variance with an unbounded range. Min-max normalization rescales linearly into a fixed range, usually [0, 1]. Standardization is the default; min-max is for when something downstream needs a bounded range, and it is far more sensitive to outliers because one extreme value squashes everything else.
 
@@ -348,7 +348,7 @@ For skewed positive quantities (income, counts, latency) I would log-transform f
 
 ### 13. Walk me from RNNs to LSTMs to transformers. Why did attention win?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 An RNN carries a hidden state forward: `h_t = f(h_{t-1}, x_t)`. Training backpropagates through time, which multiplies the same Jacobian once per step, so gradients vanish or explode over long ranges and the practical memory is short.
 
@@ -368,7 +368,7 @@ Worth noting the wheel is turning back: state-space and linear-attention models 
 
 ### 14. What is the difference between feature engineering and representation learning? Where does hand-engineering still earn its keep in 2026?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Feature engineering is you writing the function from raw data to model input. Representation learning is a model learning that function from data. Deep learning won vision, speech and text because those inputs are high-dimensional with strong local structure and enormous corpora exist, so learned features beat hand-crafted ones (SIFT, MFCCs, n-grams all lost).
 
@@ -391,7 +391,7 @@ What interviewers are actually testing is judgement about which regime you are i
 
 ### 15. Why does a neural network need non-linear activation functions, and how did the field move from sigmoid to ReLU to GELU-style activations?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Without a non-linearity, stacking layers buys nothing: W₂(W₁x + b₁) + b₂ is still one affine map, so a 100-layer network has the expressive power of a single linear layer. The activation is what lets depth compose simple features into functions that are not linear in the input, and it is what the universal approximation results rely on.
 
@@ -412,7 +412,7 @@ What an interviewer listens for: the linear-collapse argument stated crisply, sa
 
 ### 16. What is data leakage? Give me three subtle examples you've seen or could imagine, and how you'd detect them.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Leakage is any path by which information unavailable at prediction time contaminates training or evaluation, inflating offline metrics that collapse in production. The blatant case - training on test rows - is rare; the subtle ones are what kill real systems:
 
@@ -445,7 +445,7 @@ flowchart TD
 
 ### 17. ROC-AUC vs PR-AUC - what does each measure, and why does ROC-AUC look deceptively good on imbalanced data?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 **ROC-AUC** plots true-positive rate (recall) against false-positive rate across all thresholds; its area equals the probability that a randomly chosen positive is scored above a randomly chosen negative - a pure *ranking* metric. Baseline is 0.5 regardless of class balance. **PR-AUC** plots precision against recall; its baseline is the positive prevalence.
 
@@ -463,7 +463,7 @@ Two caveats that signal depth: PR-AUC depends on prevalence, so you can't compar
 
 ### 18. What does it mean for a classifier to be calibrated? How do you measure and fix miscalibration?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Calibrated means predicted probabilities match empirical frequencies: among all cases where the model says 0.8, ~80% should actually be positive. Discrimination (ranking, AUC) and calibration are orthogonal - you can rank perfectly while outputting probabilities that are all wrong by a squashing, and any monotone rescaling changes calibration without touching AUC.
 
@@ -496,7 +496,7 @@ flowchart LR
 
 ### 19. Your fraud dataset is 0.5% positive. Walk me through your strategy for handling the imbalance.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 First, fix the *measurement*, then the *training*, and keep the two concerns separate.
 
@@ -532,7 +532,7 @@ flowchart TD
 
 ### 20. Explain momentum and Adam. What problem does each solve over vanilla SGD?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 **Momentum** maintains an exponential moving average of gradients and steps along that average: `v ← βv + g; w ← w − lr·v` (β typically 0.9). In loss landscapes shaped like ravines - steep in some directions, shallow in others - vanilla SGD oscillates across the steep walls while crawling along the valley floor. Momentum cancels the oscillating components (they alternate sign and average out) and accumulates the consistent ones, giving up to a 1/(1−β) effective amplification along stable directions. It also smooths mini-batch noise.
 
@@ -559,7 +559,7 @@ flowchart LR
 
 ### 21. Adam vs AdamW - what exactly is "decoupled weight decay," and why did AdamW become the transformer default?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The difference is *where* the weight-decay term enters the update. In "Adam + L2," you add λw to the gradient, so the penalty flows through Adam's machinery - including division by √v̂. In **AdamW** (Loshchilov & Hutter, "Decoupled Weight Decay Regularization"), decay is applied directly to the weights, outside the adaptive update:
 
@@ -595,7 +595,7 @@ flowchart TD
 
 ### 22. Why do transformer training recipes use learning-rate warmup, and what does the rest of the schedule look like?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 **Warmup** ramps the LR linearly from ~0 to peak over the first few hundred to few thousand steps. Three reinforcing reasons transformers need it:
 
@@ -624,7 +624,7 @@ flowchart LR
 
 ### 23. Explain backpropagation to me like I'm a strong software engineer who's never done ML. Why is it efficient?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 A neural net is a composite function: `loss = f_L(...f_2(f_1(x, w_1), w_2)..., w_L)`. Training needs ∂loss/∂w for every weight. Backprop is just the **chain rule organised as dynamic programming**: compute the loss forward while caching each layer's activations, then sweep backward, multiplying by one local Jacobian at a time and reusing the running product - the "gradient signal" - at every layer.
 
@@ -652,7 +652,7 @@ flowchart LR
 
 ### 24. What are vanishing and exploding gradients? What causes them, and what does modern architecture design do about them?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Backprop multiplies a chain of layer Jacobians. If those factors are typically <1 in magnitude, the product shrinks geometrically with depth - early layers get essentially zero gradient and stop learning (**vanishing**). If factors are >1, the product blows up - loss spikes, NaNs (**exploding**). Same mechanism, opposite sign of log-magnitude.
 
@@ -673,7 +673,7 @@ Diagnosis in practice: log per-layer gradient norms. A geometric decay across de
 
 ### 25. Why can't you initialize all weights to zero? What do Xavier and He initialization actually do?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Zero (or any constant) init fails from **symmetry**: every neuron in a layer computes the identical function, receives the identical gradient, and takes the identical update - they never differentiate, so your wide layer is effectively one neuron. Randomness breaks the symmetry. (Biases *can* start at zero; the weights' randomness breaks symmetry for them.)
 
@@ -692,7 +692,7 @@ Good candidates connect init to everything else: init, normalization, residuals,
 
 ### 26. Batch norm vs layer norm: how does each work, and why do transformers use layer norm?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Both normalize activations to zero mean and unit variance, then apply a learned scale γ and shift β. The difference is the axis. **BatchNorm** normalizes each feature/channel *across the batch* - statistics are computed over the N examples in the mini-batch. **LayerNorm** normalizes *across the feature dimension within a single example* (per token, in a transformer) - no dependence on other examples at all.
 
@@ -722,7 +722,7 @@ flowchart TD
 
 ### 27. Derive cross-entropy loss from first principles. Why is it "the right" loss for classification and language modeling?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Start from **maximum likelihood**. A classifier (or LM) defines a conditional distribution p_θ(y|x). Given i.i.d. data, MLE maximises Π p_θ(yᵢ|xᵢ); taking logs (monotone, turns products into sums, numerically necessary) and negating gives the training objective: minimise **negative log-likelihood** = −Σ log p_θ(yᵢ|xᵢ). For a categorical output with one-hot targets, that is exactly cross-entropy: H(y, p) = −Σ_c y_c log p_c = −log p(correct class). Language modeling is this applied per token: next-token cross-entropy is MLE of the text distribution, and **perplexity = exp(mean CE)** - "how many equally likely tokens is the model choosing among."
 
@@ -742,7 +742,7 @@ The framing that lands in interviews: cross-entropy isn't one loss among many - 
 
 ### 28. Explain softmax and the temperature parameter. How do you compute softmax stably, and where does temperature show up across ML?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Softmax maps logits to a probability distribution: `p_i = exp(z_i/T) / Σ_j exp(z_j/T)`. With temperature T=1 it's the standard form. As **T→0** it approaches argmax (all mass on the top logit); as **T→∞** it flattens toward uniform. Dividing by T rescales logit *differences*, which is what controls sharpness. Softmax is invariant to adding a constant to all logits - only differences matter - which enables the stability trick.
 
@@ -771,7 +771,7 @@ Temperature appears all over the stack, and connecting the dots is what makes th
 
 ### 29. Compare PCA, t-SNE and UMAP. When would you use each, and how do people misread these plots?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 PCA is linear and belongs in a pipeline. t-SNE and UMAP are non-linear and belong on a screen, for looking at data, not for feeding a downstream model.
 
@@ -795,7 +795,7 @@ For embedding work specifically, treat these as debugging aids. Do my paraphrase
 
 ### 30. Your new model scores 87.2% on the test set, the incumbent scores 86.5%. Ship it?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Not on that evidence. A point estimate with no interval is not a result, and 0.7 points is very likely noise.
 
@@ -826,7 +826,7 @@ The LLM-era version bites harder: eval sets are often 200 to 1,000 items, so mos
 
 ### 31. What is training-serving skew? How do you detect it and how do you design it out?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Training-serving skew is when the features a model sees at inference differ from the ones it was trained on, so it is scoring a distribution it never fitted. Offline metrics look fine, production quietly underperforms, and nothing throws an exception. That silence is what makes it the most expensive class of ML bug.
 
@@ -867,7 +867,7 @@ flowchart TD
 
 ### 32. You're running an A/B test on a new model. Walk me through designing it, and tell me what you'd refuse to do once it's live.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Fix the metric, the minimum detectable effect and the sample size *before* launch, then do not peek without correcting for it.
 
@@ -906,7 +906,7 @@ flowchart TD
 
 ### 33. About 10% of your training labels are wrong. What happens, and what do you do about it?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Label noise caps achievable accuracy, biases model selection, and, most damagingly, corrupts your eval. So I fix eval first. If 10% of *test* labels are wrong, a perfect model scores ~90%, and worse, the ranking between two good models starts being decided by which one better predicts the noise. Every decision downstream inherits that.
 
@@ -931,7 +931,7 @@ The 2026 shortcut: have a strong model pre-label and surface disagreements for h
 
 ### 34. You're adapting a pretrained model to a new task. What do you freeze, what do you train, and how do you decide?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 How much you unfreeze should scale with how much task data you have and how far your domain sits from the pretraining distribution. That is the whole decision.
 
@@ -961,7 +961,7 @@ For LLM applications specifically, the ordering matters: try prompting, few-shot
 
 ### 35. What goes wrong when you validate a model on time-ordered data, and how do you do it properly?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Random k-fold on time-ordered data is leakage, full stop. It trains on the future to predict the past, scores beautifully, and dies in production.
 
@@ -1000,7 +1000,7 @@ flowchart LR
 
 ### 36. How do you choose k in clustering, and how do you evaluate a clustering when you have no labels?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 I try hard not to pick k in a vacuum, because the right k is almost always defined by what the clusters are *for*. If the output is 8 support macros, then k is near 8 and the question is whether the data supports it.
 
@@ -1020,7 +1020,7 @@ On embeddings, which is the common case now (cluster user queries to discover in
 
 ### 37. What is conformal prediction, and how would you use it to put a statistical guarantee on a classifier's or an LLM pipeline's outputs?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Conformal prediction wraps any trained model and turns its scores into **prediction sets** with a guaranteed coverage rate: for a chosen error level α, the set contains the true label at least 1 − α of the time, averaged over new examples. It assumes nothing about the model being correct or calibrated, only that calibration and test data are **exchangeable** (roughly, drawn from the same distribution).
 
@@ -1053,7 +1053,7 @@ flowchart LR
 
 ### 38. A stakeholder asks which features drive your gradient-boosted model. Compare built-in importance, permutation importance and SHAP, and tell me where each one misleads.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 All three answer "what does the model rely on". None of them answers "what causes the outcome", and they disagree in predictable ways. Say that first, because the stakeholder usually wants the causal answer.
 
@@ -1073,7 +1073,7 @@ When the real question is "what happens if we change X", the answer is an experi
 
 ### 39. Why is MSE a bad loss for classification, even though it "works"? Connect it to the probabilistic view of loss functions.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Two independent arguments - mechanical and probabilistic - and a strong answer gives both.
 
@@ -1089,7 +1089,7 @@ Nuance to volunteer: Brier score (MSE on probabilities) *is* a proper scoring ru
 
 ### 40. Explain contrastive learning and the InfoNCE loss. How are modern embedding models (CLIP, text retrievers) actually trained?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Contrastive learning trains an encoder so that "matching" pairs score high similarity and non-matching pairs score low - without per-example labels. **InfoNCE** operationalises it as cross-entropy over similarities: for query q with positive k⁺ among a set of negatives {kᵢ},
 
@@ -1123,7 +1123,7 @@ flowchart LR
 
 ### 41. Beyond L1/L2: explain early stopping, data augmentation, and label smoothing as regularizers. What is regularization, really?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The unifying definition: regularization is any technique that reduces generalization error without (primarily) reducing training error - equivalently, anything that injects a **prior** or constrains effective capacity so the model prefers solutions likely to generalize.
 
@@ -1141,7 +1141,7 @@ Also in the family: dropout, weight decay, small-batch gradient noise, and - the
 
 ### 42. What kinds of distribution shift exist, and how would you monitor a deployed model - classical or LLM-based - for them?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Three canonical types, distinguished by *what* changes between training and serving:
 
@@ -1166,7 +1166,7 @@ Responses: retrain/fine-tune on recent data, recalibrate thresholds (cheap, ofte
 
 ### 43. When does cosine similarity mislead you? Discuss embedding-space pathologies relevant to retrieval systems.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Cosine similarity is only as meaningful as the geometry of the space it's computed in, and several pathologies corrupt that geometry:
 
@@ -1186,7 +1186,7 @@ Cosine similarity is only as meaningful as the geometry of the space it's comput
 
 ### 44. What is maximum likelihood estimation? Show how it generates the standard loss functions, and where the Bayesian view (MAP) connects to regularization.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 MLE picks parameters that make the observed data most probable under the model: θ* = argmax_θ Π p_θ(dataᵢ). You maximise the **log**-likelihood in practice - monotone (same argmax), turns the product into a sum (i.i.d. data → per-example losses that mini-batch cleanly), and avoids floating-point underflow from multiplying thousands of probabilities. A likelihood is *not* a probability distribution over θ - it's the data's probability viewed as a function of parameters; it needn't integrate to 1 over θ.
 
@@ -1208,7 +1208,7 @@ Properties worth citing: MLE is consistent and asymptotically efficient under re
 
 ### 45. What is double descent, and how does it change the classical story about model size and overfitting?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Classical statistical learning predicts a U-shaped test-error curve in model capacity: underfit → sweet spot → overfit, with the worst behaviour when the model can exactly memorize the data. **Double descent** (Belkin et al. 2019; scaled up empirically in Nakkiran et al., "Deep Double Descent") shows what actually happens with modern networks: test error rises as you approach the **interpolation threshold** (capacity ≈ just enough to fit the training set, including its noise), *peaks there*, and then **falls again** as you keep growing the model far past it. The classical U is the left half of a larger curve.
 
@@ -1224,7 +1224,7 @@ Why it matters for the LLM era: it dissolves the "your model is too big, it will
 
 ### 46. Your LLM pretraining loss just spiked. Talk me through training stability: gradient clipping, mixed precision, and your debugging playbook.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Loss spikes are endemic to large-scale transformer training - occasional bad batches, attention-logit blowups, or optimizer state getting mis-scaled produce a huge gradient, a destructive update, and a loss that jumps and either recovers slowly, plateaus higher, or diverges.
 
@@ -1255,7 +1255,7 @@ flowchart TD
 
 ### 47. Design the evaluation for a fraud model at 0.1% prevalence, end to end: metrics, thresholding, validation protocol, and monitoring.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 This is a synthesis question - the interviewer wants the imbalance, calibration, leakage, and drift threads woven into one coherent design.
 
@@ -1287,7 +1287,7 @@ flowchart LR
 
 ### 48. Your model hits 0.87 AUC offline, you launch it, and the business metric doesn't move. Debug it.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 I split this into seven hypotheses and attack them in cost order, because most of them are cheaper to check than "retrain the model."
 
@@ -1322,7 +1322,7 @@ flowchart TD
 
 ### 49. Attention vs convolution: compare them as inductive biases, and tell me what that implies for architecture choice.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Convolution hardcodes locality and translation equivariance with weight sharing. Attention hardcodes almost nothing and instead *learns* which positions interact, with mixing weights computed from the content itself.
 
@@ -1340,7 +1340,7 @@ What this changes in my decisions: with thousands of examples and a strongly loc
 
 ### 50. Your churn model has 0.9 AUC. Product wants to send retention discounts to the top 5%. Why might that be a bad plan?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Because a churn model predicts who will leave, not who can be *saved*, and those are different people. The top 5% by P(churn) is full of customers who are already gone (discount wasted) and misses the persuadable middle entirely. What you need is a treatment effect: `P(stay | discount) - P(stay | no discount)` per user. That is uplift, or CATE, and it is not what your model estimates.
 
@@ -1373,7 +1373,7 @@ flowchart TD
 
 ### 51. Your model meets quality but runs at 4s p95 and you need 400ms with 10x the throughput. Design the compression plan.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Measure first, and establish whether you are compute-bound or memory-bandwidth-bound, because the answer picks the technique. Autoregressive decode at small batch is bandwidth-bound (every token reads all the weights), so weight-only quantization buys close to linear speedup. As you raise batch size to hit the throughput target, decode drifts toward compute-bound and the KV cache becomes the memory you are actually reading. Prefill is compute-bound, so it wants lower-precision *math*, not just smaller weights. Getting this backwards is how people quantize aggressively and see no latency win.
 
@@ -1411,7 +1411,7 @@ flowchart TD
 
 ### 52. You have 10M unlabelled examples and budget for 20k labels. How do you spend it?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The first ~2k go to a **random sample**, not to anything clever. I need an unbiased eval set and a baseline before any acquisition strategy means anything. Skip this and you have no way to know whether active learning helped.
 
@@ -1451,7 +1451,7 @@ flowchart TD
 
 ### 53. Why do ensembles work, when are they worth the cost, and where do they show up in LLM systems?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Ensembles work by averaging away uncorrelated errors, and the gain is driven by how *decorrelated* the members are, not how many there are. If you average M models with individual error variance σ² and mean pairwise correlation ρ, the ensemble's variance is roughly `ρσ² + (1-ρ)σ²/M`. Grow M and the second term vanishes, but the `ρσ²` floor stays. That single expression explains everything: ten seeds of the same architecture on the same data have high ρ and give you a modest win; genuinely different model classes give more.
 
@@ -1469,7 +1469,7 @@ LLM-era ensembling is alive and renamed. **Self-consistency** (sample k chains, 
 
 ### 54. What is the Muon optimizer, how does it differ from AdamW, and why have some frontier pretraining runs adopted it?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Muon treats each hidden weight matrix as a matrix rather than a bag of independent scalars. It keeps a momentum buffer like SGD, then replaces that momentum matrix with its nearest **semi-orthogonal** matrix (singular values pushed to roughly 1) before applying it. AdamW instead rescales every element independently by its own running gradient variance.
 
@@ -1505,7 +1505,7 @@ flowchart TD
 
 ### 55. What is superposition in neural networks, and how do sparse autoencoders try to recover interpretable features from it? Where have they fallen short?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Superposition is the hypothesis that a network represents more features than it has neurons by storing them as nearly orthogonal directions in activation space, rather than one feature per neuron. High-dimensional spaces hold far more than d almost-orthogonal directions, and if features are sparse (rarely active together) the interference between them is tolerable. The visible symptom is **polysemantic neurons**: one unit fires for unrelated concepts, so neuron-by-neuron interpretation fails.
 

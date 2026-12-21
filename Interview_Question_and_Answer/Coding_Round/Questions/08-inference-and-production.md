@@ -12,7 +12,7 @@
 
 ### 1. Walk me through what happens inside the server when an LLM processes a request. Why are prefill and decode bottlenecked differently?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Two phases. **Prefill**: the whole prompt is run through the model in one forward pass - every prompt token is processed in parallel, so the work is large matrix-matrix multiplies. That's high arithmetic intensity, and the GPU is **compute-bound**. Prefill produces the first output token and populates the KV cache; its duration is what dominates time-to-first-token. **Decode**: output tokens are generated one at a time. Each step, the model does a forward pass for a *single* token - matrix-vector multiplies - but still has to read **every weight of the model (plus the KV cache) from HBM** to produce that one token. Very few FLOPs per byte moved, so decode is **memory-bandwidth-bound**: the GPU spends its time streaming weights, not computing.
 
@@ -43,7 +43,7 @@ flowchart LR
 
 ### 2. What is the KV cache, why is it needed, and how big does it get? Ballpark it for a 70B-class model at 128K context.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 At each decode step, the new token's query attends to the keys and values of *all* previous tokens. Without caching you'd recompute every past token's K/V projections at every step - O(n²) redundant work per generated sequence. The KV cache stores each layer's K and V vectors for every processed token, making each decode step incremental. It's what makes autoregressive generation computationally feasible; the price is memory.
 
@@ -71,7 +71,7 @@ Why it matters operationally: on an 80 GB GPU, after ~40 GB of 4-bit weights, th
 
 ### 3. Define TTFT, TPOT, and tokens/sec. What drives each one, and what are reasonable targets for a chat product?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 - **TTFT (time to first token)**: request arrival → first generated token. Driven by queue wait + prefill time, so it scales with prompt length and system load. This is the "is it responsive?" metric.
 - **TPOT (time per output token)**, a.k.a. inter-token latency (ITL): average gap between subsequent tokens during decode. Driven by memory bandwidth, model size, batch contention, and interference from other requests' prefills. This is the "does the stream feel smooth?" metric.
@@ -101,7 +101,7 @@ flowchart LR
 
 ### 4. Why do LLM products stream responses, and how does streaming actually work over HTTP?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Because perceived latency is dominated by *time to first visible output*, not total time. A 600-token answer at 30 tokens/s takes ~20 s to finish - unacceptable as a blank spinner, perfectly fine as a stream that starts in 400 ms. Streaming converts the user-perceived latency from `TTFT + TPOT × N` to roughly `TTFT`. It also enables early cancellation (user stops a bad generation → you stop paying for output tokens) and progressive downstream processing.
 
@@ -125,7 +125,7 @@ Production gotchas worth mentioning: intermediate proxies/load balancers bufferi
 
 ### 5. How do you estimate whether a model fits on a given GPU? Will a 70B model fit on one 80 GB card?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Start with `weights = params × bytes/param`, then add KV cache and runtime overhead:
 
@@ -154,7 +154,7 @@ Small-end intuition to have ready: 8B FP16 ≈ 16 GB (fits a 24 GB consumer card
 
 ### 6. Why do output tokens cost more than input tokens, and how should that shape how you build?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Because they cost the provider more to produce. Input tokens are processed in parallel during prefill - one compute-efficient pass amortised across the whole prompt. Each output token requires its own full sequential forward pass through the model, monopolising memory bandwidth, and long generations occupy KV-cache memory (and a batch slot) for their entire duration. Providers price accordingly: output tokens typically cost ~4-8× input tokens across OpenAI, Anthropic, and Google price lists (check the current list for your model, since ratios shift between generations). And on reasoning models, hidden chain-of-thought/reasoning tokens **bill as output tokens** - a "one-sentence answer" can carry thousands of billed reasoning tokens behind it.
 
@@ -174,7 +174,7 @@ Sanity-check example: at $3/M input and $15/M output, a request with 4K in / 1K 
 
 ### 7. What is quantization for inference? Explain weights-only vs weights-and-activations, and the typical tradeoffs.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Quantization stores numbers in fewer bits (FP16 → INT8/FP8/INT4) to cut memory and, depending on the scheme, speed up compute. For LLM inference there are two distinct families, and knowing which bottleneck each attacks is the key insight:
 
@@ -190,7 +190,7 @@ Typical quality cost: 8-bit ≈ negligible; well-done 4-bit weights ≈ small bu
 
 ### 8. What's the difference between static and continuous batching, and why did continuous batching become universal?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 **Static batching**: group N requests, run them through the model together, return when all are done. Two problems. First, the **convoy effect**: sequences finish at different times (one asks for 10 tokens, another 800), but the batch slot is held until the longest finishes - finished sequences waste compute as padding, and new requests wait for the entire batch to drain. Second, arrival mismatch: you either wait to fill a batch (adds latency) or run underfull batches (wastes throughput).
 
@@ -217,7 +217,7 @@ flowchart LR
 
 ### 9. What is prompt (prefix) caching, and why is it one of the biggest cost levers available?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Prefill work depends only on the tokens processed so far, so if two requests share an identical token prefix, the KV cache computed for that prefix is reusable. Prompt caching stores it and skips recomputation. The canonical wins: a long system prompt + tool definitions shared by every request; multi-turn conversations (each turn re-sends the whole history - the previous turns are a shared prefix); many questions over the same long document; agent loops re-sending large contexts every step.
 
@@ -250,7 +250,7 @@ flowchart TD
 
 ### 10. Your app is getting 429s from your LLM provider at peak traffic. How do you handle rate limits properly?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Layered answer - immediate handling, then prevention, then architecture:
 
@@ -268,7 +268,7 @@ Also instrument it: 429 rate, retry rate, queue depth, and time-to-success shoul
 
 ### 11. We set temperature to 0, so outputs should be deterministic. Why do users still get different answers to the same prompt?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Temperature 0 makes the *sampling* step deterministic (take the argmax), but it does not make the *logits* bit-identical between runs. Once two candidate tokens are close in probability, a last-bit difference flips the argmax, and the continuation diverges from there.
 
@@ -290,7 +290,7 @@ The misconception to kill: "greedy means deterministic." Greedy is deterministic
 
 ### 12. What does FlashAttention actually do, and how is it different from PagedAttention?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 They solve different problems at different layers, and you use them together rather than choosing between them.
 
@@ -319,7 +319,7 @@ flowchart TD
 
 ### 13. A user closes the tab halfway through a streamed response. What happens on the server, and what should happen?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 By default, more than you would like: unless cancellation is propagated all the way from the HTTP connection down to the engine scheduler, the model keeps generating tokens nobody will ever read, holding a KV slot and burning GPU time for the full `max_tokens`. On a self-hosted server that is wasted capacity and worse P99 for everyone else. Against a provider API, you are typically still billed for tokens generated before the abort actually lands, so an undetected disconnect is a silent cost line.
 
@@ -352,7 +352,7 @@ sequenceDiagram
 
 ### 14. Your production code reads the response text but never checks `finish_reason` (or `stop_reason`). Why is that a bug, and what should you do with each stop reason?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Because a response can end for reasons other than "the model was done", and the text alone will not tell you. Every major API reports why generation stopped: `finish_reason` in OpenAI's Chat Completions, a `status` plus incomplete details in its Responses API, `stop_reason` on Anthropic, `finishReason` on Gemini. Ignoring it means shipping truncated or filtered output as if it were complete.
 
@@ -379,7 +379,7 @@ Production habits that go with it:
 
 ### 15. Why do we obsess over P99 latency rather than the average, and what causes tail latency in LLM serving specifically?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Because users experience the tail, not the mean. A user making 100 requests over a week hits the P99 about once - and for multi-call features it's far worse: an agent chaining 10 sequential LLM calls has a ~10% chance per run that *some* call hits the P99, so the workflow's tail is dominated by per-call tails compounding. Averages also hide bimodality: P50 flat + P99 exploding is the classic overload signature, invisible in the mean.
 
@@ -402,7 +402,7 @@ Measure percentiles per prompt-length bucket and per feature; a global P99 mixes
 
 ### 16. Explain arithmetic intensity and the roofline model as applied to LLM inference. Why does batching improve decode throughput so dramatically?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 **Arithmetic intensity** = FLOPs performed per byte moved from memory. The **roofline model** says achievable performance = `min(peak_FLOPs, intensity × memory_bandwidth)`: below a ridge point you're memory-bound (perf grows linearly with intensity), above it compute-bound. The ridge for an H100 at BF16 is roughly `~989 TFLOPs ÷ ~3.35 TB/s ≈ ~300 FLOPs/byte`; for an A100 it's ~150.
 
@@ -431,7 +431,7 @@ flowchart LR
 
 ### 17. What problem does PagedAttention solve, and how does it work?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 It solves **KV-cache memory fragmentation**. Pre-vLLM systems allocated each sequence's KV cache as one contiguous buffer sized for the *maximum possible* length (since output length is unknown in advance). That wastes memory three ways: internal fragmentation (a sequence that stops at 300 tokens reserved 2048), reservation waste (memory held for tokens not yet generated), and external fragmentation (variable-sized contiguous chunks leave unusable gaps). The vLLM paper measured that in prior systems only ~20-40% of KV memory held actual token state. Since KV memory caps batch size and batch size is throughput, this waste was directly throttling serving.
 
@@ -462,7 +462,7 @@ flowchart LR
 
 ### 18. What is chunked prefill and what scheduling problem does it fix?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The problem: in a continuously batched engine, prefills and decodes share the GPU. A newly admitted request with a long prompt runs a big, compute-saturating prefill - and while it runs, every in-flight decode stalls. Users see their token streams freeze; ITL spikes from tens of milliseconds to seconds. Schedulers that prioritise prefill optimise TTFT at the cost of ITL; schedulers that hold prefills back protect ITL but wreck TTFT and throughput. With 50K - 100K-token prompts this isn't an edge case - one document-heavy request degrades everyone.
 
@@ -492,7 +492,7 @@ flowchart LR
 
 ### 19. Explain speculative decoding. Why is the output provably faithful to the target model, and when does it actually help?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Decode is memory-bound: each token costs a full weight-sweep, while compute idles. Speculative decoding spends that idle compute to cut the number of sequential sweeps. A cheap **draft model** autoregressively proposes k tokens (fast - it's small). The **target model** then scores all k proposals *in one parallel forward pass* (cheap per-token, like prefill). Accepted tokens are emitted; at the first rejection, a corrected token is sampled from the target and drafting resumes. Best case you emit k+1 tokens for one target sweep.
 
@@ -518,7 +518,7 @@ flowchart TD
 
 ### 20. Compare GPTQ, AWQ, GGUF, INT8, and FP8. How do you actually choose a quantization approach for a deployment?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 They're not interchangeable - they differ in what's quantized, how, and where they run:
 
@@ -549,7 +549,7 @@ flowchart TD
 
 ### 21. What is KV-cache quantization, and when is it the right lever?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Storing the KV cache in fewer bits - FP8 or INT8 instead of FP16, and now 4-bit: NVFP4 KV cache ships in vLLM and TensorRT-LLM and roughly halves KV memory compared with FP8, with under 1% accuracy loss in NVIDIA's benchmarks. NVIDIA's implementation dequantizes to FP8 before attention, so it saves memory and bandwidth but not attention FLOPs. It's orthogonal to weight quantization and attacks a different constraint: weights are a *fixed* cost, but KV grows with `sequences × context length`, and on a busy server it's the KV pool, not weights, that caps concurrency.
 
@@ -565,7 +565,7 @@ When to reach for it: (1) KV-bound deployments - high concurrency or long contex
 
 ### 22. Describe the throughput - latency tradeoff curve for an LLM server, and explain goodput.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Sweep offered load (or max batch size) on a fixed deployment and plot aggregate tokens/sec against per-request latency (TPOT and TTFT percentiles). The curve has three regions. At low load, latency is flat and near-optimal - adding traffic just fills idle capacity, throughput rises ~linearly (decode is memory-bound; extra sequences ride the same weight-reads). Approaching saturation there's a **knee**: batches are large enough that compute and KV memory contend, TPOT creeps up, and queueing delay - which is hyper-sensitive to utilization near 1 - starts exploding TTFT. Past the knee, throughput plateaus (hardware roofline reached) while latency grows without bound as the queue lengthens. Every serving deployment is choosing a point on this curve: batch-heavier = cheaper per token, worse per-user experience.
 
@@ -579,7 +579,7 @@ Operationally: load-test each config to find the knee, then run at ~60-70% of kn
 
 ### 23. vLLM, SGLang, TensorRT-LLM, TGI, llama.cpp/Ollama - how do you choose a serving stack?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Decide on workload shape, hardware, and how much engineering you'll invest - not GitHub stars:
 
@@ -597,7 +597,7 @@ Decision drivers to name: hardware (NVIDIA datacenter vs AMD/TPU vs laptop), wor
 
 ### 24. Explain tensor parallelism vs pipeline parallelism for inference. When do you need each?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Both split a too-big model across GPUs; they cut along different axes with different communication and latency profiles.
 
@@ -623,7 +623,7 @@ flowchart LR
 
 ### 25. Self-host an open-weights model or call a provider API - walk me through the decision.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Framework with six axes, then the math:
 
@@ -642,7 +642,7 @@ The mature answer is usually **hybrid**: frontier API for the hard, low-volume r
 
 ### 26. When would you use a batch API, and how do you design a pipeline around one?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Batch APIs (OpenAI Batch, Anthropic Message Batches) accept a file/list of requests, process them asynchronously with a completion window of up to ~24 h (often much faster in practice), and charge **~50% of interactive pricing**. The provider is selling you their off-peak/spare capacity; you're selling them scheduling flexibility. Batch jobs also typically draw on separate, much larger quota than your interactive rate limits - so they stop background work from cannibalising your production TPM.
 
@@ -663,7 +663,7 @@ Pipeline design points:
 
 ### 27. What is semantic caching, how is it different from prompt/prefix caching, and what are its failure modes?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Semantic caching stores previous request→response pairs and serves the cached **response** when a new request is *semantically similar*: embed the incoming query, nearest-neighbour search over cached query embeddings, and if similarity clears a threshold (e.g., cosine ~0.95), return the stored answer without calling the model at all.
 
@@ -696,7 +696,7 @@ flowchart TD
 
 ### 28. How do you handle streaming when the model is emitting tool calls or structured JSON?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The tension: streaming exists to show incremental progress, but tool calls and JSON are only actionable when syntactically complete. The stream delivers fragments - `{"loc` ... `ation": "par` - and naive `json.loads` on partial data throws.
 
@@ -729,7 +729,7 @@ flowchart LR
 
 ### 29. You need to serve 200 customer-specific fine-tunes of the same 8B base model. How do you do that on a handful of GPUs, and what breaks first?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Multi-LoRA serving. Load the base weights once and treat each tenant as a rank-r adapter: for each targeted projection, y = Wx + scale * (B A x). The expensive base matmul is shared across the whole batch, and only the small low-rank terms are per-adapter, so one batch can mix adapters and you keep continuous batching. The alternative, 200 full model replicas, is absurd: 200 x ~16 GB versus 1 x 16 GB plus 200 x tens of MB.
 
@@ -763,7 +763,7 @@ flowchart LR
 
 ### 30. How do you load test an LLM service so the numbers actually mean something?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Most LLM load tests are wrong in the same three ways: closed-loop load, unrealistic prompts, and reporting means.
 
@@ -795,7 +795,7 @@ Then test the ugly parts: behaviour past saturation (does it queue, shed, or fal
 
 ### 31. Your product is moving from a standard chat model to a reasoning model with extended thinking. What changes for capacity, SLOs, and design?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Almost everything downstream of "tokens per request", because that number jumps by roughly an order of magnitude and gets a much fatter tail.
 
@@ -815,7 +815,7 @@ Almost everything downstream of "tokens per request", because that number jumps 
 
 ### 32. Explain KV cache offloading and cross-request reuse beyond a single GPU's memory. When does loading a cached prefix beat just recomputing prefill?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 GPU HBM only holds a small working set of KV, so blocks get evicted and the next request re-prefills the same prefix from scratch. Offloading adds tiers below HBM: host RAM first, then NVMe, then a shared network tier so any replica can pull a prefix another replica computed an hour ago. LMCache and vLLM's KV connector interface are the common implementations, and the same machinery moves KV from prefill nodes to decode nodes under PD disaggregation.
 
@@ -844,7 +844,7 @@ Where it pays: multi-turn chat and agents with long stable prefixes, RAG over a 
 
 ### 33. How do you choose inference hardware: NVIDIA GPUs, AMD, TPUs, or cloud silicon like Inferentia and Trainium?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Start from the workload's binding constraint and the software you would have to own, not the spec sheet, and settle it with a benchmark denominated in dollars per million tokens at your SLO.
 
@@ -862,7 +862,7 @@ Start from the workload's binding constraint and the software you would have to 
 
 ### 34. When does on-device or edge inference make sense, and what actually constrains it?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 It makes sense when privacy or data residency, offline operation, per-request cost at very high volume, or near-zero network latency matters more than peak model quality. Typical real deployments: text prediction, on-device summarisation and transcription, classification or redaction before anything goes to the cloud, and local agents on laptops.
 
@@ -882,7 +882,7 @@ The design that usually wins is hybrid: a small local model handles classificati
 
 ### 35. At low batch sizes your decode is slower than the bandwidth math predicts, and the GPU timeline shows gaps between kernels. What is CPU overhead in LLM serving, and how do CUDA graphs and overlapped scheduling fix it?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 At small batch sizes a decode step is so short that the host side, not the GPU, becomes the bottleneck. One step is hundreds of small kernels (several per layer across dozens of layers), and each launch costs microseconds of CPU time in Python, the framework dispatcher and the driver. Add the scheduler's per-step work (choosing the batch, updating block tables, sampling, detokenizing, streaming) and the GPU idles between steps. A profile shows gaps on the GPU timeline and one pegged CPU core. On a small model, where a step's weight read takes well under a millisecond, overhead can be a large share of the step.
 
@@ -913,7 +913,7 @@ flowchart LR
 
 ### 36. Providers now sell the same model at several service tiers: standard, priority, flex or batch, and provisioned throughput. How do you decide which traffic goes where?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Treat tiers as different points on a price, latency and capacity-guarantee curve, and send each workload to the cheapest tier that still meets its SLO. The model is the same in every tier. What you are buying is one of two things: scheduling priority and how firmly the provider guarantees capacity, or faster per-token decode. Keep those axes separate, because they fix different problems.
 
@@ -938,7 +938,7 @@ Pitfalls:
 
 ### 37. Prompt caching now has a write price and a choice of lifetimes: 5 minutes or 1 hour on Anthropic, 30 minutes or 12 hours on OpenAI's newest models. Work out the break-even reuse count for an agent that resends a 50K-token prefix, and tell me which TTL and breakpoint placement you would pick and when a cache write never pays for itself.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Write the cost model in units of the base input price. A cache write costs `w` times base (1.25× for Anthropic's 5-minute TTL and OpenAI's 30-minute lifetime on GPT-5.6 and later, 2× for Anthropic's 1 hour, 2.5× for OpenAI's 12 hours). A read costs `r` (0.1× on most models, 0.05× or lower on some of the newest). Over N uses of the same prefix inside one lifetime, caching costs `w + (N - 1)r` against `N` without it. Break-even is `N = (w - r) / (1 - r)`.
 
@@ -970,7 +970,7 @@ Verify with the usage fields (cached versus written tokens) and the providers' c
 
 ### 38. Build the full GPU memory budget for a serving deployment, and show how it determines maximum batch size and concurrency.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Budget for one H100 80 GB serving a 70B-class model (80 layers, 8 KV heads, head_dim 128) quantized to 4-bit:
 
@@ -1012,7 +1012,7 @@ flowchart TD
 
 ### 39. Design the SLOs for a new LLM-powered feature. What do you promise, and how do you measure it?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Start from what the user perceives, per interaction pattern - one global "latency SLO" is a category error:
 
@@ -1033,7 +1033,7 @@ Finally, wire SLOs to action: alerts on budget burn rate (not point-in-time blip
 
 ### 40. Capacity planning: you're told to expect 100 requests/sec at peak with ~2K input and ~300 output tokens per request. Walk me through estimating the GPU fleet.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Method first, numbers second - interviewers are grading the process.
 
@@ -1055,7 +1055,7 @@ The trap to avoid: quoting a tokens/s number from a blog benchmark run with 128-
 
 ### 41. GPU cold starts take minutes. How do you autoscale an inference fleet anyway?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 First decompose the cold start: (1) obtaining a GPU node - minutes if capacity exists, unbounded if it doesn't (GPU scarcity is real); (2) pulling a multi-GB container image; (3) loading weights - 140 GB from object storage at 1-5 GB/s is minutes by itself; (4) warmup - engine init, CUDA graph capture, compilation, prefix-cache priming. Naively that's 5-15 minutes from scale-decision to serving - hopeless against a traffic spike that builds in 30 seconds.
 
@@ -1087,7 +1087,7 @@ flowchart LR
 
 ### 42. What do you monitor in production LLM serving, and what pages someone at 3 a.m.?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Four layers, each with distinct signals:
 
@@ -1109,7 +1109,7 @@ Two practices worth naming: burn-rate alerting (alert on error-budget consumptio
 
 ### 43. Design the reliability layer for calls to an LLM provider: timeouts, retries, circuit breakers, idempotency.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 **Timeouts - layered, never one number.** A single 120 s timeout is wrong for a streaming call: it can't distinguish "slow but progressing" from "hung." Use: connect timeout (seconds); **TTFT timeout** (no first token within ~10-20 s → dead request); **inter-chunk inactivity timeout** (stream silent for ~30 s → hung; beware legitimate pauses during provider-side tool use - heartbeats help); total wall-clock cap per feature. Tune per model class - reasoning models legitimately think for a long time before the first visible token.
 
@@ -1136,7 +1136,7 @@ flowchart LR
 
 ### 44. Traffic doubles overnight and you can't get more GPU capacity for a week. What are your graceful-degradation options?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The principle: **degrade quality and features before availability, and degrade the least valuable traffic first.** Have the ladder designed, flagged, and load-tested *before* the incident.
 
@@ -1159,7 +1159,7 @@ Two operational notes that distinguish senior answers: every rung needs a **feat
 
 ### 45. How is structured output actually enforced at the serving layer, and what does it cost?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The mechanism is **constrained (guided) decoding**: compile the target format - JSON Schema, regex, or a context-free grammar - into an automaton (FSM for regex/JSON, pushdown for CFGs), and at every decode step **mask the logits** of all tokens that would violate the format before sampling. The model can only ever emit valid continuations, so the output is syntactically valid *by construction* - no parse-and-retry loops. This is what Outlines and XGrammar implement, what vLLM/SGLang expose as guided/structured output, what llama.cpp's GBNF grammars do, and what the hosted APIs run server-side: OpenAI's `strict` JSON-schema mode, Anthropic's structured outputs and strict tool use, and Gemini's response schemas. Each supports a different subset of JSON Schema, so know your provider's exact guarantees.
 
@@ -1191,7 +1191,7 @@ flowchart LR
 
 ### 46. Your LLM bill tripled this quarter. Design a cost-engineering programme - attribution, cascades, context management.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 **Step 1: attribution before optimisation.** You can't fix what you can't see. Instrument every call with input/output/cached/reasoning token counts × current prices, tagged by feature, tenant, model, and prompt version; dashboard cost per request / per feature / per active user, plus anomaly alerts on burn rate. Nine times out of ten the trebling has a specific cause: an agent loop re-sending un-cached 20K-token contexts every step, a runaway retry path, reasoning-token creep after a model upgrade, or one enthusiastic B2B tenant. Find it before redesigning anything.
 
@@ -1212,7 +1212,7 @@ flowchart LR
 
 ### 47. Go deeper on speculative decoding: acceptance-rate math, modern drafters (EAGLE-3, built-in MTP, n-gram lookup, parallel block drafters), and when it backfires.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 **The math.** Let α be the per-token acceptance rate (draft token accepted by the target's rejection-sampling check). Drafting k tokens per cycle, the expected tokens emitted per target forward pass is `(1 − α^(k+1)) / (1 − α)` (Leviathan et al.). At α = 0.8, k = 4: ~3.4 tokens per target pass. Wall-clock speedup ≈ that, divided by the cycle cost `1 + k·c` where c is the drafter's per-token cost relative to the target - so a drafter must be *both* well-aligned (high α) and cheap (low c). α is empirical and domain-dependent: high on code, boilerplate, extraction; lower on open-ended creative text. Larger k has diminishing returns (α^k decay wastes draft work past the first rejection), so k is tuned per workload (~4-8 typical).
 
@@ -1228,7 +1228,7 @@ The newest family drafts in parallel. **DFlash** uses a lightweight block-diffus
 
 ### 48. What is prefill/decode disaggregation, and why do large-scale deployments separate the two?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Running both phases on the same GPUs creates **interference**: prefill bursts are compute-hungry and stall co-resident decodes (ITL spikes); decode steady-state is bandwidth-bound and leaves compute idle that queued prefills want. Chunked prefill softens this but only trades along the same curve - one pool must satisfy two SLOs (TTFT and TPOT) with anti-correlated resource profiles. **Disaggregation** (DistServe, Mooncake, NVIDIA Dynamo-style architectures; supported in vLLM) splits the fleet: a **prefill pool** processes prompts and produces KV caches; a **decode pool** receives the KV and streams tokens. The handoff transfers the sequence's KV cache over NVLink/RDMA/IB.
 
@@ -1257,7 +1257,7 @@ flowchart LR
 
 ### 49. Design a multi-provider LLM gateway: routing, fallbacks, and the pitfalls teams hit.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 **Core**: one internal API (in practice, usually OpenAI-compatible plus extensions) with per-provider adapters normalizing request/response formats, streaming event shapes, tool-call conventions, and error taxonomies (whose 429 means what). Centralise credentials, per-tenant quotas, logging/cost metering, and PII redaction in the gateway - it's the one chokepoint where governance is enforceable. Build-vs-buy: LiteLLM/OpenRouter-style gateways or cloud-native (Bedrock/Vertex fronting multiple model families) cover the plumbing; you still own routing policy and evals.
 
@@ -1293,7 +1293,7 @@ flowchart LR
 
 ### 50. You run 40 replicas of the same model behind a load balancer, and round-robin gives you a terrible prefix cache hit rate. Design the routing layer.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The KV cache is per-replica state, so a stateless load balancer throws away the single biggest cost lever you have. The goal is cache locality without destroying load balance, and the tension between those two is the whole design.
 
@@ -1328,7 +1328,7 @@ flowchart TD
 
 ### 51. How does serving a large sparse mixture-of-experts model differ from serving a dense model, and what does expert parallelism change?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 MoE decouples memory from FLOPs: total parameters are enormous, but only a small fraction activate per token. So compute per token is cheap and quality is high, but you must hold every expert somewhere, and routing is data-dependent. That combination rewrites the serving playbook.
 
@@ -1360,7 +1360,7 @@ flowchart LR
 
 ### 52. You run a shared LLM platform for 30 internal teams on one GPU fleet. Design the tenancy model: fairness, isolation, and cost attribution.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 **Fairness first, and in the right unit.** Continuous batching is effectively first-come-first-served over tokens, so a tenant that fires 10K requests starves everyone else with no error and no signal. You need admission control at the gateway plus fair scheduling in the engine. The unit must be *work*, not requests: per-tenant token buckets on tokens per second, with output tokens weighted higher than input. Requests-per-second quotas are the classic mistake, because one 200K-token prompt is worth thousands of chat turns. In the scheduler, prefer the tenant that has consumed least service recently (a virtual-token-counter style fair queue) rather than pure arrival order.
 
@@ -1378,7 +1378,7 @@ flowchart LR
 
 ### 53. Your traffic is shifting from single-turn chat to agents: 20 to 50 model calls per task, tool calls in between, sessions lasting tens of minutes. What does that do to your serving design?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 It changes what you are optimising for, from per-token latency to task completion time and cost per task.
 
@@ -1402,7 +1402,7 @@ Metrics: tokens per task, cache hit rate per step, model vs tool latency split, 
 
 ### 54. After a routine deploy, P99 TTFT went from ~600 ms to ~4 s. Throughput, error rate, GPU utilization and the model version are all unchanged. Debug it.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Roll back first, debug second: a 4 s P99 TTFT is a user-visible incident, and the deploy is the obvious suspect.
 
@@ -1438,7 +1438,7 @@ flowchart TD
 
 ### 55. You are moving from a dense transformer to a Mamba-attention hybrid. What changes in your serving stack?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Short version: the model gets much cheaper at long context, and your cache manager gets much harder. Memory stops growing with context, and prefix caching stops being free.
 
@@ -1471,7 +1471,7 @@ flowchart TD
 
 ### 56. Product wants to offer a 1M-token context window on a model you self-host. What breaks in serving, and how do you make it work?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Three things break at once: the KV cache for one request outgrows a GPU, prefill takes long enough to be a product problem of its own, and a single such request can starve everyone else on the box. Size it before agreeing to it.
 
@@ -1503,7 +1503,7 @@ flowchart TD
 
 ### 57. What changes in your serving design when the NVLink domain grows from 8 GPUs in a server to 72 GPUs in a rack, as with GB200 NVL72-class systems?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The boundary between "fast interconnect" and "slow network" moves from the server to the rack, and that changes which parallelism plans are affordable. On an 8-GPU server the rule was tensor parallelism inside the box and anything crossing boxes over InfiniBand or Ethernet, roughly an order of magnitude slower. In a 72-GPU NVLink domain such as GB200 NVL72, every GPU reaches every other through NVLink switches at ~1.8 TB/s per GPU.
 
@@ -1539,7 +1539,7 @@ flowchart LR
 
 ### 58. Providers now sell the same model in a 'fast' mode at roughly twice the price for up to 2.5x the output speed. What is the provider changing on the serving side, why does a faster token cost more, which of your traffic deserves it, and what happens when your client falls back to standard speed on a 429?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 **What changes on the serving side.** Per-user decode speed is set by how long one decode step takes, and step time rises with batch size and falls with more hardware per sequence. To go faster the provider can run smaller batches, spread the model over more chips (more tensor parallelism inside a big NVLink domain), lean harder on speculative decoding, or put decode on different silicon, such as SRAM-based accelerators. Every one of those moves along the throughput-interactivity curve, which is exactly how MLPerf's endpoint benchmarks now plot it: more tokens per second per user, fewer tokens per second per GPU.
 
@@ -1587,7 +1587,7 @@ sequenceDiagram
 
 ### 59. vLLM now ships an opt-in lossy verification policy for speculative decoding (FLy), reporting roughly 1.04 to 1.31x decode throughput on MI355X and B300. Would you ever turn it on, and how would you prove it is safe for your product?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Start from what you give up. Standard speculative decoding uses an exact rejection-sampling rule, so the output distribution is provably the target model's. That is why it can ship with no eval cycle. A lossy policy relaxes the acceptance test: some draft tokens the exact rule would have rejected are kept, for example ones the target still rates highly. You are no longer serving the target model. You are serving a new model defined by target, drafter and policy together, and it has to be qualified like one. Read the policy's exact definition before reasoning about it.
 
@@ -1622,7 +1622,7 @@ Re-qualify on every drafter, target or engine upgrade. Treat it like changing qu
 
 ### 60. Design a serving path where prefill runs on GPUs or Trainium and decode runs on an SRAM-based accelerator from another architecture, as in NVIDIA's pairing of Vera Rubin GPUs with Groq 3 LPX, or the Trainium plus Cerebras design AWS has announced. What crosses the boundary, how do you size each pool, and what happens to prefix caching and failure handling?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Why do it at all? Prefill is compute-bound and loves big matrix engines. Batch-1 decode is bound by memory bandwidth, and SRAM-based chips have far more on-chip bandwidth per user than HBM. So the pairing buys very high per-user tokens per second without giving up efficient prefill. The cost: SRAM capacity is small, so the model is sharded across many decode chips and KV space is scarce.
 
@@ -1660,7 +1660,7 @@ flowchart LR
 
 ### 61. CUDA graphs and overlapped scheduling are on, but batch-1 decode is still well below the bandwidth roofline. What would a persistent megakernel change, and why might an inference vendor argue that megakernels are the wrong target for production traffic?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 CUDA graphs remove launch overhead, but the kernel boundaries remain, and at batch 1 they are where the time goes:
 
@@ -1687,7 +1687,7 @@ On a small step, these ramps and drains can be a large fraction of the roofline 
 
 ### 62. A model can now return close to a million output tokens from one request, as with Gemini 4's long-decode mode. What changes for serving, streaming, timeouts, cost control and evaluation?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The Gemini 4 models have a 1,048,576-token unified input-output limit. Default synchronous output is 65,536 tokens, and a long-decode mode with a continuation protocol allows up to about 1M output tokens. Current Claude models accept up to 300K output tokens on the Message Batches API with a beta header. At that length a request is no longer a request. It is a job.
 

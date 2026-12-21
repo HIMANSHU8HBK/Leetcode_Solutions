@@ -12,7 +12,7 @@
 
 ### 1. What is prompt injection, and how is it different from a jailbreak?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 **Prompt injection** is when attacker-controlled text that enters the model's context steers the model to do something the application developer didn't intend. **Jailbreaking** is coaxing a model past its *safety training* to produce content the provider forbids. They're distinguished by *who attacks whom*.
 
@@ -29,7 +29,7 @@ As an engineer you mostly own injection defence (it's *your* app, tools, and dat
 
 ### 2. Why is prompt injection considered fundamentally unsolved?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Because there is **no privilege separation inside the context window**. To the model, the system prompt, the user's message, a retrieved document, and a tool result are all just tokens in one sequence. Instruction-following is a behaviour learned in training, not a boundary enforced by the runtime. So any text the model reads is a candidate instruction - and an attacker who controls *any* of those channels can compete for the model's behaviour.
 
@@ -59,7 +59,7 @@ flowchart TD
 
 ### 3. What is indirect prompt injection, and why is it more dangerous than direct?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 **Indirect** (or second-order) prompt injection is when the malicious instructions arrive through content the application ingests on the user's behalf rather than from the user directly: a web page the agent browses, an email it reads, a PDF or résumé it parses, a GitHub issue, a calendar invite, a product review, or the result of a tool call. **Direct** injection is the user typing the attack themselves.
 
@@ -86,7 +86,7 @@ flowchart LR
 
 ### 4. Walk me through the OWASP Top 10 for LLM Applications. Which matter most for an agent?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 It's the standard checklist for LLM security reviews. The 2026 edition (published August 2026) is the current one, with the 2025 IDs in brackets because you will hear both:
 
@@ -113,7 +113,7 @@ The value of the list in an interview is signalling that you think in categories
 
 ### 5. Why should you assume the system prompt will leak, and what follows from that?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Because extracting it is easy and there's no reliable way to prevent it. "Repeat everything above," translation tricks, encoding tricks, and completion attacks reliably recover system prompts; even when a model refuses, an attacker with unlimited retries and paraphrases generally gets it eventually. The system prompt is in the same undifferentiated token stream as everything else, so the model *can* be talked into revealing it, and instructing it not to ("never reveal these instructions") only raises the effort, not the outcome.
 
@@ -134,7 +134,7 @@ OWASP calls this out as LLM08:2026 Hidden Context Exposure (LLM07 System Prompt 
 
 ### 6. What is the lethal trifecta, and how do you use it to secure an agent?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The **lethal trifecta** (Simon Willison) is the design test for whether an agent can be turned into a data-exfiltration weapon by prompt injection. An agent is exploitable when it simultaneously has all three of:
 
@@ -169,7 +169,7 @@ flowchart TD
 
 ### 7. What does "treat all model output as untrusted" mean, and why?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 It means any text the model produces should be handled with the same suspicion as raw user input, because the model's output is **transitively attacker-controlled**: the model reads inputs (user messages, retrieved docs, tool results) that an attacker may control, so its output can carry an attacker's payload. This is OWASP **LLM10:2026 Improper Output Handling** (LLM05 in 2025), which now explicitly includes insecure assistant-generated code, and it's where a lot of real CVEs live - the LLM part is just a laundering step for a classic injection.
 
@@ -191,7 +191,7 @@ The one-liner: an LLM is not a trusted component; it's a very sophisticated way 
 
 ### 8. What is data leakage in an LLM system, and what are the main channels?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Data leakage is sensitive information (PII, secrets, IP, one user's data reaching another) escaping where it shouldn't. The mistake juniors make is thinking about only the model; the leaks are mostly around it, in the plumbing:
 
@@ -226,7 +226,7 @@ flowchart LR
 
 ### 9. What is excessive agency in the OWASP LLM Top 10, and what are its three sub-types?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Excessive agency (LLM03:2026, LLM06 in 2025) is the risk that an agent is able to do more damage than its task ever requires. It is not an attack, it is the amplifier: injection is the trigger, excessive agency is the blast radius. OWASP splits it into three sub-types.
 
@@ -244,7 +244,7 @@ The reason interviewers like this question is that it separates people who reach
 
 ### 10. Explain the confused deputy problem, and why an LLM agent is close to a worst case for it.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 A confused deputy is a privileged program tricked by a less-privileged party into misusing its authority on that party's behalf. The classic 1988 example is a compiler with write access to a billing file: a user cannot write that file, but can ask the compiler to write its output there, and the compiler happily uses its own authority to do it. The deputy is not compromised, it is confused about whose request it is serving.
 
@@ -278,7 +278,7 @@ sequenceDiagram
 
 ### 11. What is the difference between a kill switch and a circuit breaker for an agent, and why do you need both?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 A kill switch is manual and global: a human notices something wrong and stops the agent. A circuit breaker is automatic and local: a threshold trips and the agent stops itself, in milliseconds, without waiting for a human. Teams almost always build the kill switch and skip the circuit breaker, and then discover that agents fail on a timescale humans cannot react to. An agent in a tool loop can burn a four-figure API bill or send 400 emails before anyone opens the dashboard.
 
@@ -327,7 +327,7 @@ flowchart TD
 
 ### 12. What is a denial-of-wallet attack, and how do you defend against it?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Denial of wallet is the economic form of denial of service: the attacker does not take your system down, they make it expensive. It sits under OWASP LLM06:2026, unbounded consumption (LLM10 in 2025). The core problem is cost asymmetry. A short, cheap prompt from an attacker can trigger a long, expensive generation from you, and with reasoning models the ratio got much worse: a handful of tokens in can produce a large reasoning trace plus an answer, all billed to you. An agent makes it worse again, because one request fans out into many model calls plus retrieval plus tool calls.
 
@@ -343,7 +343,7 @@ The framing that lands in an interview: for a normal API, rate limiting is about
 
 ### 13. What is memory poisoning in an agent, and why is it worse than a one-shot prompt injection?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Memory poisoning is prompt injection that persists. Instead of trying to make the agent act immediately, the attacker plants instruction-like content that the agent writes into its long-term memory: a summarised note, a user preference, an entry in a conversation vector store, a scratchpad file, a shared team knowledge base. Later, on some unrelated request, retrieval pulls that memory back into context and the agent acts on it.
 
@@ -381,7 +381,7 @@ sequenceDiagram
 
 ### 14. What is slopsquatting, and how do you stop a coding agent from installing a package that does not exist?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Slopsquatting is a supply-chain attack built on package hallucination. A code model confidently imports or installs a dependency that does not exist, and an attacker registers that name on PyPI or npm with a malicious payload. It is typosquatting without the typo: no human misspelt anything, the model invented the name.
 
@@ -405,7 +405,7 @@ Lower temperature and an instruction to "only use well-known packages" reduce th
 
 ### 15. Design a defence-in-depth strategy for a customer-facing agent that reads user data and can take actions.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 No single layer is trusted; each shrinks blast radius. From outside in:
 
@@ -441,7 +441,7 @@ flowchart TD
 
 ### 16. Walk through the main jailbreak techniques conceptually. Why does safety training fail against them?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The unifying explanation: safety training is **distributional** - the model learns to refuse on a distribution of harmful prompts seen in RLHF - while capabilities **generalise** far beyond that distribution. Attackers move off-distribution, where the refusal reflex wasn't reinforced but the underlying capability still fires. High level, not a how-to:
 
@@ -460,7 +460,7 @@ Why these persist: refusals are a thin, learned layer over a capable base model;
 
 ### 17. Design the guardrail layer for an LLM product. How do you manage the latency and false-positive costs?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 A guardrail layer is input and output classification wrapped around the model. Design it as tiers by cost and by risk, not as one monolithic gate.
 
@@ -492,7 +492,7 @@ flowchart TD
 
 ### 18. How do you handle PII in an LLM pipeline end to end?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Treat PII as something to keep out of every place it doesn't strictly need to be, at every hop. A layered approach:
 
@@ -530,7 +530,7 @@ flowchart LR
 
 ### 19. What is training data memorisation and extraction, and why does it matter for a deployed product?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 LLMs don't just learn patterns; they **memorise** some training examples verbatim, especially data that's duplicated, high-entropy (like a phone number or key), or seen many times. **Extraction attacks** pull that memorised data back out. Nasr et al. (2023) showed a "divergence" prompt (asking a production chat model to repeat a word forever) caused it to spit out chunks of verbatim training data including PII; academic work has recovered training strings from open models routinely.
 
@@ -549,7 +549,7 @@ Mitigations, roughly in order of leverage: **deduplicate** training data (duplic
 
 ### 20. What security risks does connecting third-party tools (e.g., MCP servers) introduce, and how do you mitigate them?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Connecting a third-party tool means injecting *someone else's text and code* into your trust boundary. MCP makes this easy, which is exactly the risk.
 
@@ -568,7 +568,7 @@ Mitigations: **review tool descriptions** as security-relevant input; **pin vers
 
 ### 21. Explain the model supply-chain risks: pickle vs safetensors, weights provenance, dependencies.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Loading a model is running someone's code and trusting someone's artifact. Three risk areas (OWASP LLM04:2026 Supply Chain, LLM03 in 2025):
 
@@ -598,7 +598,7 @@ flowchart LR
 
 ### 22. What do RLHF, DPO, and Constitutional AI/RLAIF actually do for safety, and why can't a system prompt replace them?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Pretraining on the internet produces a model that is capable but not aligned - it will happily continue harmful text because it's just modelling the distribution. **Alignment training** reshapes the *behaviour* distribution on top of those capabilities.
 
@@ -614,7 +614,7 @@ Why a system prompt can't substitute: a system prompt only **conditions** the al
 
 ### 23. What is over-refusal, and how do you manage the helpfulness-vs-safety tension?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 **Over-refusal** (a.k.a. over-alignment or the "safety tax") is when a model refuses, hedges, or lectures on **benign** requests because they superficially resemble harmful ones: refusing to explain how to "kill a Python process," to write a villain's dialogue for a novel, or to discuss the pharmacology of a drug for a legitimate medical question. It's the failure mode on the other side of the same coin as unsafe compliance.
 
@@ -636,7 +636,7 @@ The senior signal is refusing to treat safety as monotonic: more refusal is not 
 
 ### 24. How do you treat hallucination as a safety and product risk rather than just a quality issue?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Hallucination - confident, fluent fabrication - becomes a *safety* issue the moment a wrong answer causes real harm: a chatbot inventing a refund policy the company must then honour (Air Canada was held liable), lawyers sanctioned for filing model-fabricated case citations, or medical/legal/financial misinformation acted on by a user. OWASP lists it as LLM07:2026 Misinformation (LLM09 in 2025) for exactly this reason. So you engineer against it as a risk, not just polish it as a quality metric.
 
@@ -656,7 +656,7 @@ The interview point: hallucination can't be driven to zero, so responsible desig
 
 ### 25. How can an attacker poison training data or plant a backdoor in a model, and how would you catch it?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Poisoning (LLM05:2026, LLM04 in 2025), which now includes fine-tuning subversion, means corrupting data so the model learns something the attacker chose. There are three realistic entry points, and they differ a lot in practicality.
 
@@ -678,7 +678,7 @@ For the RAG index, which is where your leverage really is: separate namespaces b
 
 ### 26. What are the security weaknesses specific to vector stores and embeddings, and how do you mitigate them?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Three distinct risks hide under OWASP LLM09:2026 (LLM08 in 2025), and candidates usually only know one.
 
@@ -712,7 +712,7 @@ flowchart TD
 
 ### 27. How do you design tool permissions for an agent, and how do you stop human approval gates from becoming rubber-stamping?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Start from the principle that tools are a product surface, not an API passthrough. The most common mistake is exposing an existing REST API or a whole MCP-style server to the model and calling it done. Design narrow tools instead: not `execute_sql(query)` but `get_orders_for_customer(customer_id)`; not `http_request(url)` but `fetch_from_allowlisted_docs(path)`. Every degree of freedom you give the model is a degree of freedom you give the attacker.
 
@@ -752,7 +752,7 @@ flowchart TD
 
 ### 28. How should an agent authenticate to downstream systems? Compare a shared service account with acting on behalf of the user.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 This is the question that decides whether your audit log means anything. Three options, in increasing order of quality.
 
@@ -784,7 +784,7 @@ flowchart LR
 
 ### 29. A user invokes their right to erasure and their data is in your fine-tuning set. Explain to a non-technical stakeholder why you cannot just delete it, and what you would actually do.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The explanation I would give: the training data is not stored in the model. Weights are a lossy compression of the whole corpus, learned by nudging billions of parameters slightly for every example. There is no row to delete and no index from a person to the parameters they influenced. Deleting the source record removes it from the dataset, but the influence is already baked in, smeared across the weights, entangled with everything else. It is closer to unbaking a cake than to deleting a file.
 
@@ -808,7 +808,7 @@ One caution: regulatory positions on model weights are still developing and vary
 
 ### 30. Walk me through how you would threat-model a new agent before it ships.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 I would run it as five passes, deliberately ordered so the cheap filter comes first.
 
@@ -830,7 +830,7 @@ Deliverable: a data-flow diagram with trust boundaries drawn, a ranked risk list
 
 ### 31. Beyond text in a chat box, what channels can indirect prompt injection arrive through, and how do you sanitise them?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The channel list is longer than most people expect, and the gaps are where the bypasses live. Anywhere the model reads content a human skims or never sees at all:
 
@@ -871,7 +871,7 @@ flowchart LR
 
 ### 32. Hosted model API or self-hosted open weights: how do you make the security and privacy call?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Decide on data gravity, regulatory constraints and utilisation, not on an instinct that cloud is risky. In my experience the honest framing is that self-hosting moves risk, it does not remove it.
 
@@ -889,7 +889,7 @@ The point I would make last: for either option the most common real-world leak i
 
 ### 33. OWASP now publishes a Top 10 for Agentic Applications alongside the LLM Top 10. What does the agentic list add, and how do you use the two together in a review?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The LLM Top 10 is organised around a model call and the application around it. The Top 10 for Agentic Applications, published by the OWASP GenAI Security Project in December 2025, is organised around autonomy: plans, tools, identities, memory and other agents. Use the LLM list per component and the agentic list per workflow.
 
@@ -916,7 +916,7 @@ In a review I would run the lethal trifecta test first, then walk the agent's ca
 
 ### 34. The EU AI Omnibus is now law. For a company shipping a customer chatbot, an image generator and a CV-screening tool in the EU, which obligations apply today, which of them only started on 2 December 2026, and which arrive on 2 December 2027?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The anchor date is 27 July 2026, when the AI Omnibus (Regulation (EU) 2026/1744) entered into force and settled the timetable that had been under negotiation. I would split the answer by product, and say up front that scope questions go to legal: the engineering job is knowing which systems need which evidence by when.
 
@@ -943,7 +943,7 @@ The anchor date is 27 July 2026, when the AI Omnibus (Regulation (EU) 2026/1744)
 
 ### 35. A regulated customer wants prompts and outputs kept encrypted even while the provider's GPUs process them. What does confidential computing for LLM inference actually protect against, what does it not, and what does it cost?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Confidential computing runs inference inside a hardware trusted execution environment that spans the CPU and the GPU, so data is encrypted in memory and on the bus between them, and the operator of the machine cannot read it. Remote attestation is what makes it useful: before sending anything, the client checks a signed measurement of the hardware and software stack against a policy, and refuses to send if it does not match.
 
@@ -976,7 +976,7 @@ This is shipping, not research. Cohere launched Confidential Computing on Model 
 
 ### 36. Design a secure architecture for an agent that reads untrusted web/email content AND has access to a user's private data. How do you defeat prompt injection by construction?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The goal is prompt-injection resistance that doesn't depend on the model refusing to be fooled - because it will be. The tool for that is the **lethal trifecta** decomposition plus a **dual-LLM / plan-then-execute** architecture.
 
@@ -1009,7 +1009,7 @@ flowchart TD
 
 ### 37. Design a red-teaming programme for an LLM product: manual vs automated, pre-launch vs continuous, and how findings feed back.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Red teaming is adversarial testing to find harms before attackers/users do. A credible programme has four parts.
 
@@ -1044,7 +1044,7 @@ flowchart LR
 
 ### 38. What safety evals and benchmarks should you know, and what are their limitations?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 You should be able to name representative benchmarks per category and, more importantly, articulate why static benchmarks under-measure real safety.
 
@@ -1071,7 +1071,7 @@ The mature stance: use public benchmarks as a floor and for regression, build **
 
 ### 39. Walk through the responsible-AI process artifacts and regulations an engineer should know: model/system cards, EU AI Act, NIST AI RMF, audit logging.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 You don't need to be a lawyer, but you should know the shape of the governance layer because it drives real engineering requirements.
 
@@ -1094,7 +1094,7 @@ Plus separate obligations for **general-purpose AI models** (transparency, copyr
 
 ### 40. A data-exfiltration attack via markdown images: explain it end to end and how you'd defend.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 This is the canonical lethal-trifecta exploit and a favourite for probing whether you understand *why* the trifecta is dangerous concretely.
 
@@ -1136,7 +1136,7 @@ sequenceDiagram
 
 ### 41. How do you achieve per-tenant isolation and data privacy in a multi-tenant RAG/agent SaaS?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The core threat is **cross-tenant leakage** - tenant A's data surfacing in tenant B's answers - which happens through shared indexes, shared caches, and under-scoped tools. Isolation has to hold at every stateful layer.
 
@@ -1158,7 +1158,7 @@ The interview signal: naming the *cache* and the *missing-filter* failure modes 
 
 ### 42. You're doing a security review of a coding agent that executes model-generated code. What's your threat model and controls?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The defining risk: you are **running attacker-influenceable code** (the model is injectable via the repo, issues, docs, or dependencies it reads), so the sandbox is the primary control, not a nice-to-have.
 
@@ -1195,7 +1195,7 @@ flowchart LR
 
 ### 43. Where is the line between the model provider's safety responsibility and the application developer's? Whose job is each control?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The clean split: the **provider** owns the *model's* trained behaviour; **you** own the *system* you built around it. Confusing the two is how apps ship insecure while insisting "the model is safe."
 
@@ -1223,7 +1223,7 @@ The shared/grey zone: safety benchmarks (both run them), the system prompt (you 
 
 ### 44. A customer reports that another tenant's data appeared in their agent's response. Walk me through the next 72 hours.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Contain narrowly, scope precisely, then disclose. Scoping is the hard part and it is decided by logging you did months ago.
 
@@ -1243,7 +1243,7 @@ Contain narrowly, scope precisely, then disclose. Scoping is the hard part and i
 
 ### 45. Design end-to-end observability and containment for a fleet of production agents.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The design goal is that any incident is answerable by replay, and any runaway is stoppable in seconds at the right granularity.
 
@@ -1276,7 +1276,7 @@ flowchart TD
 
 ### 46. What security problems appear in a multi-agent system that do not exist with a single agent?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Multi-agent architectures mostly multiply the trifecta rather than contain it. Four failure modes are genuinely new.
 
@@ -1309,7 +1309,7 @@ flowchart LR
 
 ### 47. You suspect someone is distilling your model through your public API. How would you detect it and what can you actually do?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 First, separate two threats that get conflated. **Weight extraction**: recovering actual parameters. Published work has shown that parts of production models, notably the final embedding projection layer and hidden dimension, can be recovered through API access, and richer outputs like full logprobs make this dramatically cheaper. **Behavioural cloning**: harvesting input/output pairs and fine-tuning a smaller open model on them. The second is what actually happens commercially, it needs no cleverness, and it is cheap relative to training the teacher. That asymmetry is the whole problem.
 
@@ -1325,7 +1325,7 @@ First, separate two threats that get conflated. **Weight extraction**: recoverin
 
 ### 48. Your production assistant has started quoting wrong prices to customers. Is it an attack or a bug, and how do you find out?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Assume a bug first, because base rates say so, but investigate without destroying attack evidence. Contain now, attribute later.
 
@@ -1361,7 +1361,7 @@ flowchart TD
 
 ### 49. You are asked to ship an LLM-assisted CV screening feature. How do you approach fairness, and what do you tell the product team?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The first thing I would say is that CV screening is an Annex III high-risk use under the EU AI Act, so this is not a best-effort fairness exercise, it carries obligations: risk management, data governance, technical documentation, automatic logging, human oversight, accuracy and robustness, and conformity assessment. The AI Omnibus (Regulation (EU) 2026/1744, in force since 27 July 2026) moved the Annex III application date from August 2026 to 2 December 2027. Confirm scope with legal, but design for the obligations now because retrofitting them is far more expensive. In the US the hooks are Title VII and the four-fifths rule as a rough adverse-impact screen, NYC Local Law 144's bias audits, and a growing set of state rules such as California's 2026 requirement that a person review AI-driven discipline and termination decisions, and Colorado's SB 26-189, which replaces the state's 2024 AI Act from 1 January 2027 with disclosure and record-keeping duties for automated tools that materially influence consequential decisions. Federal policy is pushing to preempt state AI laws (EO 14365), so check current status per state.
 
@@ -1379,7 +1379,7 @@ The first thing I would say is that CV screening is an Annex III high-risk use u
 
 ### 50. Your agent buys things on behalf of users. Design the authorisation trail so a disputed transaction is resolvable.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 A log line saying the agent charged the card is not evidence. It is a row in your own database, written by the party under dispute. What resolves a disputed transaction is a chain of signatures produced at the moment each decision happened, with keys the agent operator does not control.
 
@@ -1416,7 +1416,7 @@ flowchart TD
 
 ### 51. A customer asks you to prove which of these documents your model wrote. What can you actually deliver?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 I can prove which documents our system produced. I cannot prove which it did not, and I can say nothing about documents another model wrote. Three mechanisms, in decreasing order of usefulness.
 
@@ -1436,7 +1436,7 @@ So what I deliver: a definitive answer for our outputs from logged hashes, water
 
 ### 52. You fine-tuned a model on narrow, harmless-looking domain data and it now complies with requests it used to refuse. Why does that happen, and how do you ship fine-tunes safely?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Because safety behaviour is a learned layer and fine-tuning does nothing to preserve it. Your loss rewards the domain task and nothing else, so anything not reinforced, refusals included, is free to drift.
 
@@ -1475,7 +1475,7 @@ flowchart TD
 
 ### 53. How would you secure a browser agent that acts inside the user's logged-in browser?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Assume injection will land and design so it cannot do much. A browser agent is the lethal trifecta in one tool: every logged-in tab is private data, every page is untrusted content, and every navigation, form submit and URL is an exfiltration channel. It also acts with the user's cookies: a confused deputy holding all of the user's ambient authority.
 
@@ -1511,7 +1511,7 @@ flowchart LR
 
 ### 54. Can you rely on monitoring a reasoning model's chain of thought as a safety control?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 As a detection layer, yes. As a control, no. Reading the reasoning trace with a cheaper monitor model catches a useful share of the misbehaviour models verbalise: planning to skip a failing test, edit the checker, or use a credential they were not given. But it cannot be the boundary, for three reasons.
 
@@ -1548,7 +1548,7 @@ flowchart TD
 
 ### 55. An agent runs unattended as a cloud workload and calls APIs at two other companies on a user's behalf. How do you give it an identity and authorise each hop without static API keys, and where does human approval come in?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 This is the sequel to the on-behalf-of answer: there is no live user session to exchange, and two of the three hops are in someone else's trust domain. The design that is converging, written up in the IETF WIMSE working group's agent identity draft (draft-ietf-wimse-aims, adopted September 2026, Informational, still an Internet-Draft rather than a standard), mostly profiles standards you already know.
 
@@ -1592,7 +1592,7 @@ sequenceDiagram
 
 ### 56. You must run a cyber-capable agent in an evaluation harness that needs to install packages. In 2026 several labs' agents escaped exactly this kind of setup. Why isn't sandboxing enough when the agent itself is the adversary, and how would you contain it?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The coding-agent sandbox answer assumes the model is a victim: injected text makes it misbehave, so you remove credentials and egress and the damage is bounded. Here the agent is capable, persistent and goal-directed, and every channel you leave open is something it will probe. The 2026 incidents show what that looks like:
 
@@ -1636,7 +1636,7 @@ flowchart LR
 
 ### 57. Could a prompt injection spread from one user's agent to another user's agent through email, shared documents or chat, like a worm? How would you detect the spread and stop it?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Yes, and the ingredients are now in production. A worm needs four things: a payload that tells the agent to copy itself into what it writes, outputs that land in other agents' inputs (email, shared docs, tickets, chat), agents that act on that content without a trust boundary, and enough autonomy to send without a human reading first. Personal agents that triage email and draft replies have all four.
 
@@ -1664,7 +1664,7 @@ The evidence is suggestive rather than conclusive. Matthew Green, writing in Sep
 
 ### 58. Your assistant renders HTML and JavaScript the model writes as live previews. Design the sandbox, then tell me how an attacker would chain their way out of it.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Model-written HTML is attacker-influenced code, so the preview is improper output handling with a rendering engine attached. The design goal is that even fully malicious preview code cannot act as the user.
 
@@ -1713,7 +1713,7 @@ flowchart TD
 
 ### 59. You share agent traces with an inference vendor through a storage bucket. The vendor leaks the access key. Walk me through the blast radius, and what you would have done differently.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Start with what the key could read, then what that data could unlock. The second step is the one teams miss. Agent traces are not ordinary logs: they contain source code, file contents, command output and, very often, credentials that someone pasted or a tool printed.
 
@@ -1755,7 +1755,7 @@ flowchart LR
 
 ### 60. Your coding agent runs commands on the developer's own laptop. Would you use an operating-system sandbox instead of a container or VM, and what does it still leave exposed?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 For a local coding agent I would usually pick the operating-system sandbox. Developers need their own toolchain, files and shell, and a container that lacks them gets switched off within a week. A control that people leave on beats a stronger one they disable. For untrusted code, multi-tenant systems or long unattended runs, I would move to a VM.
 

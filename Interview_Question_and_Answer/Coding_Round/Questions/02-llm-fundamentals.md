@@ -12,7 +12,7 @@
 
 ### 1. Why did transformers replace RNNs and LSTMs for language modeling?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Two reasons: parallelism and gradient paths. RNNs process tokens sequentially - hidden state t depends on t−1 - so training can't parallelize across the sequence dimension, and information from early tokens must survive hundreds of recurrent steps, where it degrades even with LSTM gating. Transformers compute attention over all positions simultaneously: one matrix multiply processes the whole sequence, so training saturates GPUs/TPUs, and any token can attend to any other token through a path of length one, so long-range dependencies don't decay through recurrence.
 
@@ -36,7 +36,7 @@ flowchart LR
 
 ### 2. Walk me through what happens inside a single transformer decoder block.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 A decoder block takes hidden states of shape (n_tokens × d_model) and applies two sublayers, each wrapped in a residual connection with a normalization:
 
@@ -68,7 +68,7 @@ flowchart LR
 
 ### 3. Explain self-attention step by step. What exactly are Q, K, and V?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Every token's vector is linearly projected three ways: a **query** ("what am I looking for?"), a **key** ("what do I contain, for others to match against?"), and a **value** ("what content do I contribute if attended to?"). Attention is a soft, differentiable key-value lookup: token i's query is compared to every token's key; the resulting weights mix the values.
 
@@ -115,7 +115,7 @@ flowchart LR
 
 ### 4. Why does scaled dot-product attention divide by √d_k?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 To keep the softmax from saturating. If the components of q and k are roughly independent with zero mean and unit variance, their dot product q·k is a sum of d_k terms and has variance ≈ d_k - so the standard deviation of the logits grows like √d_k. With d_k = 128, unscaled logits routinely reach magnitudes of ±20 or more.
 
@@ -134,7 +134,7 @@ A concrete way to phrase the intuition: √d_k scaling makes the temperature of 
 
 ### 5. What is causal masking, why is it needed, and how is it implemented?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Causal masking prevents position i from attending to positions j > i, enforcing that predictions depend only on the past. It's needed for two linked reasons. First, at inference time future tokens don't exist - the model must generate left to right, so training must match that conditional structure. Second, and more subtly, it's what makes causal LM training efficient and non-degenerate: with a causal mask, one forward pass over an n-token sequence produces n valid next-token predictions trained in parallel. Without the mask, predicting token t+1 while attending to token t+1 is trivial copying - the model would learn nothing.
 
@@ -167,7 +167,7 @@ flowchart LR
 
 ### 6. Why does the transformer use multiple attention heads instead of one large one?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Because a single softmax produces a single weighting over positions per token - one "view" of the context. A token often needs several different relations resolved simultaneously: which noun does this pronoun refer to, what's the syntactic head of this phrase, what came just before me, which delimiter opened this bracket. Averaging those into one attention distribution destroys information. Multi-head attention runs h independent attention operations in parallel subspaces so each can specialise.
 
@@ -197,7 +197,7 @@ flowchart LR
 
 ### 7. Compare encoder-only, decoder-only, and encoder-decoder architectures. What is each used for?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 **Encoder-only** (BERT lineage): bidirectional self-attention - every token sees the whole sequence - trained with masked-LM. Produces rich contextual representations but has no natural generation mechanism. Today it survives where representation quality per FLOP matters: embedding models for retrieval, rerankers, classifiers, PII/toxicity filters. Small, fast, cheap to serve.
 
@@ -227,7 +227,7 @@ flowchart LR
 
 ### 8. What's the difference between causal language modeling and masked language modeling as pretraining objectives?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 **Causal LM (CLM)**: predict token t+1 given tokens 1..t, at every position, with attention causally masked. The loss is cross-entropy summed over all positions - an n-token sequence yields n prediction problems per forward pass, and 100% of tokens contribute signal.
 
@@ -248,7 +248,7 @@ Also worth knowing: T5-style **span corruption** is an encoder-decoder middle gr
 
 ### 9. Why do LLMs use subword tokenization instead of whole words or raw characters?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 It's a compression/coverage tradeoff, and subwords are the sweet spot between two bad extremes.
 
@@ -266,7 +266,7 @@ The interview-worthy caveat: this efficiency is bought by hiding the character l
 
 ### 10. Why do LLMs famously miscount the number of r's in "strawberry"?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Because the model never sees letters. The tokenizer maps "strawberry" to one or two token IDs (e.g. "str" + "awberry", or a single token), and the model receives only those IDs' embedding vectors. There is no character-level view anywhere in the forward pass - asking it to count r's is like asking someone to count the letters in a word they've only ever heard spoken. To answer correctly, the model must have *memorised* the spelling of that specific token from training data (e.g. from spelling lists or character-separated text), then perform counting - a two-step process where both steps are unreliable.
 
@@ -293,7 +293,7 @@ flowchart LR
 
 ### 11. What does the temperature parameter actually do? Give the formula.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Temperature rescales the logits before the softmax that converts them into a probability distribution over the vocabulary:
 
@@ -315,7 +315,7 @@ One more useful framing: temperature trades off exploitation of the model's conf
 
 ### 12. Compare greedy decoding, top-k sampling, and top-p (nucleus) sampling.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 **Greedy** takes the argmax token every step. Deterministic and cheap, fine for short factual answers and structured extraction. Failure mode: repetition loops ("the the the", or paragraph-level cycles) and blandness - locally optimal tokens don't compose into globally good text, and the model can enter self-reinforcing repetition where prior repeats make the next repeat *more* likely.
 
@@ -346,7 +346,7 @@ flowchart LR
 
 ### 13. What is the KV cache and why does it make generation fast?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 During autoregressive generation, each new token's attention needs the keys and values of *all previous tokens* at every layer. Those K and V vectors depend only on the tokens that produced them (and their positions) - they don't change as generation proceeds. The KV cache stores them so each step computes Q/K/V only for the single new token, attends against cached K/V, and appends its own K/V to the cache.
 
@@ -374,7 +374,7 @@ flowchart LR
 
 ### 14. What does the feed-forward network in a transformer block actually do, and why is SwiGLU the default now?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Attention moves information between positions; the FFN transforms information at each position independently. It is also where most of the parameters live, roughly two thirds of a dense transformer's weights.
 
@@ -419,7 +419,7 @@ flowchart LR
 
 ### 15. What is weight tying, and why do some models tie the embedding and output matrices while others do not?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Weight tying means the input embedding matrix and the output LM head are the same matrix, used transposed at the output. Both map between token identity and residual-stream space, so the argument is that one matrix should serve.
 
@@ -437,7 +437,7 @@ The original arguments came from Press and Wolf and from Inan et al. around 2016
 
 ### 16. Explain speculative decoding. Why doesn't it change the model's output distribution?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 A small draft model autoregressively proposes k tokens. The large target model then scores all k+1 positions in a single forward pass. An acceptance rule walks the proposals left to right, accepting each with probability min(1, p_target(x)/p_draft(x)); on the first rejection you resample that token from a corrected residual distribution and discard the rest. It is a rejection-sampling scheme, and the proof is that the resulting samples are distributed exactly as if you had sampled from the target model directly. This is the crucial point: it is lossless, not an approximation. If someone tells you speculative decoding trades quality for speed, they have it confused with a smaller model.
 
@@ -467,7 +467,7 @@ flowchart LR
 
 ### 17. What is in-context learning, and how do you decide between it and fine-tuning?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 In-context learning is a model performing a task specified entirely in the prompt, via instructions or examples, with no weight update. It emerged from pretraining rather than being designed in, and it is the reason the API-call era exists at all.
 
@@ -500,7 +500,7 @@ flowchart TD
 
 ### 18. What does perplexity measure, and why can't you compare it across models with different tokenizers?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Perplexity is the exponentiated average negative log-likelihood per token on held-out text: PPL = exp(-(1/N) Σ log p(x_t | x_<t)). Intuitively it is the effective number of tokens the model is choosing between at each step: a perplexity of 8 means the model is, on average, as uncertain as a uniform choice among 8 tokens. Lower is better, and it is the training loss, just exponentiated.
 
@@ -525,7 +525,7 @@ Where it is still the right tool: comparing checkpoints within one run, data-mix
 
 ### 19. Pre-norm vs post-norm - what's the difference and why did everyone move to pre-norm? And why RMSNorm?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 **Post-norm** (original 2017 transformer): `x = Norm(x + Sublayer(x))` - normalization sits *on* the residual path, after the add. **Pre-norm** (GPT-2 onward, essentially all modern LLMs): `x = x + Sublayer(Norm(x))` - normalization is inside the branch, and the residual path is a pure identity.
 
@@ -555,7 +555,7 @@ flowchart LR
 
 ### 20. Walk me through the BPE training algorithm step by step.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Byte-Pair Encoding learns a vocabulary of subword merges from a corpus:
 
@@ -597,7 +597,7 @@ flowchart LR
 
 ### 21. Compare BPE, WordPiece, SentencePiece, and byte-level BPE.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 These are two algorithms, a library, and a base-alphabet choice - a distinction that itself scores points, because people wrongly treat them as four parallel algorithms.
 
@@ -619,7 +619,7 @@ Practical engineering relevance: tokenizer choice determines token counts (cost,
 
 ### 22. What are the tradeoffs in choosing vocabulary size?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Vocab size trades sequence-length compression against parameter cost and tail-token quality. The industry trend tells the story: GPT-2 used 50,257; Llama 2 used 32k; Llama 3 moved to ~128k; GPT-4o's tokenizer is ~200k.
 
@@ -641,7 +641,7 @@ Rule of thumb: vocab size should scale with model size and with the breadth of l
 
 ### 23. Beyond letter counting, what failure modes does tokenization cause? Think arithmetic, multilingual text, and code.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 **Arithmetic.** Numbers tokenize inconsistently: "1234" might be one token while "1235" splits as "12"+"35", and the same quantity chunks differently depending on surrounding text. Place-value alignment - the core of digit-wise algorithms - is destroyed when operands have inconsistent boundaries. This is why several model families force single-digit tokenization for numbers (each digit its own token), which measurably improves arithmetic: consistent structure lets the model learn positional algorithms. Comma formatting ("1,234,567") adds another layer of chunking chaos.
 
@@ -657,7 +657,7 @@ Rule of thumb: vocab size should scale with model size and with the breadth of l
 
 ### 24. Attention is O(n²) in sequence length. Where does that actually bite in practice - prefill vs decode?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The n×n score matrix means attention FLOPs scale quadratically with sequence length, but *where* that hurts differs by phase, and strong candidates separate them.
 
@@ -686,7 +686,7 @@ flowchart TD
 
 ### 25. Explain FlashAttention's core idea. What does it optimise, and what doesn't it change?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 FlashAttention's insight is that standard attention is bottlenecked not by FLOPs but by **memory traffic**: the naive implementation materialises the n×n score matrix in GPU HBM, writes it, reads it back for softmax, writes the probabilities, reads them again to multiply by V. GPU compute vastly outpaces HBM bandwidth, so the kernel spends its time waiting on memory. FlashAttention is an **IO-aware, exact** reimplementation - same math, radically less memory movement.
 
@@ -718,7 +718,7 @@ flowchart LR
 
 ### 26. How do sinusoidal positional encodings work, and how do they compare to learned positional embeddings?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Self-attention is permutation-invariant, so position must be injected explicitly. The original transformer added **sinusoidal encodings** to token embeddings: for position pos and dimension pair i, PE(pos, 2i) = sin(pos / 10000^(2i/d)) and PE(pos, 2i+1) = cos(pos / 10000^(2i/d)). Each dimension pair oscillates at a different frequency, geometrically spaced from wavelength 2π up to ~10000·2π - like a binary counter in continuous form, or clock hands ticking at different speeds. Low-frequency dims distinguish coarse position; high-frequency dims distinguish adjacent tokens.
 
@@ -734,7 +734,7 @@ Both share a deeper weakness: they encode **absolute** position, while language 
 
 ### 27. Explain RoPE. What's the rotation intuition and why did it become the default?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Rotary Position Embedding injects position by **rotating** the query and key vectors rather than adding anything to embeddings. Pair up the dimensions of each head (dim 0-1, 2-3, ...) and treat each pair as a 2D vector; for a token at position m, rotate pair i by angle m·θ_i, where θ_i = 10000^(−2i/d) gives geometrically spaced frequencies - fast-spinning pairs encode fine/local position, slow-spinning pairs encode coarse/long-range position.
 
@@ -768,7 +768,7 @@ flowchart LR
 
 ### 28. How does ALiBi encode position, and what's its claim to fame?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 ALiBi (Attention with Linear Biases) uses **no positional embeddings at all**. Instead, it adds a static penalty directly to attention scores proportional to the distance between query and key: score(i, j) += −slope · (i − j) for j ≤ i. Each head gets a different fixed (not learned) slope, drawn from a geometric sequence (e.g. 1/2, 1/4, ..., 1/2⁸ for 8 heads) - so some heads are strongly recency-biased, effectively local, while shallow-slope heads can still attend far back. Position is expressed purely as "farther = softly down-weighted," and the model learns everything else from content.
 
@@ -784,7 +784,7 @@ Conceptually it remains an important data point: relative position can be expres
 
 ### 29. A model was pretrained at 8k context. You need 128k. What are your options? Explain position interpolation and YaRN.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The failure you're fixing: RoPE encodes position as rotation angles, and positions past 8k produce angle combinations the model has never seen - attention behaviour degrades catastrophically out-of-distribution. Naive fine-tuning at 128k from scratch positions is expensive and slow to converge, so the practical methods rescale RoPE so long contexts land inside (or near) the distribution the model already understands.
 
@@ -816,7 +816,7 @@ flowchart TD
 
 ### 30. What are MQA and GQA, and why do they exist?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 They exist because of KV cache memory. In standard multi-head attention (MHA), every one of h heads has its own K and V projections, so the cache stores h keys and h values per token per layer. Cache size - not FLOPs - is the binding constraint on serving throughput: it determines how many concurrent sequences fit on a GPU (batch size), and decode speed is bounded by streaming the cache from HBM every step. Cutting KV heads attacks both.
 
@@ -844,7 +844,7 @@ flowchart TD
 
 ### 31. Derive the KV cache memory formula and compute it for a concrete model.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Derivation from what's stored: for each token, at each layer, the cache holds that token's key and value vectors for every KV head. A key (or value) vector per head has head_dim elements. So:
 
@@ -884,7 +884,7 @@ flowchart LR
 
 ### 32. Explain min-p sampling and repetition/frequency penalties. When do standard sampling settings fail?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 **Min-p** keeps only tokens whose probability is at least min_p × p_max (the top token's probability), then renormalizes and samples. The threshold *scales with model confidence*: if the top token has p = 0.9, min_p = 0.1 keeps only tokens above 0.09 - essentially just the head; if the top token has p = 0.1 (genuine uncertainty), tokens above 0.01 survive - wide, appropriate diversity. Contrast with top-p, whose cumulative-mass criterion degrades at high temperature: flattened distributions push the nucleus deep into the junk tail. Min-p stays anchored to the best token, which is why it enables stable sampling at temperatures like 1.5-3 where top-p output falls apart - popular in creative-writing and open-model communities, supported in vLLM and llama.cpp.
 
@@ -904,7 +904,7 @@ flowchart LR
 
 ### 33. What are logprobs, and what are they useful for in production systems?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 A logprob is the log of the probability the model assigned to a token - log softmax(z) - at a given step. APIs (e.g. OpenAI's `logprobs`/`top_logprobs`) can return, per output token, its logprob plus the top-k alternative tokens and theirs. They're the closest thing you get to the model's internal confidence, and they're free - no extra forward pass.
 
@@ -925,7 +925,7 @@ Caveats a strong candidate raises: RLHF-tuned models are notoriously **miscalibr
 
 ### 34. Describe the modern LLM training pipeline: pretraining → mid-training → SFT → RL.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 **Pretraining** - next-token prediction over trillions of tokens (web crawl, code, books, papers; heavily filtered, deduplicated, and mixture-weighted). This is where most compute has traditionally gone (months on thousands of accelerators) and where capabilities - language, knowledge, code, latent reasoning - actually come from. Output: a *base model* that completes text but doesn't follow instructions or converse; it might answer your question or continue it with three more questions.
 
@@ -954,7 +954,7 @@ flowchart LR
 
 ### 35. What is an attention sink, why does it exist, and what breaks if you evict it from the KV cache?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 An attention sink is a position, almost always the very first token, that soaks up a large share of attention mass across most heads and layers regardless of its content. It is not a bug and it is not about the token being important.
 
@@ -986,7 +986,7 @@ flowchart TD
 
 ### 36. Explain sliding-window attention and hybrid local/global stacks. What do you gain and what do you give up?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Sliding-window attention restricts each token to the last w tokens instead of the whole prefix. Time goes from O(n^2) to O(n*w), and more importantly the KV cache for those layers is capped at w entries rather than growing with n. Mistral 7B popularised it with a 4096 window; Gemma 2 and 3 interleave it with full-attention layers.
 
@@ -1021,7 +1021,7 @@ flowchart LR
 
 ### 37. What is Multi-head Latent Attention, and how is it actually different from GQA?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 GQA shrinks the KV cache structurally: fewer KV heads, shared across groups of query heads. You are throwing away head diversity in K and V and hoping it does not matter much.
 
@@ -1052,7 +1052,7 @@ flowchart LR
 
 ### 38. Why is quantizing activations harder than quantizing weights, and how does that shape architecture choices?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Weights are static, roughly Gaussian per channel, and well behaved. You compute scales offline, per channel, once, and move on. Activations are dynamic and dominated by outliers: a small number of feature dimensions carry values orders of magnitude larger than everything else, consistently in the same channels, and the problem worsens with model scale. Since a quantization scale is set by the max, one outlier crushes every other value in that tensor toward zero.
 
@@ -1073,7 +1073,7 @@ KV cache quantization is a separate axis and usually the cheapest long-context w
 
 ### 39. A vendor advertises 1M context with 100% needle-in-a-haystack. What has that actually proven, and how would you evaluate long context properly?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 It proves the model can retrieve one lexically distinctive span from an otherwise unrelated haystack. That is close to the easiest long-context task that exists. The needle is out-of-distribution against the filler, so attention finds it by contrast, not by comprehension. Saturating NIAH is necessary but very weak evidence. It is a smoke test, and treating it as a capability claim is the mistake.
 
@@ -1095,7 +1095,7 @@ Then the economics. Prefill is quadratic and KV memory is linear in length. If e
 
 ### 40. What is multi-token prediction as a training objective, and what does it buy you?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Instead of a single head predicting token t+1, multi-token prediction adds heads or modules that also predict t+2, t+3 and so on from the same trunk, trained with auxiliary losses. There are two payoffs and they are quite different in character.
 
@@ -1126,7 +1126,7 @@ flowchart LR
 
 ### 41. Mamba and state-space models were supposed to replace transformers. What actually happened, and why?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 They did not replace transformers, they got absorbed into hybrids. The reason is the cleanest illustration of the central tradeoff in sequence modelling, which is why the question is asked.
 
@@ -1157,7 +1157,7 @@ flowchart LR
 
 ### 42. Reasoning models expose a thinking budget or reasoning effort setting. How do you tune it, and what goes wrong?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Treat it as an explicit accuracy-versus-cost-and-latency knob, and calibrate it per task with an eval rather than by intuition. The shape is a saturating curve: accuracy climbs steeply over the first stretch of thinking tokens, flattens, and on easy tasks can actually decline.
 
@@ -1197,7 +1197,7 @@ flowchart TD
 
 ### 43. What is the reversal curse, and what does it reveal about how LLMs store knowledge?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The reversal curse (Berglund et al., 2023) is the finding that a model trained on "A is B" does not automatically learn "B is A". Fine-tune a model on statements like "Daphne Barrington is the director of 'A Journey Through Time'" and it answers "Who is Daphne Barrington?" but does no better than chance on "Who directed 'A Journey Through Time'?". The same asymmetry shows up for real facts: models name a celebrity's parent far more reliably than they name that parent's famous child.
 
@@ -1220,7 +1220,7 @@ It is also a useful antidote to anthropomorphising. A person who learns "A is B"
 
 ### 44. You are migrating to a model whose tokenizer produces about 30% more tokens for the same text. What breaks, and how do you find out before your users do?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 This is a real migration, not a thought experiment: Anthropic says the tokenizer introduced with Claude Opus 4.7, and used by later models, produces about 30% more tokens for the same text, so a 1M-token window now holds roughly 555k words instead of roughly 750k. The model may be better, but every number in your system that is denominated in tokens just changed meaning.
 
@@ -1257,7 +1257,7 @@ The senior framing: tokens are a unit of account that the vendor controls. Store
 
 ### 45. The newest closed frontier models reject or ignore temperature and top_p. How do you get diversity, determinism and reproducible evals without them?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 First, the facts as of late 2026. Anthropic's Opus 5.5 guide says to omit temperature, top_p and top_k, Sonnet 5 returns 400 on non-default values, Haiku 5.5 can return 400, and the Python SDK v1.0 removed them from the Messages methods. OpenAI's GPT-6 Astra accepts no custom temperature, top_p or logprobs. Google deprecated them in July 2026: from Gemini 3.6 Flash they are ignored, later generations will return 400, and Google recommends system instructions for determinism. Open-weight models still publish recommended settings (Mistral Large 4 and Qwen3.8 recommend temperature 1.0 and top_p 0.95), so the knobs now mostly live in self-hosted serving.
 
@@ -1280,7 +1280,7 @@ Operationally, strip sampling parameters in the gateway per model, so an old con
 
 ### 46. What is "lost in the middle," and why doesn't a long context window equal reliable retrieval?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 "Lost in the middle" (Liu et al., 2023) is the empirical finding that models retrieve and use information best when it sits at the **beginning or end** of the context, with a pronounced accuracy dip for content in the middle - a U-shaped curve, demonstrated on multi-document QA and key-value retrieval tasks. Strikingly, this held even for models explicitly built for long contexts - extended-context variants were no better at using mid-context information than their short-context siblings at equal positions.
 
@@ -1300,7 +1300,7 @@ Nuance for 2026: frontier models have substantially improved mid-context recall 
 
 ### 47. Compare Kaplan and Chinchilla scaling laws. What did Chinchilla change?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Both fit power laws relating loss to model size (N), data (D), and compute (C ≈ 6ND for training) - the shared, load-bearing conclusion being that loss improves predictably and smoothly as a power law across many orders of magnitude, which is what makes betting hundreds of millions on a training run rational.
 
@@ -1318,7 +1318,7 @@ Sharp caveats that distinguish a strong answer: Chinchilla-optimal minimises los
 
 ### 48. Why do modern models train far past Chinchilla-optimal?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Because Chinchilla answers the wrong question for a product company. It minimises loss subject to a fixed **training** compute budget - treating training as the only cost. But training is paid **once**, while inference is paid on **every** request for the model's entire deployed life. For any model with real traffic, lifetime inference compute dwarfs training compute, and inference cost scales with parameter count. So the economically relevant optimisation is: minimise *training + lifetime-inference* cost subject to a quality target - and its solution is a **smaller model trained on far more data** than Chinchilla prescribes.
 
@@ -1336,7 +1336,7 @@ Crisp summary line: Chinchilla tells you the cheapest way to *reach* a loss; inf
 
 ### 49. What are "emergent abilities," and what is the mirage critique? Where does that debate land practically?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 **The claim** (Wei et al., 2022, "Emergent Abilities of Large Language Models"): some capabilities - multi-step arithmetic, certain BIG-Bench tasks, instruction following - show near-random performance across small scales, then jump sharply above some model size. "Emergent" = not predictable by extrapolating from smaller models. This mattered doubly: scientifically (capabilities aren't smooth in scale even though loss is) and for safety planning (if abilities appear unpredictably, you can't forecast what the next 10× model will do).
 
@@ -1354,7 +1354,7 @@ Crisp summary line: Chinchilla tells you the cheapest way to *reach* a loss; inf
 
 ### 50. Explain Mixture-of-Experts: the router, top-k experts, total vs active parameters. Why does it win?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 MoE replaces each transformer block's dense MLP with **E parallel expert MLPs** plus a lightweight learned **router** (typically a single linear layer producing scores over experts, per token, per layer). For each token, the router selects the **top-k** experts (k = 1 or 2 classically; DeepSeek-style designs use finer-grained experts with larger k, often plus an always-on shared expert); the token is processed by only those experts, and their outputs are combined weighted by the router's (softmaxed) gate values. Attention layers usually stay dense; routing decisions are made independently per token and per layer.
 
@@ -1384,7 +1384,7 @@ flowchart LR
 
 ### 51. What goes wrong when training MoE models, and what's the inference memory caveat?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 **Training instabilities - mostly downstream of one problem: routing is a discrete decision trained with gradient descent.**
 
@@ -1413,7 +1413,7 @@ flowchart LR
 
 ### 52. What are the root causes of hallucination, and what actually mitigates it?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Root causes, from the objective outward:
 
@@ -1437,7 +1437,7 @@ Honest framing: mitigations reduce rate and blast radius; nothing eliminates it 
 
 ### 53. What are reasoning models, and how does test-time compute change the picture? When would you use one versus a standard model?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Reasoning models (OpenAI's o1 lineage, DeepSeek-R1, and the extended-thinking modes of frontier models) are LLMs post-trained with **RL against verifiable rewards** to produce long chains of thought before answering. The recipe R1 made public: take a strong base model, run RL (GRPO - group-relative policy optimisation, comparing sampled solutions within a group to compute advantages without a value network) on problems with checkable answers - math with known solutions, code with unit tests. Reward correctness; the emergent result is that the model *learns* to think longer - exploring, backtracking, self-checking ("wait, let me reconsider") - because those behaviours win reward. Length isn't directly incentivised; it emerges because deliberation pays.
 
@@ -1455,7 +1455,7 @@ The 2026 production pattern is routing and budgeting: hybrid models expose think
 
 ### 54. What is distillation, and how is it used in the LLM ecosystem?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Distillation trains a small **student** model to imitate a large **teacher**, transferring capability into a cheaper deployment footprint. The classic form (Hinton et al., 2015) matches the teacher's **soft targets**: minimise KL divergence between student and teacher output distributions, per token. The full distribution is far richer than the one-hot label - the teacher's relative probabilities over plausible alternatives ("dark knowledge") encode similarity structure a hard label discards - so the student learns more per example than from ground truth alone.
 
@@ -1474,7 +1474,7 @@ Limits and caveats: the student inherits the teacher's errors, biases, and style
 
 ### 55. Beam search is standard in machine translation. Why is it rarely used for open-ended LLM generation?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Beam search maintains the B highest-scoring partial sequences, expanding each with candidate next tokens and keeping the global top B by cumulative log-probability - approximate maximum-a-posteriori decoding for the full sequence, fixing greedy's myopia (a locally suboptimal token can win later).
 
@@ -1492,7 +1492,7 @@ Where beam-shaped ideas persist: constrained decoding (forcing outputs into a gr
 
 ### 56. Where do the parameters and FLOPs actually live in a transformer? Walk me through the budget.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Per decoder block, for a Llama-2-7B-shaped model (d_model = 4096, 32 heads, head_dim 128, SwiGLU d_ff = 11008, full MHA):
 
@@ -1525,7 +1525,7 @@ flowchart TD
 
 ### 57. Open-weights vs closed-weights models: how do you think about the tradeoff as an engineer in 2026?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Frame it as an engineering decision with several axes, not an ideology question.
 
@@ -1545,7 +1545,7 @@ Frame it as an engineering decision with several axes, not an ideology question.
 
 ### 58. Walk me through training a reasoning model with RLVR. Why GRPO instead of PPO, and what breaks in practice?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 RLVR is RL where reward comes from a programmatic verifier rather than a learned reward model: does the answer match, do the tests pass, does the proof check. That removes RLHF's central weakness, a learned reward model being an approximation the policy can hack, and gives you a signal that is cheap, plentiful and much harder to hack, though not impossible, as the failure list below shows.
 
@@ -1581,7 +1581,7 @@ flowchart LR
 
 ### 59. There's a line of work claiming in-context learning is implicit gradient descent. What's the claim, what's the evidence, and does it change what you do?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The claim: a forward pass over demonstrations can implement an optimisation algorithm over an implicit internal model, so "learning" from examples is literal learning, just inside activations instead of weights.
 
@@ -1599,7 +1599,7 @@ Why it matters practically, which is the part interviewers are fishing for. If d
 
 ### 60. What is grokking, and does it have any bearing on how you actually train models?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Grokking (Power et al., 2022) is delayed generalisation. On small algorithmic tasks like modular arithmetic, a network fits the training set perfectly early, sits at chance test accuracy for orders of magnitude more steps, then abruptly generalises. It is arresting because it violates the intuition that train and test curves move together and that prolonged overfitting is terminal.
 
@@ -1622,7 +1622,7 @@ If someone tells you they are waiting for their 70B to grok, they have misread t
 
 ### 61. When does model merging work, and what's actually going on underneath?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Merging combines several fine-tunes of the same base model into one weight set with no training. The organising idea is task vectors (Ilharco et al.): tau = theta_finetuned - theta_base is a direction in weight space encoding a capability. Add them for multi-task behaviour, scale them to dial strength, negate one to unlearn. Methods range from plain averaging (model soups, for checkpoints of one run), to TIES (resolve sign conflicts and trim small deltas before averaging), DARE (randomly drop and rescale deltas, exploiting how redundant they are), and SLERP for two models.
 
@@ -1644,7 +1644,7 @@ My honest framing: merging is an empirical search, not a technique. You merge, y
 
 ### 62. A stakeholder wants to "just edit the fact into the model's weights" instead of maintaining a RAG pipeline. Talk me through it.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Knowledge editing is real research and I would not build a product on it. Let me explain both halves, because the reason matters more than the verdict.
 
@@ -1668,7 +1668,7 @@ The stakeholder's instinct is not stupid, though. It comes from a mental model o
 
 ### 63. What's the case for tokenizer-free models, and why hasn't the tokenizer died yet?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The case is that every tokenizer pathology traces to one root cause: a fixed, frozen, corpus-specific vocabulary chosen before training and never revisited. Character-level blindness, arithmetic that depends on how digits happen to chunk, several-fold token inflation for low-resource scripts (a real cost and quality tax paid by non-English users), glitch tokens from under-trained tail entries, brittleness to typos and unusual whitespace, and the fact that you cannot change the vocabulary post-pretraining without rebuilding the embedding matrix. It is the last hand-designed, non-learned component in the stack, and history says those lose.
 
@@ -1689,7 +1689,7 @@ Why the tokenizer is still here in 2026: nothing has yet shown a decisive win at
 
 ### 64. Your team extended a model from 32k to 256k with YaRN plus a short fine-tune. Long-context evals improved, but users say it got worse on ordinary short prompts and it's noticeably more verbose. Debug it.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 This is expected, not mysterious. Context extension is not free at short lengths, and this symptom pattern usually has two independent causes stacked. I would separate them before changing anything.
 
@@ -1722,7 +1722,7 @@ flowchart TD
 
 ### 65. What is superposition, and what have sparse autoencoders actually shown about what a model represents?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Superposition is the hypothesis, with strong toy-model and empirical support, that a network represents far more features than it has dimensions by storing them as nearly orthogonal directions in activation space. In d dimensions only d directions can be exactly orthogonal, but vastly more can be almost orthogonal. If features are sparse, so any input activates only a few, the interference from overlap is small and the network accepts it in exchange for capacity. The visible symptom is polysemantic neurons: one neuron fires on unrelated concepts because features do not line up with the neuron basis. That is why neuron-by-neuron interpretability mostly failed.
 
@@ -1756,7 +1756,7 @@ flowchart LR
 
 ### 66. How do diffusion language models generate text, and why haven't they displaced autoregressive models?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 A diffusion language model generates by iterative denoising instead of left to right. The dominant text variant is masked diffusion: start from a sequence of mask tokens, have a bidirectional transformer predict every masked position at once, commit the most confident predictions, leave or re-mask the rest, and repeat for a set number of steps. Training generalises masked language modelling: sample a masking ratio between 0 and 1, mask that fraction, and train the model to recover the originals, which yields a bound on likelihood. LLaDA showed this scales to 8B and competes with similarly sized autoregressive models, and Inception's Mercury and Google's Gemini Diffusion pitched it on speed.
 
@@ -1792,7 +1792,7 @@ flowchart LR
 
 ### 67. Linear attention was written off for years. What do gated delta-rule layers like Gated DeltaNet change, and why are they showing up in hybrid models?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Gated delta-rule layers fix the reason linear attention lost: its memory could only accumulate, never overwrite or forget.
 
@@ -1815,7 +1815,7 @@ The framing interviewers like: the delta rule turns a recurrent layer into a tes
 
 ### 68. Mistral Large 4 and the largest Qwen3.8 model ship open weights under custom licences that restrict model-as-a-service use, while their smaller siblings are Apache 2.0. Can you serve them inside your paid API product, and how does that change your open-versus-closed decision?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The short answer is "maybe, and it is a legal question before it is an engineering one". The useful answer is knowing what to check and how licence terms feed into architecture.
 
@@ -1849,7 +1849,7 @@ The failure mode interviewers are probing for is "it is on Hugging Face, so we c
 
 ### 69. A recent open model has 35B total parameters, 3B active, and another 20B in an n-gram embedding table. What is that table doing, and why is it nearly free at inference time?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 An ordinary embedding table has one row per token. An n-gram table has rows for short runs of tokens, so a common pair or triple such as a name, an idiom or an API call gets its own learned vector. Qwen4-35B-A3B (December 2026, Apache 2.0) is the public example: about 10 million entries keyed on bigrams and trigrams, injected at layer 2, on top of a 35B mixture-of-experts model.
 

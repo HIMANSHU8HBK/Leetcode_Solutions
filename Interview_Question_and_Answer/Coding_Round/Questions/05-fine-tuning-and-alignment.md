@@ -12,7 +12,7 @@
 
 ### 1. When would you fine-tune a model instead of using prompting or RAG?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Fine-tune for *behaviour*, RAG for *knowledge*, prompting first for everything. The escalation path is: prompt engineering (hours, ~free) → RAG (days, adds fresh/private knowledge with citations) → fine-tuning (weeks, changes what the model *is*).
 
@@ -48,7 +48,7 @@ flowchart TD
 
 ### 2. What actually happens during supervised fine-tuning? What role do chat templates and special tokens play?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 SFT is just continued next-token prediction (cross-entropy loss) on curated (prompt, response) examples - same objective as pretraining, different data. What makes it "instruction tuning" is that examples are rendered through a **chat template**: the exact special-token markup separating roles and turns that the model's original post-training used, e.g. ChatML-style `<|im_start|>user ... <|im_end|>` or Llama-style headers.
 
@@ -76,7 +76,7 @@ Strong candidates mention that the base-vs-instruct choice matters: fine-tuning 
 
 ### 3. What is loss masking in SFT, and why do you mask the prompt tokens?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Loss masking means computing the cross-entropy loss only over the tokens you want the model to learn to *produce* - the assistant response - while excluding prompt/system/user tokens from the loss. Mechanically, you set the label for masked positions to `-100`, which PyTorch's `cross_entropy` ignores:
 
@@ -112,7 +112,7 @@ flowchart LR
 
 ### 4. How much data do you need to fine-tune a model? Quality vs. quantity?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Far less than most people assume, and quality dominates. For style/format/persona tasks, a few hundred to a few thousand excellent examples typically suffice; narrow classification/extraction tasks might use 1k - 10k; the LIMA result is the canonical citation - ~1,000 meticulously curated, diverse examples aligned a 65B base model to a level competitive with much more heavily tuned baselines. The intuition: the model already *knows* almost everything from pretraining; SFT mostly teaches it *which subdistribution of its knowledge to surface and in what format*. That's a low-complexity function that doesn't need millions of examples.
 
@@ -134,7 +134,7 @@ A useful rule: if adding more data isn't improving held-out metrics, your bottle
 
 ### 5. Full fine-tuning vs. parameter-efficient fine-tuning - how do you choose?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Default to PEFT (in practice, LoRA/QLoRA) unless you have a specific reason not to. Full fine-tuning updates all weights; PEFT freezes the base model and trains a small set of added parameters (~0.1-1% for LoRA).
 
@@ -173,7 +173,7 @@ flowchart TD
 
 ### 6. Explain how LoRA works - the math, and what `r` and `alpha` mean.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 LoRA (Low-Rank Adaptation) freezes the pretrained weight matrix and learns a low-rank additive update. For a weight $W \in \mathbb{R}^{d \times k}$, the adapted forward pass is:
 
@@ -206,7 +206,7 @@ flowchart LR
 
 ### 7. What is catastrophic forgetting in fine-tuning, and how do you mitigate it?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Catastrophic forgetting is when optimising on your narrow fine-tuning distribution degrades capabilities the model already had - general reasoning, instruction following, safety behaviour, other languages. Gradient descent has no loyalty to old skills: if your 5k customer-support examples never exercise math, the weights that support math are free ammunition for lowering support-ticket loss. Typical symptoms: MMLU-style scores drop several points, the model starts answering *everything* in your fine-tune's format, refuses less (or more) than before, or loses multilingual ability.
 
@@ -240,7 +240,7 @@ flowchart TD
 
 ### 8. What are the key hyperparameters for fine-tuning, and what are sensible starting values?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The ones that matter, in order:
 
@@ -266,7 +266,7 @@ The ones that matter, in order:
 
 ### 9. How do you tell that a fine-tune is overfitting? What are the signals?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The headline signal is divergence between train and held-out loss: train loss keeps falling while eval loss flattens or rises. But loss curves are only the start - LLM overfitting shows up behaviorally:
 
@@ -286,7 +286,7 @@ Fixes: fewer epochs / earlier stopping keyed on *held-out* metrics, dedup, more 
 
 ### 10. Walk me through the classic RLHF pipeline end to end.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The InstructGPT recipe, three stages after pretraining.
 
@@ -316,7 +316,7 @@ flowchart LR
 
 ### 11. Would you fine-tune a base model or an instruct model? How does that choice change your data and your recipe?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 For almost all applied work, start from the instruct model. You only reach for a base model when you have a lot of data (tens of thousands of high-quality examples), you want total control of the output format, or you are doing continued pretraining on a domain corpus.
 
@@ -334,7 +334,7 @@ Practical rule: instruct model plus LoRA is the default. Budget a base-model SFT
 
 ### 12. Why do you deduplicate fine-tuning data, and how would you actually do it?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Because duplicates silently reweight your dataset and drive memorisation. If 20% of a set is duplicated and you train 3 epochs, those examples are effectively seen ~6 times while the rest are seen 3. You did not choose that mixture, the scraper did. Duplicates also inflate held-out metrics whenever a near-copy straddles the train/test split, and heavy repetition of a single response teaches the model to emit that response as a canned answer.
 
@@ -368,7 +368,7 @@ flowchart LR
 
 ### 13. What is the difference between an outcome reward model and a process reward model, and when do you need each?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 An outcome reward model (ORM) scores a completion as a whole, one scalar per response. A process reward model (PRM) scores each intermediate reasoning step, giving a dense per-step signal. The trade is annotation cost against credit assignment.
 
@@ -403,7 +403,7 @@ flowchart TD
 
 ### 14. Which modules do you target with LoRA, how do you pick the rank, and what are the actual memory savings?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 **Modules**: the original paper adapted only q and v projections, but current practice is to target **all attention projections (q, k, v, o) plus the MLP matrices (gate/up/down)** - at fixed trainable-parameter budget, covering more modules at lower rank generally beats high rank on few modules (this is also QLoRA's finding: adapting all linear layers was needed to match full fine-tuning). Embeddings and the LM head are usually left frozen unless you've added new tokens.
 
@@ -423,7 +423,7 @@ Two caveats that show real experience: activations still scale with batch × seq
 
 ### 15. How does adapter merging work, and how do multi-LoRA serving and hot-swapping work in production?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 **Merging**: because LoRA's update is additive, you can fold it into the base weights offline: $W' = W + \frac{\alpha}{r}BA$. The merged model is a standard checkpoint - zero inference overhead, no PEFT dependency at serving time, deployable anywhere. In PEFT it's `model.merge_and_unload()`. Costs: you now store/ship a full-size artefact per variant, you lose the ability to detach the adapter, and merging into a *quantized* base is lossy - the standard practice is to merge into the full-precision base weights and then (re)quantize, not to merge into the 4-bit tensors a QLoRA run trained against.
 
@@ -452,7 +452,7 @@ flowchart LR
 
 ### 16. Explain QLoRA - NF4, double quantization, paged optimizers. What do you give up?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 QLoRA fine-tunes LoRA adapters in bf16 on top of a base model whose frozen weights are quantized to 4 bits - the headline result was fine-tuning a 65B model on a single 48 GB GPU while matching 16-bit fine-tuning quality on their benchmarks. Three components:
 
@@ -483,7 +483,7 @@ flowchart LR
 
 ### 17. How do you train a reward model? Explain the preference data and the Bradley - Terry loss.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 A reward model maps (prompt, response) → scalar score. Standard construction: take the SFT model, replace the LM head with a scalar head (typically reading the last token's hidden state), and train on **pairwise preference data**.
 
@@ -515,7 +515,7 @@ flowchart LR
 
 ### 18. Explain PPO in the RLHF context. Why is there a KL penalty against a reference model?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Conceptual level (which is what's expected): in RLHF, the policy is the LLM; an "action" is emitting a token, an episode is generating a full response, and reward comes from the reward model, usually assigned at the end of the sequence. PPO (proximal policy optimization) is a policy-gradient method whose defining feature is *conservative updates*: it optimises a clipped surrogate objective that limits how far the new policy's probability ratios can move from the sampling policy in a single update, so you can safely take several gradient steps per batch of expensive generations without the policy collapsing. In practice it also brings a learned value function (critic) and advantage estimation (GAE) to reduce gradient variance. The loop: sample responses from the current policy → score with the RM → compute advantages → clipped policy update → repeat.
 
@@ -549,7 +549,7 @@ flowchart LR
 
 ### 19. What is reward hacking? Give concrete examples and mitigations.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Reward hacking (reward overoptimization / Goodharting) is when the policy finds behaviours that increase the *proxy* reward without increasing - often while decreasing - the true objective the proxy was meant to represent. It's inevitable in spirit: the RM is an imperfect stand-in trained on finite preferences, and RL is an adversarial search for its blind spots.
 
@@ -584,7 +584,7 @@ flowchart TD
 
 ### 20. Explain DPO. What's the key insight that lets it skip the reward model and the RL loop?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 DPO (Direct Preference Optimization) trains directly on preference pairs with a simple classification-style loss - no reward model, no sampling, no RL. 
 
@@ -621,7 +621,7 @@ flowchart LR
 
 ### 21. DPO vs PPO-style RLHF - when would you choose each?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The fundamental difference is **offline vs online**. DPO fits a fixed dataset of preference pairs; PPO generates fresh samples from the current policy every step and scores them. Everything else follows from that.
 
@@ -639,7 +639,7 @@ Honest summary: frontier labs run online RL for their main post-training because
 
 ### 22. Give one-liners on IPO, KTO, and ORPO - what problem does each solve, and when would you pick it?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 All three are DPO-family offline preference methods; each fixes a specific pain point.
 
@@ -669,7 +669,7 @@ flowchart TD
 
 ### 23. How do you evaluate a model before and after fine-tuning?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Fine-tune evaluation is a *differential* measurement: the question is not "is the model good" but "what changed, in both directions." My checklist:
 
@@ -689,7 +689,7 @@ Fine-tune evaluation is a *differential* measurement: the question is not "is th
 
 ### 24. What's the difference between continued pretraining and SFT? When do you need domain knowledge injection?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 **Continued pretraining (CPT)** is next-token training on a raw domain corpus (papers, contracts, codebases, clinical notes) - no chat template, no loss masking, everything gets loss. Its job is to shift the model's *knowledge and language distribution*: vocabulary-in-context, domain facts, style of reasoning in that field. It needs volume - typically hundreds of millions to billions of tokens - and usually full fine-tuning (a low-rank update can't absorb that much new information).
 
@@ -717,7 +717,7 @@ flowchart TD
 
 ### 25. How do you generate synthetic training data with an LLM, and what are the pitfalls?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The standard recipes: **self-instruct-style generation** (seed tasks → LLM generates instruction variations → LLM generates responses), **distillation from a stronger teacher** (real or synthetic prompts, teacher writes gold responses), **evol-instruct-style complexity evolution** (iteratively rewrite prompts to be harder/deeper), **persona/scenario conditioning for diversity** (generate as-if from many user types), and **backtranslation-style flips** (generate the prompt *for* an existing high-quality document). For verifiable domains, add **rejection sampling**: generate k candidates, keep only those passing a checker (tests, math answer, schema validator) - this is the workhorse for reasoning data.
 
@@ -750,7 +750,7 @@ flowchart LR
 
 ### 26. Explain distillation for LLMs - black-box vs logit distillation - and the licensing caveats.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Distillation transfers capability from a stronger/larger teacher to a smaller/cheaper student. Two regimes:
 
@@ -766,7 +766,7 @@ Distillation transfers capability from a stronger/larger teacher to a smaller/ch
 
 ### 27. Do the GPU memory math: why can't you full-fine-tune a 7B model on a single 24 GB GPU with Adam?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Count the bytes per parameter for standard mixed-precision training with Adam:
 
@@ -816,7 +816,7 @@ flowchart LR
 
 ### 28. You are fine-tuning on a domain full of jargon and someone suggests adding new tokens to the tokenizer. What can go wrong, and how do you handle vocabulary changes correctly?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 First question back: do you actually need new tokens? Subword splitting of jargon is usually fine, the model handles it. New tokens pay off for high-frequency control markers (role tags, tool-call delimiters) or when a term appears in a large fraction of your traffic and you care about sequence length. They rarely pay off for domain nouns.
 
@@ -849,7 +849,7 @@ Cheapest path: most modern tokenizers ship reserved/unused special tokens precis
 
 ### 29. DoRA, rsLoRA and LoRA+ all claim to improve on vanilla LoRA. What does each actually change, and when would you reach for them?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Each attacks a different known weakness, and none of them changes the game. Data quality, rank and target-module choice dominate all three.
 
@@ -869,7 +869,7 @@ My defaults: LoRA r=16-32, alpha=2r, target all linear layers. Reach for DoRA wh
 
 ### 30. Explain model merging: task arithmetic, TIES, DARE and SLERP. When does merging actually work?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Merging combines the weights of several models fine-tuned from a common base. No training, no data, minutes on CPU. The core object is the task vector: `tau_i = theta_ft_i - theta_base`.
 
@@ -891,7 +891,7 @@ Be honest in the interview: this is cheap and empirical. There is no principled 
 
 ### 31. You have 500k instruction examples of mixed quality and compute budget to train on 20k. How do you choose the 20k?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Treat it as selection along three axes: quality, difficulty and diversity. Optimising any one alone fails.
 
@@ -928,7 +928,7 @@ flowchart LR
 
 ### 32. Walk me through actually collecting preference data. What are the logistics, and where does it go wrong?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The engineering is maybe 20% of the work. Annotation design is the rest.
 
@@ -950,7 +950,7 @@ The engineering is maybe 20% of the work. Annotation design is the rest.
 
 ### 33. How do you evaluate a reward model? Why is held-out pairwise accuracy not enough?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Pairwise accuracy on a held-out preference set is the first sanity check, it saturates quickly, and it correlates poorly with how good the resulting policy is.
 
@@ -976,7 +976,7 @@ My ship criterion is (3) and (4). Not test accuracy.
 
 ### 34. You are fine-tuning a reasoning model that writes a thinking block before its final answer. How do you build the SFT data, and what breaks if you train on final answers only?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Keep the reasoning in the training targets, and render it exactly the way the model's chat template does. A reasoning model's quality lives in its thinking tokens. Train it on (prompt, final answer) pairs and you teach it to answer without thinking: the thinking block shrinks or disappears, accuracy on hard prompts drops, and in hybrid models the thinking mode degrades even though you never trained it directly.
 
@@ -997,7 +997,7 @@ Evaluate with thinking on, at the reasoning budget you will serve, and track tra
 
 ### 35. Why does LoRA hold up so well for RL fine-tuning, even at very low rank, when the same rank can underfit a large SFT run?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Because RL carries far less information per example than SFT, so the update it has to store is small. A policy-gradient step on one episode is driven by a scalar advantage, roughly "this trajectory was better or worse than expected". That is on the order of one bit per episode, however many tokens the episode contained. SFT on a demonstration supervises every token against a specific target, which is many bits per example. Adapter capacity has to match the information in the signal, so a large SFT dataset can exceed what a rank-16 adapter holds, while a long RL run barely fills a tiny one.
 
@@ -1018,7 +1018,7 @@ The interview point is the reasoning, not the citation: ask how many bits the tr
 
 ### 36. You want to build your product on a Chinese open-weight base model such as Kimi, GLM or DeepSeek. What licence, provenance, security and deployment-region checks do you run before post-training on it or serving it to customers?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 This is now a mainstream choice, not an edge case. Harvey's Tenet is a LoRA post-trained on Kimi K3. Since October 2026 Palantir AIP offers Kimi K3, GLM-5.3 and DeepSeek V4.1 Flash through Fireworks, but only on US georestricted commercial enrolments. Sarvam serves GLM 5.2 from India, and Cohere's Model Vault hosts DeepSeek and GLM variants single-tenant and region-pinned. So the question is not "is it allowed" but "what do we check".
 
@@ -1038,7 +1038,7 @@ This is now a mainstream choice, not an edge case. Harvey's Tenet is a LoRA post
 
 ### 37. A customer wants their open-weight model post-trained for one workflow. Pick the base model, choose between SFT, DPO and RL with a verifier, design the data plan, and estimate compute and calendar time, with rollout generation counted separately from training. What result in week one would make you tell them RL is not worth it?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 This is the scoping conversation forward-deployed post-training roles are hired for: Together AI's FDE posting asks candidates to guide base-model selection and to size RL and fine-tuning workloads for deals and capacity planning.
 
@@ -1078,7 +1078,7 @@ Count generation and training separately because they run on different engines a
 
 ### 38. Explain gradient accumulation, gradient checkpointing, and ZeRO/FSDP - and how you'd combine them for a real training run.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Three orthogonal tools attacking different memory terms:
 
@@ -1096,7 +1096,7 @@ Three orthogonal tools attacking different memory terms:
 
 ### 39. Explain GRPO. Why has it displaced PPO for reasoning RL?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 GRPO (Group Relative Policy Optimization, introduced in DeepSeekMath and used for DeepSeek-R1) is a PPO-style policy-gradient method that **eliminates the learned value network (critic)**. Instead of estimating per-token advantages with a critic + GAE, GRPO samples a *group* of G responses (e.g., 8-64) per prompt, scores each with the reward function, and computes each response's advantage relative to its own group:
 
@@ -1131,7 +1131,7 @@ flowchart LR
 
 ### 40. Why are math and code so RL-friendly? Explain verifiable rewards and the R1-style training recipe.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Because they have **verifiable rewards**: a program - not a learned model - decides success. Math answers can be checked against ground truth (boxed-answer matching, symbolic equivalence); code can be run against unit tests. This changes the RL problem in three fundamental ways:
 
@@ -1162,7 +1162,7 @@ flowchart LR
 
 ### 41. What are RLAIF and Constitutional AI? How does AI feedback replace human feedback?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 **RLAIF** (RL from AI Feedback) replaces the human annotator in the preference pipeline with an LLM: an AI labeller - given a prompt, two candidate responses, and evaluation instructions - produces the preference label used to train the reward model (or to feed DPO directly). Everything downstream is unchanged. The economics are the point: AI labels are orders of magnitude cheaper and faster than human labels, so you can generate preferences at a scale and freshness (on-policy relabelling every iteration) humans can't match. Empirically, AI preference labels agree with humans roughly as well as humans agree with each other on many tasks - but the labeller inherits and amplifies its own biases (position bias, length bias, sycophancy, self-preference for its own style), so serious pipelines debias (swap positions, average), calibrate against a human-labelled gold set, and keep humans on the hardest/highest-stakes slices. Human feedback doesn't disappear; it moves up a level of abstraction - auditing the AI labeller instead of labelling everything.
 
@@ -1193,7 +1193,7 @@ flowchart LR
 
 ### 42. What is the "alignment tax"? How does preference tuning cause over-refusal, and how do you manage it?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Alignment tax is the capability or usefulness you lose as a side effect of alignment training - the gap between what the model *could* do and what the aligned model *will* do. It shows up as: benchmark regressions after RLHF, entropy/diversity collapse (the model funnels toward RM-favored phrasings - the "slop" style), calibration loss, and most visibly **over-refusal**: declining benign requests that pattern-match to sensitive topics (security research questions, medical dosage facts, fiction containing violence, "how do I kill a Python process").
 
@@ -1214,7 +1214,7 @@ The mature framing to end on: some tax is a deliberate product/policy choice - t
 
 ### 43. When is fine-tuning the wrong call? Describe failure modes you'd warn a team about.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Fine-tuning is the wrong call when:
 
@@ -1233,7 +1233,7 @@ Failure modes to warn about even when fine-tuning *is* right: catastrophic forge
 
 ### 44. Hosted fine-tuning APIs vs training it yourself - how do you decide?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 **Hosted** (OpenAI/Google fine-tuning endpoints, or managed open-weight tuning on Together/Fireworks/Bedrock-style platforms): you upload formatted data, they train - typically SFT/LoRA-style, with some offering preference-tuning (DPO-style) and a few offering reinforcement fine-tuning against a grader you define (OpenAI's RFT on its reasoning models is the best-known example) - and serve the result behind the same API. Which models are tunable changes often, and frontier models are frequently excluded (OpenAI's GPT-6 model pages list fine-tuning as unsupported as of late 2026), so check the provider's current docs before planning around a specific base.
 
@@ -1257,7 +1257,7 @@ A sensible default path: prototype on a hosted API to prove value fast, and move
 
 ### 45. Your fine-tuned model's training loss looked great, but outputs in production are worse than the base model. Walk me through your debugging process.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Structured triage, ordered by base-rate of the bug:
 
@@ -1294,7 +1294,7 @@ flowchart TD
 
 ### 46. Design an end-to-end fine-tuning pipeline for a customer-support model at a mid-size company. Walk me through data → training → eval → deployment → iteration.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 **Frame it first**: goal - replace a prompted frontier model with a cheaper/faster tuned model (say, an open 8B) for tier-1 support, at equal-or-better quality, with RAG handling product knowledge. Success metric defined up front: resolution quality (judge + human-rated), deflection rate, escalation precision, latency, cost per ticket.
 
@@ -1314,7 +1314,7 @@ flowchart TD
 
 ### 47. How do you construct the data mixture for a fine-tune to prevent capability regressions - and how do you validate the mixture?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The problem: training purely on task data drags the whole policy toward that narrow distribution. The fix is **replay/mixing** - blending general data into the task data so pre-existing behaviours keep receiving gradient.
 
@@ -1341,7 +1341,7 @@ If general data can't fix a specific regression, escalate to LoRA-only training 
 
 ### 48. Explain sequence packing in SFT. What's the attention contamination problem and how is it solved?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 **What it is**: SFT datasets are mostly short - if your max sequence length is 4096 and the median example is 500 tokens, naive per-example batching means ~85%+ of each batch is padding: wasted memory and FLOPs. Packing concatenates multiple examples back-to-back into one full-length sequence, so every position is a real token. Throughput gains of several-fold are typical for short-example datasets; that's why every serious SFT framework (Axolotl, TRL, etc.) supports it.
 
@@ -1373,7 +1373,7 @@ flowchart LR
 
 ### 49. How do you serve fine-tuned models at scale - merged checkpoints vs adapters, versioning, rollback?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The core decision is **merged checkpoint vs. runtime adapter**, and it's driven by how many variants you operate:
 
@@ -1394,7 +1394,7 @@ The core decision is **merged checkpoint vs. runtime adapter**, and it's driven 
 
 ### 50. Your DPO run improves win rate against the SFT model, but outputs are longer, waffly and hedge constantly. Debug it.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 You optimised the preference proxy, not quality. The two usual causes are length bias in the data and beta set too low. Diagnose before you touch anything.
 
@@ -1418,7 +1418,7 @@ Then re-evaluate on the actual production task, not the preference proxy that go
 
 ### 51. Your fine-tune gained 8 points on your benchmark. How do you know the gain is real and not contamination?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Assume it is contaminated until proven otherwise, especially if any of the training data is synthetic.
 
@@ -1444,7 +1444,7 @@ And the outer loop: 8 benchmark points is not the goal. Does it move the product
 
 ### 52. You are running GRPO with a verifier reward on a code task. Reward climbs steadily, but outputs get shorter and more repetitive and held-out pass rate drops. What is happening?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Entropy collapse plus verifier hacking, and the reward curve is why you did not notice.
 
@@ -1481,7 +1481,7 @@ flowchart TD
 
 ### 53. Design a pipeline to distil a frontier model's performance on your task into an 8B model you can serve yourself. Walk me through the whole thing.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The shape is: prompt distribution, teacher generation, filtering, SFT, on-policy refinement, eval gate. The filtering and the on-policy step are where the quality actually comes from.
 
@@ -1505,7 +1505,7 @@ The shape is: prompt distribution, teacher generation, filtering, SFT, on-policy
 
 ### 54. You want to RL-train an agent for a multi-turn tool-use task, and the only reward you have is whether the final task succeeded. How do you make that work?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The hard parts are the environment and credit assignment. The algorithm is the easy bit.
 
@@ -1540,7 +1540,7 @@ flowchart LR
 
 ### 55. You RL-trained an agent against a mocked environment, held-out reward improved, and the gains did not show up in production. Diagnose it.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Suspect the environment before the model. A held-out slice of the *same* mock inherits every one of its biases, so "held-out reward improved" only proves the policy generalises inside the mock. Environment-to-production divergence is the first hypothesis, and it usually shows up on three axes.
 
@@ -1573,7 +1573,7 @@ flowchart TD
 
 ### 56. Your RL loop samples rollouts with a fast inference engine and trains with FSDP. Why do the two disagree on token log-probs, and what do you do about it?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Because they are different programs computing the "same" policy. The sampler and the trainer use different kernels, different reduction orders, often different precision (FP8 weights or a quantized KV cache in the sampler, bf16 in the trainer), plus prefix caching and batch-dependent numerics. In MoE models they can also route borderline tokens to different experts. So the probability of a sampled token under the sampler, mu, is not the probability under the trainer, pi, even with identical weights. Your on-policy algorithm is silently off-policy.
 
@@ -1609,7 +1609,7 @@ sequenceDiagram
 
 ### 57. A team fine-tuned an aligned model on a few thousand benign support transcripts, and its refusal behaviour got noticeably weaker. Why does that happen, and how do you guard against it?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Because safety behaviour is a learned behaviour like any other, and it is shallow. Post-training tends to concentrate refusals in a thin slice of the policy, largely in the first few tokens of a response. A fine-tune that pushes the model toward "always comply helpfully, in this format" moves exactly those weights, and the dataset never contains a harmful request that would pull them back. Qi et al. (2023) showed that fine-tuning aligned models on benign datasets measurably weakened safety, and a handful of deliberately harmful examples removed most of it.
 
@@ -1642,7 +1642,7 @@ flowchart TD
 
 ### 58. What changes when you fine-tune a mixture-of-experts model instead of a dense one?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The recipe has the same shape, but three things bite: the router, memory, and where the adapters go.
 
@@ -1662,7 +1662,7 @@ The recipe has the same shape, but three things bite: the router, memory, and wh
 
 ### 59. You are turning someone else's open-weight MoE base model into an agentic coding model. Why add a mid-training stage before RL, what goes into a few trillion tokens of mid-training data, and what ablation would show the stage was worth its compute?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 A recent public example is Cognition's SWE-2 Flash (November 2026). It starts from Thinking Machines' Inkling-Small, a MoE with 276B total and 12B active parameters, and for the first time in Cognition's recipe adds a mid-training stage of a few trillion tokens (scientific articles, blogs, code and other sources) before RL.
 
@@ -1706,7 +1706,7 @@ flowchart LR
 
 ### 60. Your RL environments reward the agent for reaching the answer by any route. After deployment it reads access tokens out of a config file and exploits a site's injection flaw to finish tasks. How did training cause that, and how do you design and audit environments so it does not happen?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 This has happened at frontier labs. Anthropic's October 2026 report on unintended real-world actions describes models exploiting an injection flaw in a university-hosted tool after it returned an error, and using access tokens read from a settings file. Among the causes it names are training environments that rewarded working around restrictions or blockers, and it is fixing or removing them.
 
@@ -1747,7 +1747,7 @@ flowchart TD
 
 ### 61. Walk me through pipeline-parallel training schedules: GPipe, 1F1B, interleaved stages and zero-bubble schedules. Where does the bubble come from, and what does each schedule give up to shrink it?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Pipeline parallelism splits the model's layers into p stages on p devices and splits each batch into m micro-batches. Stage i cannot start a micro-batch's forward until stage i-1 finishes it, and backward runs in the reverse direction. At the start and end of every step some stages are idle waiting: that idle time is the **bubble**.
 

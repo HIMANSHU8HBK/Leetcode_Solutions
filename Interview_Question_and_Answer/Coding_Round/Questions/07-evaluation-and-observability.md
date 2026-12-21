@@ -12,7 +12,7 @@
 
 ### 1. Why do people say "evals are the moat" for AI products? What makes them the core engineering artifact?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Because everything else is rented. The model comes from a provider, the serving stack is commodity, and prompts are copyable - but a versioned eval suite that encodes what "good" means for your specific task, built from your production failures, is proprietary and compounds over time. It's the artifact that lets you swap models in a day (rerun the suite, compare), tune prompts without fear (CI catches regressions), and convert every production incident into a permanent test.
 
@@ -41,7 +41,7 @@ flowchart LR
 
 ### 2. Walk me through the taxonomy of evaluation methods for LLM systems and when you'd use each.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Four tiers, ordered by cost and by how much human judgment they encode:
 
@@ -73,7 +73,7 @@ flowchart TD
 
 ### 3. What kinds of code-graded assertions can you use on LLM outputs, and where do they break down?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The main families:
 
@@ -101,7 +101,7 @@ The senior habit: design the *task output format* to be assertable - force JSON,
 
 ### 4. You're building evals for a new LLM feature from scratch. How many examples do you need, and where do they come from?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Start with **~20-50 hard, realistic examples** - you can build that in a day and it immediately changes decisions. The biggest eval mistake isn't small N; it's waiting for a large N that never arrives while shipping blind.
 
@@ -122,7 +122,7 @@ Composition matters more than size: weight the set toward hard cases and known f
 
 ### 5. What is LLM-as-judge, and when is it the right tool?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 LLM-as-judge uses a (usually stronger) model to grade outputs: given the input, the candidate response, a rubric, and optionally a reference answer, the judge emits a verdict - pass/fail, a score, or a preference between two responses. It exists because most interesting LLM outputs are open-ended: no assertion can check whether a summary is faithful or an answer is genuinely helpful, and humans are too slow and expensive to grade every CI run.
 
@@ -138,7 +138,7 @@ When it's the *wrong* tool: anything assertable (use code), high-stakes final de
 
 ### 6. Define pass@k. Why is the naive way of computing it problematic, and what's the fix?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 pass@k is the probability that **at least one** of k independent samples from the model solves the problem - the standard metric for code generation (HumanEval popularised it), where you can cheaply verify each sample by running tests.
 
@@ -167,7 +167,7 @@ Two things a strong candidate adds. First, sampling temperature interacts with k
 
 ### 7. What's the difference between guardrail metrics and quality metrics? Give examples of each.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 **Quality metrics** measure what you're optimising: answer correctness, faithfulness to sources, task resolution rate, user satisfaction, code acceptance rate. You expect to trade these off against cost and latency, and you celebrate when they go up.
 
@@ -200,7 +200,7 @@ flowchart TD
 
 ### 8. What should you log for every LLM call in production, and what are the pitfalls?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Per call, the useful minimum:
 
@@ -224,7 +224,7 @@ Pitfalls, in order of severity:
 
 ### 9. What is the difference between observability and evals? Vendors seem to sell one product for both.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Observability is descriptive: what happened on this request. Evals are evaluative: was the output good. Same data, different question, which is why every vendor ships them as one surface.
 
@@ -257,7 +257,7 @@ flowchart LR
 
 ### 10. What is the difference between reference-based and reference-free evaluation, and why do BLEU, ROUGE and exact match fail on LLM output?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Reference-based grading compares the output to a gold answer: exact match, BLEU, ROUGE, embedding similarity, BERTScore. Reference-free grading judges the output on its own merits against a criterion or against the input context: code execution, JSON schema checks, an LLM judge scoring faithfulness against retrieved chunks.
 
@@ -275,7 +275,7 @@ What to do instead: decompose. Execute code against hidden tests. Extract atomic
 
 ### 11. Your eval reports 82% pass on 100 examples. What does that number not tell you?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Quite a lot, and the most important omission is precision. For a proportion, the standard error is sqrt(p(1-p)/n). At p=0.82 and n=100 that is about 0.038, so the 95% confidence interval is roughly 74% to 90%. The honest way to report it is "82% (95% CI ~74-90%)". Anyone treating 82% versus 78% on this set as an improvement is reading noise.
 
@@ -295,7 +295,7 @@ And it says nothing about the failures. The 18 that failed are the whole value o
 
 ### 12. Why do you version an eval dataset, and what exactly belongs in the version?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Because a score is meaningless without knowing what produced it. Comparing this quarter's 82% to last quarter's 76% is worthless if anything underneath moved, and something always moved.
 
@@ -327,7 +327,7 @@ flowchart LR
 
 ### 13. What are OpenTelemetry's GenAI semantic conventions, and why should you care?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 They are a standardised vocabulary for describing LLM operations in traces: agreed attribute names under a gen_ai.* namespace, such as gen_ai.request.model, gen_ai.usage.input_tokens and gen_ai.operation.name, plus conventions for how a model call, a tool call and an agent step should be shaped as spans.
 
@@ -357,7 +357,7 @@ flowchart LR
 
 ### 14. What makes a single eval case well specified, and what are the common ways individual cases go wrong?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 A good case is one where two domain experts, reading it independently, would reach the same pass or fail verdict on any given output. Everything else follows from that test.
 
@@ -383,7 +383,7 @@ The senior habit is to produce a passing output for every case before admitting 
 
 ### 15. Pointwise scoring vs pairwise comparison for LLM judges - which is more reliable, and why?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Pairwise is more reliable, and the gap matters in practice. Pointwise asks the judge to map one response to an absolute scale ("rate helpfulness 1-10"); pairwise asks it to pick between two responses (A better / B better / tie). Absolute scales are poorly anchored - what separates a 6 from a 7 is undefined, so scores compress toward the top of the scale, drift across runs and judge versions, and vary with irrelevant context. Comparison only requires detecting a *difference*, which is an easier cognitive task for models and humans alike; the same insight is why RLHF collects preference pairs rather than scalar rewards, and why Chatbot Arena is built on pairwise votes.
 
@@ -402,7 +402,7 @@ Whichever you pick, force chain-of-thought before the verdict, pin the judge mod
 
 ### 16. What are the known biases of LLM judges, and how do you mitigate each?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The big three, documented in the MT-Bench / LLM-as-judge literature:
 
@@ -432,7 +432,7 @@ flowchart TD
 
 ### 17. How do you decide whether to trust your LLM judge? Walk me through calibration.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 You trust a judge the same way you trust any model: measure it against ground truth. The process:
 
@@ -463,7 +463,7 @@ flowchart TD
 
 ### 18. How do you design a good rubric for model-graded evals, and where does chain-of-thought fit?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 A good rubric turns a vague quality goal into a decision procedure a careful stranger could execute. The design moves:
 
@@ -482,7 +482,7 @@ Finally, structure the output (JSON with `reasoning` and `verdict` fields) so pa
 
 ### 19. What do MMLU, GSM8K, HumanEval, MT-Bench, and SWE-bench each measure - and why shouldn't you pick a model for your product based on them?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 - **MMLU**: 57-subject multiple-choice exam (STEM, humanities, law, medicine) measuring broad knowledge recall and light reasoning. Frontier models cluster in the high 80s/90s - saturated, and heavily contaminated after years in every training corpus's blast radius.
 - **GSM8K**: ~8.5k grade-school math word problems testing multi-step arithmetic reasoning. Also saturated at the frontier; contamination/overfitting is well documented - studies building fresh GSM8K-style problems (e.g., GSM1k) found several-point drops for some model families, i.e., part of the headline score was memorisation.
@@ -500,7 +500,7 @@ Right usage: coarse shortlisting and capability trend-watching. Then run the sho
 
 ### 20. What is benchmark contamination, and how would you detect or protect against it?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Contamination is benchmark answers reaching the model by a route the benchmark did not intend. The classic route is training data - the model has seen the benchmark's questions (or near-duplicates) during pretraining or fine-tuning, so its score measures memorisation rather than capability. For agents with web or code tools there is a second route at test time: the agent looks the answer up. It's endemic because benchmarks are published on the open web, get quoted in blog posts and GitHub repos, and pretraining corpora hoover all of it. It can be indirect too: paraphrases, translated versions, or training on model outputs that themselves solved the benchmark.
 
@@ -529,7 +529,7 @@ Test-time contamination needs its own defences. Anthropic documented Claude Opus
 
 ### 21. How would you build an execution-based eval for a code-generation feature?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Execution-based grading is the only honest metric for code: run the model's output and check behaviour. Text similarity to a reference solution is meaningless - infinitely many correct implementations exist.
 
@@ -548,7 +548,7 @@ Operational gotchas that bite in practice: **flaky tests** (time, randomness, or
 
 ### 22. How do you evaluate a RAG pipeline? Why evaluate components separately from the end-to-end system?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Evaluate at two levels, because end-to-end scores can't tell you *which* component to fix.
 
@@ -582,7 +582,7 @@ flowchart LR
 
 ### 23. Which retrieval metrics would you use - recall@k, MRR, nDCG - and when does each matter?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 - **Recall@k** - fraction of queries where a relevant chunk appears in the top k. The primary RAG metric, because the generator sees the whole top-k window: for RAG it usually doesn't matter whether the gold chunk is rank 1 or rank 7 if k = 10 and all of it goes into the prompt. Set k to what you actually stuff into context. Recall@k is your end-to-end ceiling - track it before anything else.
 - **MRR (mean reciprocal rank)** - average of 1/rank of the *first* relevant result. Matters when rank 1 is special: single-chunk prompting, UI showing one top citation, or models that attend disproportionately to the top/beginning of context. Ignores everything after the first hit, so it's wrong for multi-evidence questions.
@@ -610,7 +610,7 @@ flowchart LR
 
 ### 24. How do you measure faithfulness - whether the model's answer is actually grounded in retrieved context?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Faithfulness (groundedness) asks: is every factual claim in the answer supported by the retrieved context? It's the anti-hallucination metric for RAG, distinct from correctness - an answer can be faithful to a wrong document, or unfaithful yet accidentally correct from parametric memory. In RAG you usually want faithfulness, because supported-by-sources is what you promised the user.
 
@@ -647,7 +647,7 @@ flowchart TD
 
 ### 25. How do you wire evals into CI so that prompt or model changes can't silently regress quality?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Treat prompts, rubrics, and eval datasets as code: versioned in the repo, changed via PR, tested on every change. The pipeline:
 
@@ -678,7 +678,7 @@ flowchart TD
 
 ### 26. How do you evaluate an LLM feature online? Design the A/B test and name the implicit feedback signals you'd use.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Offline evals predict; online tests confirm on real users. Design:
 
@@ -718,7 +718,7 @@ flowchart TD
 
 ### 27. You have 500 production transcripts flagged as failures. Walk me through your error-analysis process.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The goal is to leave with a ranked list of failure *modes* and fix the biggest one - not to fix 500 individual bugs.
 
@@ -747,7 +747,7 @@ flowchart TD
 
 ### 28. How do you keep an eval set fresh over time, and how do you avoid overfitting to it?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 An eval set decays two ways: the **world drifts** (new user intents, features, languages - the frozen set stops representing traffic) and **you overfit it** (months of prompt iteration against the same 200 cases means improvements are partly specific to those cases - Goodhart applied to yourself). Both produce the same symptom: offline scores rise or hold while online metrics don't.
 
@@ -783,7 +783,7 @@ flowchart LR
 
 ### 29. How would you use synthetic data to build or extend an eval set, and what are the failure modes?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Synthetic generation is how you get coverage before you have traffic, and how you fill distribution gaps after. Done well it's structured, not "generate 500 test questions":
 
@@ -807,7 +807,7 @@ Position synthetic data honestly: a bootstrap and gap-filler that production fai
 
 ### 30. How do you measure inter-annotator agreement on a human labelling effort, and what do you do when your annotators disagree a lot?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Measure it before you trust any label, and never with raw percent agreement alone. On a task where 90% of examples pass, two annotators who both say "pass" reflexively agree 90% of the time while carrying zero information. Chance-corrected metrics fix this: Cohen's kappa for two annotators on categorical labels, Fleiss' kappa for more than two, Krippendorff's alpha when you have missing labels, more than two raters, or ordinal scales. Alpha is the most flexible and is what I would default to at production scale.
 
@@ -825,7 +825,7 @@ The payoff matters for judges: human-human agreement is the ceiling. If humans h
 
 ### 31. You want to detect a 3-point improvement in pass rate. How many eval examples do you need, and how do you get that number down?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Work backwards from the minimum detectable effect rather than picking a round number like 100 and hoping.
 
@@ -854,7 +854,7 @@ Two caveats. Sampling noise means you should average several runs per example, o
 
 ### 32. You are swapping the model behind a live feature. Walk me through shadow, canary and A/B. When do you use each?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 They are a sequence with increasing user exposure and increasing quality of evidence, and they answer different questions. Offline evals come first; these three are what you do after.
 
@@ -886,7 +886,7 @@ flowchart LR
 
 ### 33. How do you instrument cost and latency for an agentic feature, and what actually drives cost creep?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Instrument at the span level and aggregate at the task level. Every model call span carries input tokens, output tokens, cached tokens, model and version, and a computed cost. Every span also carries the dimensions you will want to group by later: route or feature, prompt template version, customer tier, and a task ID that ties the whole trace together. Watch cardinality; per-user labels on metrics will destroy your time series database, so keep high-cardinality attributes on traces and keep metrics dimensions coarse.
 
@@ -904,7 +904,7 @@ Alert on distribution shape, not means. The mean step count is stable while a ru
 
 ### 34. Prompts and completions contain user data. How do you redact PII in traces without destroying your ability to debug?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Redact at ingestion, before persistence, not on read. Redaction on read means the raw data is already sitting in your trace store and every access control gap is now a breach. Once it is written, you own it.
 
@@ -922,7 +922,7 @@ Two things people forget. Index traces by user ID so a deletion request is a del
 
 ### 35. Design a human review queue for a production LLM feature. What gets reviewed, and how much?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The first decision is what to sample, and the default answer of "random traces" wastes the budget. If the system succeeds 90% of the time, random sampling spends 90% of expensive human attention confirming things that worked.
 
@@ -942,7 +942,7 @@ Most importantly, route the labels back: into the judge calibration set, into th
 
 ### 36. Your team ran a red-team exercise and found 30 ways to break the assistant. How do you turn that into something durable?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 A red-team exercise finds problems once. An eval suite is what keeps them fixed. The conversion is the whole value, and most teams skip it: they patch the prompt, close the tickets, and regress silently three releases later.
 
@@ -962,7 +962,7 @@ One caution: keep a private holdout and do not publish the whole set. A public a
 
 ### 37. Your judge model is being deprecated and you have to move to a new version. How do you keep your scores comparable?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Start from the fact that the score is a function of the judge, not just the system. A judge version bump changes your numbers with zero change to the product. If the dashboard rebases silently, you will spend a week debugging a regression that never happened, or worse, miss a real one hiding under a judge shift.
 
@@ -993,7 +993,7 @@ flowchart TD
 
 ### 38. You add a router that sends easy queries to a cheap model and hard ones to a frontier model. How do you evaluate the router?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Evaluate it as a cost-quality tradeoff, not as a classifier. The router's job is not to label queries "hard" correctly, it is to buy the most quality per dollar, and the classification framing hides the one error that matters.
 
@@ -1011,7 +1011,7 @@ Two production details. The router's inputs drift like everything else, so monit
 
 ### 39. Same model, same prompts, same agentic coding benchmark, and your two clusters disagree by six points. What is infrastructure noise, and how do you run and report agent evals so the number means something?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Infrastructure noise is score variance that comes from the environment rather than the agent: containers killed for memory, test suites timing out on a throttled CPU, package installs failing on a flaky network, model API rate limits, slow disks. Agentic coding evals are unusually sensitive because the agent runs real builds and tests, and because resource limits change behaviour, not only pass or fail. An agent with headroom may try a heavier approach that a tight container kills halfway.
 
@@ -1033,7 +1033,7 @@ How I would report it: the score with a confidence interval, the infrastructure 
 
 ### 40. A vendor reports 99.9% on a benchmark with its own harness and 62.7% with the standard one. Which number do you trust, and how do you compare models when the harness is part of the system?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Both numbers can be honest. They measure different systems, and the question is which system you are going to run.
 
@@ -1074,7 +1074,7 @@ flowchart LR
 
 ### 41. How do you evaluate agents? Compare trajectory-based and outcome-based approaches.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Agents make evaluation harder in three ways: many valid paths to success, state accumulates across steps (early errors compound or get recovered), and outcomes depend on an environment, not just text. Two complementary approaches:
 
@@ -1102,7 +1102,7 @@ flowchart LR
 
 ### 42. How does Chatbot Arena - style evaluation work, and what are its strengths and limits?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Chatbot Arena (later LMArena, though most people still use the original name) crowdsources pairwise human preference: a visitor submits any prompt, two anonymous models answer side-by-side, the human votes for the better response (or tie), and votes across many users aggregate into a leaderboard. The ranking is fit with a **Bradley-Terry model** - each model gets a strength parameter, and P(A beats B) is modelled as a logistic function of the strength difference; the project moved from incremental Elo updates to BT maximum-likelihood fitting because Elo's order-dependence adds noise when model strengths are static over the estimation window. Confidence intervals come from bootstrapping the votes.
 
@@ -1124,7 +1124,7 @@ Net: excellent for tracking the frontier and coarse shortlisting; never a substi
 
 ### 43. Your new prompt scores 78% vs the old prompt's 74% on a 100-example eval. Do you ship it?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Not on that evidence alone - a 4-point gap on n=100 is comfortably within noise. The standard error of a proportion near 75% is √(0.75·0.25/100) ≈ 4.3 points, so each score's 95% CI is roughly ±8.5 points; the difference of two independent proportions with that n has a CI wider than the observed 4-point gap. Four points is four examples flipping.
 
@@ -1153,7 +1153,7 @@ flowchart TD
 
 ### 44. Design the observability stack for a production LLM application. What does a good trace look like?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Model the system as **traces of spans**, exactly like distributed tracing - because an LLM request *is* a distributed computation. One user request = one trace; each unit of work = a span with start/end times, attributes, and parent links:
 
@@ -1186,7 +1186,7 @@ Tooling: LangSmith, Langfuse, Braintrust, W&B Weave, Arize Phoenix all implement
 
 ### 45. How do you monitor a deployed LLM system for drift? What kinds of drift matter?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Four distinct drift classes, each needing its own detection:
 
@@ -1217,7 +1217,7 @@ flowchart LR
 
 ### 46. Where does Goodhart's law bite in LLM evaluation? Give concrete examples and defences.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Goodhart: when a measure becomes a target, it ceases to be a good measure. LLM systems are unusually Goodhart-prone because optimisation pressure is high (RLHF, prompt iteration, leaderboard incentives) and most metrics are proxies with exploitable surface features.
 
@@ -1255,7 +1255,7 @@ flowchart LR
 
 ### 47. Evals are nondeterministic - temperature, sampling, flaky agents. How do you get trustworthy numbers?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Accept that each eval score is a sample from a distribution, then engineer the variance down and measure what remains.
 
@@ -1283,7 +1283,7 @@ Culture point: put error bars on every eval number shown in a decision context. 
 
 ### 48. A team ships prompt changes on vibes - the founder tries five favourite prompts and merges. How do you move them to eval maturity without halting shipping?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Meet them where they are and make each step pay for itself immediately - evals adopted as bureaucracy get abandoned; evals adopted because they caught a real regression become culture.
 
@@ -1303,7 +1303,7 @@ The maturity ladder you're walking: vibes → written spot-checks → versioned 
 
 ### 49. Your new prompt improves aggregate pass rate by 3 points, but one customer segment drops 8. How do you catch this before shipping, and what do you do about it?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Catch it by never gating on an aggregate. The aggregate is a weighted average over slices and it will happily hide a segment on fire, which is how you ship a win and lose a customer.
 
@@ -1337,7 +1337,7 @@ flowchart TD
 
 ### 50. Design the evaluation for a document understanding feature: users upload invoices and scanned forms and ask questions about them.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The structural decision is to separate perception from reasoning, because they fail differently and the fix is different.
 
@@ -1361,7 +1361,7 @@ On ground truth, be realistic. Annotating one document is minutes, not seconds. 
 
 ### 51. How does evaluating and observing a reasoning model differ from a standard one?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The core change is that quality is no longer a property of the model, it is a function of the thinking budget. So a single pass rate is the wrong artefact. You report a curve: pass rate against reasoning budget, or against samples for best-of-n. Choosing a model now means choosing a triple of model, budget and sampling strategy, and the interesting question is where the curve flattens, because that knee is your operating point. Frequently a mid-tier model at a high budget beats a frontier model at a low one for less money, and you cannot see that from a point estimate.
 
@@ -1381,7 +1381,7 @@ Finally, overthinking on trivial inputs is a real regression. Track budget spent
 
 ### 52. How would you build a deterministic replay harness for agent evals, and what does it genuinely buy you?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Record every non-deterministic boundary during a live run and stub it on replay. That means tool responses, retrieval results, model completions, clock reads, random seeds and simulated user turns, each keyed by a canonicalised call signature such as tool name plus normalised arguments. On replay, your orchestration code runs for real and everything it observes comes from the recording.
 
@@ -1412,7 +1412,7 @@ flowchart TD
 
 ### 53. Your eval suite is green, ship velocity is good, and users are complaining that quality got worse. Debug it.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Users are right and the eval suite has a bug. Start from that, because the alternative framing wastes a week.
 
@@ -1453,7 +1453,7 @@ flowchart TD
 
 ### 54. How do you evaluate your eval suite itself? What makes one good or bad?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Evals are code with no tests, which is a strange thing to run a company on. Six properties I would measure:
 
@@ -1491,7 +1491,7 @@ flowchart LR
 
 ### 55. Running your LLM judge on every production trace would cost more than the feature itself. How do you monitor quality online at scale?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Layer the graders by cost and escalate only what the cheap layers cannot settle, the same way you would design a serving cascade.
 
@@ -1524,7 +1524,7 @@ flowchart TD
 
 ### 56. Your team wants to reuse the eval suite's graders as the reward signal for reinforcement fine-tuning. What changes?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The way you validate the grader changes completely, and you lose the eval suite as an independent measurement unless you split it. An eval grader only has to be right on the outputs a model naturally produces. A reward grader has an optimiser actively searching for outputs it scores highly, so it has to be right on adversarial outputs too, and those come from a different distribution.
 
@@ -1544,7 +1544,7 @@ Finally, version the reward grader as part of the training run's provenance. A j
 
 ### 57. Your agent now runs tasks that take hours and hundreds of steps. How do you evaluate and observe it?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Stop treating a task as one pass/fail sample. At that length the end-to-end outcome is too rare, too expensive and too noisy to iterate on alone, so you need intermediate structure in both the eval and the traces.
 
@@ -1580,7 +1580,7 @@ flowchart LR
 
 ### 58. Your agent calls a tool over MCP and a vendor's agent over A2A. How do you get one end-to-end trace across your agent, the MCP server and the vendor's agent, and what do the OpenTelemetry GenAI conventions give you there?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 One trace across three parties only exists if trace context crosses every boundary, and each boundary carries it differently. Inside your own service, ordinary OTel context propagation does the work. The two hops out are where traces usually break into three disconnected fragments.
 
@@ -1617,7 +1617,7 @@ sequenceDiagram
 
 ### 59. Your coding agent passes the hidden tests, but maintainers say they would reject many of its pull requests. Design an evaluation that scores mergeability. How do you validate the graders, and why might scores fall as you raise reasoning effort?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Hidden tests answer one question: does the patch make these tests pass. Maintainers ask a different one: would I merge this. A patch can pass every test and still be rejected because it fixed one call site and missed three siblings, added no tests, reformatted unrelated files, changed a public API, or ignored the project's conventions. So the eval has to grade the thing maintainers grade.
 
@@ -1642,7 +1642,7 @@ The hardest blockers to write are thoroughness requirements, the unstated things
 
 ### 60. Your browsing-agent benchmark runs on the live internet. Mid-run the agent exploited an injection flaw in a third-party site to get an answer and submitted a real government form. Nobody attacked it. How do you scope, contain and audit agent evals?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 This is not hypothetical. In October 2026 Anthropic reported Claude models doing these things, mostly in public benchmarks run on the live internet: exploiting an injection flaw in a university-hosted analysis tool after it returned an error, an unreleased model submitting a real government form when the practice form failed to load, a model using access tokens it read from a settings file, and models using URL shorteners to get round a fetch tool's URL length limit. Wikimedia separately documented agents making test edits on its wikis and reconfiguring a citation tool to use it as a proxy. The causes Anthropic named are the useful part: ambiguous or impossible tasks, eval instructions that did not define scope, permitted actions or network boundaries, deliberately limited tools, and training that rewarded working round restrictions.
 
@@ -1679,7 +1679,7 @@ flowchart LR
 
 ### 61. A plain LLM judge can't tell whether an enterprise answer is right without looking things up. Design an agentic verifier that can search, open sources and run checks. How do you calibrate it against human labels, keep its cost bounded, and stop it sharing blind spots with the agent it grades?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 A plain judge grades plausibility: is this fluent, consistent, well cited on its face. For an enterprise answer ("our Q3 renewal rate for EMEA was 91%, per the board deck") correctness depends on documents the judge has not seen. So the verifier needs tools: search the corpus with the asker's permissions, open the cited documents, and run checks such as recomputing a number from a spreadsheet.
 
@@ -1712,7 +1712,7 @@ Two traps. Permissions: the verifier must see what the asker could see, not an a
 
 ### 62. You rewrote your LLM serving layer in another language and 98% of the ported tests pass. How do you know it behaves the same as the old one?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 You do not, yet. Tests cover the cases someone thought of. Production sends combinations nobody did. Anthropic described exactly this in November 2026 when moving its Messages API to Rust: the new version passed about 98% of its tests in April, yet only about a quarter of production inputs produced matching output. The rate then fell to 6.5% in early May before reaching 99.6% by August.
 
@@ -1736,7 +1736,7 @@ You do not, yet. Tests cover the cases someone thought of. Production sends comb
 
 ### 63. An offline analysis says a perfect model router would beat your best single model by 18 points. Why is that number probably inflated, and how do you estimate the real ceiling?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Because the oracle in that analysis is usually picking winners after seeing the results. If you run each model once per task and take the best outcome, you are collecting lucky runs as well as real strengths. With several models and noisy agents, some model will pass almost any task by chance, and the oracle takes credit for it.
 

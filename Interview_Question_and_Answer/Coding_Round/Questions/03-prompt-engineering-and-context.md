@@ -12,7 +12,7 @@
 
 ### 1. What's the difference between zero-shot and few-shot prompting, and when would you use each?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Zero-shot gives the model only an instruction; few-shot adds worked examples of input → output pairs in the prompt. On modern instruction-tuned models, zero-shot is the right default: it's cheaper, shorter, cache-friendlier, and these models are explicitly post-trained to follow instructions without demonstrations.
 
@@ -49,7 +49,7 @@ flowchart TD
 
 ### 2. Explain the system, user, and assistant roles. What belongs in each?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The roles are contract layers, not decoration - models are post-trained to treat them with different authority.
 
@@ -73,7 +73,7 @@ Note that under the hood, roles are just special tokens in one flat sequence - t
 
 ### 3. What is chain-of-thought prompting? When does it help, and when is it unnecessary or harmful?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Chain-of-thought (CoT) prompting elicits intermediate reasoning steps before the final answer - either via few-shot exemplars with worked solutions (Wei et al., 2022) or zero-shot instructions. It works because autoregressive models compute a bounded amount per token; forcing intermediate tokens gives the model more serial computation and lets later steps condition on earlier ones, which dramatically helps multi-step arithmetic, logic, planning, and code reasoning. The original paper showed it's an emergent benefit of scale - small models produce fluent but wrong chains.
 
@@ -104,7 +104,7 @@ flowchart TD
 
 ### 4. What is zero-shot CoT - and why did "Let's think step by step" become famous?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Zero-shot CoT (Kojima et al., 2022, *Large Language Models are Zero-Shot Reasoners*) is the finding that appending a single trigger phrase - "Let's think step by step" - to a prompt elicits chain-of-thought reasoning without any exemplars. On GSM8K arithmetic it roughly quadrupled accuracy for InstructGPT-class models (~10% → ~40%), beating standard few-shot prompting (though not few-shot CoT) - startling because it required no demonstrations and no task-specific engineering, just one generic phrase.
 
@@ -134,7 +134,7 @@ flowchart LR
 
 ### 5. What are the most common prompt anti-patterns you'd flag in a code review?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The big four:
 
@@ -154,7 +154,7 @@ Honourable mentions: vague quality adjectives ("be helpful and accurate") that c
 
 ### 6. What is "context engineering," and how is it different from prompt engineering?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Context engineering is the discipline of curating *everything* that occupies the model's context window across the lifetime of a task - system prompt, tool definitions, retrieved documents, memory, conversation history, and prior tool outputs - treating attention as a finite budget to be allocated. Prompt engineering, as classically practised, optimises a single string for a single call. The term took over during 2025 (Anthropic's "Effective context engineering for AI agents" is a widely cited writeup) because agents made the single-string framing obsolete: in a 50-step agent loop, the hand-written prompt might be 5% of the tokens the model actually sees. The other 95% - tool schemas, file contents, search results, error messages, accumulated history - is what actually determines behaviour, and nobody was "engineering" it.
 
@@ -174,7 +174,7 @@ Framing that lands well in interviews: prompt engineering is writing a good func
 
 ### 7. When would you ask for JSON, XML tags, or markdown as your output format?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Three formats, three consumers. JSON when a program parses the output. XML-style tags when you want a few loosely typed sections and the content is messy. Markdown when a human reads it.
 
@@ -194,7 +194,7 @@ A hybrid that works well in practice: XML tags at the top level with a JSON payl
 
 ### 8. What do temperature and top_p actually do, and how do you choose them per task?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Temperature divides the logits before the softmax. Below 1 it sharpens the distribution, above 1 it flattens it, and 0 collapses to greedy argmax. `top_p` (nucleus sampling) is a separate knob: it keeps the smallest set of tokens whose cumulative probability reaches p and renormalises. `top_k` keeps the k highest. Temperature changes the *shape* of the distribution, top_p and top_k change the *size* of the candidate pool.
 
@@ -228,7 +228,7 @@ flowchart LR
 
 ### 9. How do you build a prompt template, and what can go wrong when you inject variables into it?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 A template is a prompt with typed slots plus rendering logic. The naive version is an f-string over user input, and it fails in ways that are worth naming.
 
@@ -260,7 +260,7 @@ Beyond mechanics: keep templates in version control as files, not string literal
 
 ### 10. Should you treat your system prompt as a secret? What happens when it leaks?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 No. Assume it leaks, and design so that the leak is boring.
 
@@ -280,7 +280,7 @@ The answer interviewers want: the system prompt is configuration, not a security
 
 ### 11. What is the difference between input guardrails and output guardrails, and why do you need both?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Input guardrails screen the request before it reaches the model. Output guardrails screen the response before it reaches the user or a downstream system. They catch disjoint failure sets, which is why you need both.
 
@@ -319,7 +319,7 @@ flowchart LR
 
 ### 12. Your chatbot starts losing the thread after about ten turns. What are your options for managing conversation history?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 First, diagnose before fixing, because "loses the thread at ten turns" is almost never the context window filling up. Ten turns of chat is a few thousand tokens against a window of hundreds of thousands. The usual causes are that you are truncating history somewhere and did not realise, that the important fact was stated at turn 3 and is now buried under low-signal chatter, or that your system prompt is being diluted.
 
@@ -352,7 +352,7 @@ flowchart TD
 
 ### 13. Your model's answers are consistently too long. How do you control output length reliably?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Treat length as a spec you design for, not a number you ask for. Word-count instructions are approximate because models generate tokens and count words poorly. `max_tokens` is a hard cutoff, not a length instruction: hit it and you get a sentence chopped in half, which is worse than a long answer.
 
@@ -376,7 +376,7 @@ Measure length as a distribution on your eval set, the median and the p95, not b
 
 ### 14. How do you select and order few-shot examples? What are the known pitfalls?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Selection principles:
 
@@ -397,7 +397,7 @@ Also know Min et al. (2022): randomising the *labels* in demonstrations often ba
 
 ### 15. Why does in-context learning work at all? The model's weights don't change.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The one-line answer: pretraining on internet-scale text teaches the model to be a general pattern-continuer, and few-shot examples are evidence that *locates* which of the many tasks it already knows is being asked for. No weights change - the "learning" is inference-time conditioning.
 
@@ -417,7 +417,7 @@ For an engineering interview, the takeaway matters more than the theory: ICL is 
 
 ### 16. Explain self-consistency. When is it worth the cost?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Self-consistency (Wang et al., 2022) replaces greedy single-pass CoT with: sample k independent reasoning chains at temperature > 0, extract each chain's final answer, and return the majority vote. The intuition - complex problems admit multiple valid reasoning paths that converge on the correct answer, while errors tend to be diverse and uncorrelated - so marginalizing over paths beats trusting any single one. It produced large gains on arithmetic and commonsense benchmarks (double-digit point improvements on GSM8K-class tasks in the original paper).
 
@@ -452,7 +452,7 @@ flowchart LR
 
 ### 17. When would you decompose a task into multiple prompts instead of one? Explain least-to-most prompting.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Decompose when a single call is unreliable and failures are entangled: the task has heterogeneous sub-skills (extract, then reason, then format), intermediate results need validation or tool calls, the context would otherwise mix concerns, or you need to debug *where* quality is lost. Each sub-prompt gets a clean, focused context - which matters because instruction-following degrades as a single prompt accumulates competing objectives.
 
@@ -475,7 +475,7 @@ The 2026 evolution: with reasoning models and agentic tool loops, decomposition 
 
 ### 18. Describe the ReAct pattern. How does it relate to modern native tool calling?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 ReAct (Yao et al., 2022 - "Reasoning and Acting") interleaves three moves in a loop: **Thought** (free-text reasoning about what to do next), **Action** (a tool invocation, e.g. a search query), and **Observation** (the tool's result fed back into context), repeating until the model emits a final answer. Its contribution was showing that reasoning and acting are better *interleaved* than separated: reasoning-only (CoT) hallucinates facts it can't verify, and acting-only lacks the deliberation to plan, recover from dead ends, or synthesise across steps. Each Thought conditions on real observations; each Action is grounded in explicit reasoning. On knowledge tasks (HotpotQA, FEVER) it reduced hallucination versus CoT; on interactive environments (ALFWorld, WebShop) it beat imitation-based baselines.
 
@@ -504,7 +504,7 @@ flowchart LR
 
 ### 19. How do you design good tool/function definitions for an LLM? What makes tool calling fail?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Treat tool definitions as prompts - they are read by the model, verbatim, on every request. The quality bar is "a new hire could use this tool correctly from the description alone, without asking questions."
 
@@ -525,7 +525,7 @@ Also state the eval discipline: tool descriptions deserve their own tests - a se
 
 ### 20. How do you structure a prompt to be resistant to prompt injection from retrieved or user-supplied content?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Start from the honest premise: no prompt layout makes injection impossible, because instructions and data share one token stream and the model has no hardware-level privilege separation. Layout raises the attack cost; real safety comes from layering it with least-privilege design.
 
@@ -564,7 +564,7 @@ flowchart TD
 
 ### 21. You have a 200k-token context with instructions and 50 documents. Where do you put what, and why?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The governing result is **lost in the middle** (Liu et al., 2023): on multi-document QA, accuracy as a function of the relevant document's position is U-shaped - highest when the answer is at the beginning or end of the context, worst in the middle. The effect persisted even on explicitly long-context models, and while newer frontier models have improved substantially on needle-in-a-haystack retrieval, positional non-uniformity on *reasoning-over-context* tasks hasn't disappeared. Treat edge placement as free insurance.
 
@@ -602,7 +602,7 @@ flowchart TD
 
 ### 22. How does prompt caching work, and how should it change the way you structure prompts?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Prompt caching lets the provider reuse the computed KV-cache (attention keys/values) for a prompt prefix it has seen before, skipping prefill compute for those tokens. The critical mechanic: caching is **exact-prefix-based**. The request's token sequence is matched from position 0; the first differing token invalidates everything after it. As of late 2026: Anthropic offers automatic caching through a single top-level `cache_control` field, or explicit breakpoints, or both. The minimum cacheable prefix ranges from 512 to 4,096 tokens by model, and the newest models have the lowest: 512 on the 5.x generation, 1,024 on Opus 4.8 and Sonnet 5, 4,096 on Opus 4.5 and 4.6. Writes cost 1.25× input for the 5-minute TTL (refreshed on hit) and 2× for 1 hour; reads cost 0.1× on most models, 0.05× on Opus 5.5 and Sonnet 5.5 and 0.025× on Fable 5.1 and 5.2. OpenAI caches implicitly by default for prompts over 1,024 tokens; from GPT-5.6 you can switch to explicit breakpoints, and writes cost 1.25× for the default 30-minute lifetime or 2.5× for 12 hours, with reads at 0.1×, or 0.05× from GPT-6.1 Sol and Terra onwards (GPT-5.5 and earlier have no write fee). Gemini caches implicitly by default; explicit caching is not supported on Gemini 4 models, whose cache writes will be billed at 1.25× input from 12 January 2027. (Numbers shift with every model generation, so check current pricing; the *structure* implications don't.)
 
@@ -634,7 +634,7 @@ flowchart LR
 
 ### 23. Walk me through your process for systematically improving a prompt that's underperforming.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The process is an empirical loop, and it starts with measurement, not rewriting.
 
@@ -673,7 +673,7 @@ flowchart TD
 
 ### 24. What changes when your product must handle prompts and content in multiple languages?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The key facts: frontier models are strongest in English because training data skews English; capability degrades non-uniformly across languages (usually fine in French/German/Spanish/Chinese, weaker in low-resource languages); and tokenization is unequal - the same sentence can cost several times more tokens in Hindi, Thai, or Burmese than in English (newer, larger-vocabulary tokenizers narrow the gap but do not close it), which inflates cost and eats effective context for the same content.
 
@@ -691,7 +691,7 @@ Practical decisions and defaults:
 
 ### 25. How do you version and govern prompts in production? Someone asks which prompt produced a bad output three weeks ago - can you answer?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 If you cannot answer that question, you do not have a prompt system, you have prompt strings. The fix is to treat prompts as versioned artifacts with immutable ids and to log the id on every request.
 
@@ -711,7 +711,7 @@ The anti-patterns to name: prompts as environment variables (no history, no diff
 
 ### 26. You want to switch model providers and your prompts break. Why, and how would you have made them portable?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 They break because of prompt-model co-adaptation. Every time an engineer tweaked wording to fix an edge case, they encoded that specific model's interpretation habits into your prompt. The prompt did not capture the task, it captured the task plus a pile of undocumented workarounds for one model.
 
@@ -737,7 +737,7 @@ And the cost point: portability is not free. If you are never switching, do not 
 
 ### 27. Design an example store for dynamic few-shot selection. What do you get, and what does it cost you?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 You embed a curated set of labelled examples, retrieve the top-k most similar to each incoming input at request time, and render them into the prompt. Compared with a fixed set of five examples, the model sees demonstrations that are actually relevant to this input.
 
@@ -777,7 +777,7 @@ flowchart LR
 
 ### 28. How should tool results be formatted before they go back into the model's context?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Tool results are the largest uncontrolled source of context bloat in agents, and they are the part engineers most often leave as whatever the upstream API returned. A search tool that returns full documents can consume more of the window than the system prompt, the history, and the user's question combined.
 
@@ -812,7 +812,7 @@ flowchart LR
 
 ### 29. When is prompt compression worth it, and how would you do it?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Usually it is not, and that is the first thing to say. Most teams reaching for compression have a curation problem, not a compression problem. Before compressing anything, do the boring wins: stop stuffing 50 chunks when 8 answer the question, trim tool outputs, delete few-shot examples that no longer earn their tokens, drop the dead tool definitions. That is normally a large reduction with zero quality risk.
 
@@ -849,7 +849,7 @@ flowchart TD
 
 ### 30. You have retrieved chunks and a question. How do you actually build the prompt? Assume some documents are irrelevant and two of them contradict each other.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 This is the prompt-layer half of RAG, and it is where most of the quality lives once retrieval is adequate.
 
@@ -880,7 +880,7 @@ And mark the whole block as data, never instructions, since retrieved content is
 
 ### 31. Your model refuses requests that are perfectly legitimate. How do you diagnose and fix over-refusal?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Over-refusal is the failure mode that quietly kills products, and it gets much less attention than under-refusal because it never makes the news. A support bot that refuses 8% of legitimate questions has an 8% broken product, and nobody files a bug because the refusal sounds responsible.
 
@@ -904,7 +904,7 @@ What I would not do is jailbreak my own model to get past its training. If the b
 
 ### 32. A user reports a bad answer. Walk me through how you debug it.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Reproduce, isolate, then change one thing. The order matters, and most people skip straight to rewriting prompt text.
 
@@ -946,7 +946,7 @@ flowchart TD
 
 ### 33. How is a system prompt for a long-running agent different from one for a single-shot feature?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 A feature prompt governs one response. An agent system prompt governs a loop, and the loop will visit states you never imagined. That changes what belongs in it.
 
@@ -973,7 +973,7 @@ And the thing to say unprompted: destructive-action prevention does not belong i
 
 ### 34. The model does not know what day it is. How do you handle dates, recency and the knowledge cutoff in your prompts?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Give the model the current date explicitly, tell it that its own knowledge stops at a cutoff, and do anything date-critical in code rather than in the model.
 
@@ -1008,7 +1008,7 @@ flowchart TD
 
 ### 35. What belongs in a repository instruction file such as AGENTS.md or CLAUDE.md for a coding agent, and what should stay out?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The file is loaded into every one of the coding agent's sessions. So it should hold only what the agent cannot cheaply discover from the code and would otherwise get wrong: how to build, test and lint, the conventions no tool enforces, and the traps. Everything else is a cost paid on every request.
 
@@ -1036,7 +1036,7 @@ Measure changes to the file the way you would any prompt change: run a fixed set
 
 ### 36. Cache writes now cost extra on most major providers. How do you decide whether a prefix is worth caching, which TTL to pay for, and when to use explicit breakpoints instead of automatic caching?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Caching used to be free money on some providers. With paid writes it is an investment with a payback period, and the maths is simple enough to do out loud.
 
@@ -1068,7 +1068,7 @@ What to put on the dashboard: cache-write tokens, cache-read tokens and hit rate
 
 ### 37. Compare JSON mode with schema-constrained decoding. How does constrained decoding actually enforce the schema?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 **JSON mode** is a soft mechanism: the model is post-trained/instructed to emit valid JSON, and the provider may check bracket balance, but nothing guarantees *your schema* - you get valid JSON with a missing field, a string where you wanted an int, or an invented enum value. You must validate (e.g., Pydantic) and retry, which means p99 latency includes retry loops.
 
@@ -1102,7 +1102,7 @@ flowchart LR
 
 ### 38. What is context rot, and what compaction strategies do you use in long-running agents?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Context rot (also "context pollution") is the degradation of model behaviour as the window accumulates low-value tokens: stale error messages, verbose tool outputs, abandoned reasoning paths, and irrelevant retrievals. Two mechanisms: **distraction** - attention spreads over plausible-but-irrelevant content, and effective retrieval-from-context degrades with length and clutter well before the hard limit (the advertised window is not the *usable* window for dense reasoning); and **self-conditioning** - the model imitates patterns in its own history, so past mistakes and repetitive tool-call loops become templates that reinforce themselves. Symptoms: an agent that was sharp at step 5 is meandering at step 40, repeats failed actions, or "forgets" standing instructions (which are now buried mid-context - the lost-in-the-middle zone).
 
@@ -1135,7 +1135,7 @@ flowchart LR
 
 ### 39. Explain DSPy-style programmatic prompt optimization. When would you use it over manual iteration?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 DSPy's core move (Khattab et al., 2023) is separating *what* an LM pipeline does from *how it's prompted*, then treating the "how" as parameters an optimizer searches. You declare **signatures** - typed input/output specs like `question, context -> answer` - and compose **modules** (Predict, ChainOfThought, ReAct) into a program. A **teleprompter/optimizer** then compiles the program against your metric and training examples: it searches over prompt components instead of you hand-editing strings.
 
@@ -1157,7 +1157,7 @@ When manual wins: one-off prompts, tasks needing nuanced judgment you can't metr
 
 ### 40. What is meta-prompting? How would you use a model to improve your prompts - and what are the pitfalls?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Meta-prompting is using an LLM to write, critique, or optimise prompts for an LLM. It works because strong models have absorbed enormous amounts about instruction-following - including, by now, the prompt-engineering literature itself - and can articulate ambiguities in a prompt that its author is blind to.
 
@@ -1183,7 +1183,7 @@ Bottom line: meta-prompting is a candidate generator; the eval loop remains the 
 
 ### 41. How do you decide when to stop prompt engineering and fine-tune instead?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Decision framework, in the order the checks should run:
 
@@ -1221,7 +1221,7 @@ flowchart TD
 
 ### 42. How would you A/B test a prompt change safely in production?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Staged rollout, with the A/B test as the final gate rather than the first test:
 
@@ -1247,7 +1247,7 @@ Treat prompts as deployable artifacts: versioned, config-flagged (no code deploy
 
 ### 43. How do reasoning models change prompting practice? What transfers and what becomes obsolete?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Reasoning models (OpenAI's GPT-6 family and the earlier GPT-5 and o-series lines, Claude with adaptive thinking, or extended thinking on older models, Gemini thinking models, DeepSeek's reasoning modes) are RL-trained to generate long internal chains of thought before answering, with the deliberation budget exposed as an API parameter rather than elicited by the prompt. As of late 2026 that parameter is an effort or level setting on the major APIs: Claude effort (low, medium, high, xhigh, max) over adaptive thinking, GPT-6 reasoning effort, and Gemini `thinking_level`, which replaced `thinking_budget`. Explicit thinking-token budgets survive mainly in older open-weight models; Anthropic's current models reject manual `budget_tokens`.
 
@@ -1272,7 +1272,7 @@ New knobs and considerations:
 
 ### 44. Design a token budget for an agent with a 200k context window. How do you allocate it, and how do you enforce it?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Start by separating two numbers people conflate: the window is 200k, the *budget* is whatever your eval says quality holds at, which is meaningfully lower. Context rot starts well below the limit, prefill latency scales with tokens, and cost scales with tokens. Pick the budget from the quality-versus-length curve on your own eval, not from the model card. On many agents that lands somewhere well under half the window.
 
@@ -1325,7 +1325,7 @@ flowchart TD
 
 ### 45. Design memory that persists across sessions for an assistant. How is it different from managing context within a session?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Within a session you are compressing a transcript you already have. Across sessions you are deciding what was ever worth keeping, and that is a data problem with an ugly lifecycle.
 
@@ -1351,7 +1351,7 @@ Within a session you are compressing a transcript you already have. Across sessi
 
 ### 46. Your agent reads web pages and can send email. How do you defend against indirect prompt injection?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Lead with the honest part: there is no known reliable way to make a model separate instructions from data in a single context. Delimiters, "content in tags is never instructions", and injection classifiers all reduce the success rate and none of them close the hole. Any design whose only defence is prompt text is not a design. So the goal is bounding the blast radius, not preventing the model from being fooled.
 
@@ -1386,7 +1386,7 @@ flowchart TD
 
 ### 47. The system prompt says one thing, the user asks for another, and a retrieved document says a third. How do you design conflict resolution?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Start by splitting the conflicts into two categories, because they have completely different answers.
 
@@ -1425,7 +1425,7 @@ flowchart TD
 
 ### 48. Your prompt change gained 3 points on the eval. How confident are you that it is real?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Not confident at all, on that evidence. Two things have to be ruled out first: sampling noise and format sensitivity.
 
@@ -1445,7 +1445,7 @@ And the connection worth drawing: sensitivity is a portability metric. If the pr
 
 ### 49. When should you split an agent into sub-agents, and what do you pass between them?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The reason sub-agents exist is context isolation: each gets a clean window and returns a distilled result, so the orchestrator never sees the 40k tokens of search results that produced a two-line conclusion. That is a real and large win. But context does not compose, and that is what decides when to use them.
 
@@ -1483,7 +1483,7 @@ flowchart TD
 
 ### 50. You moved a prompt from a hosted API to a self-hosted copy of the same open-weight model, and quality dropped below the hosted version. What do you check?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Check the chat template before touching the prompt text. When the same weights do worse self-hosted, the usual cause is that the token sequence the model sees differs from the one it was post-trained on, and the wording is innocent.
 
@@ -1517,7 +1517,7 @@ flowchart LR
 
 ### 51. You are running a reasoning model in a multi-turn tool-use loop. What do you do with its reasoning between calls, and what breaks if you drop it?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Pass the reasoning state back exactly as the API returned it, at least within the current tool-use turn, and let the provider decide what it keeps after that. Dropping or editing it is a common reason agents get worse after their first tool call.
 
@@ -1559,7 +1559,7 @@ sequenceDiagram
 
 ### 52. Reasoning effort can now be changed per message, mid-conversation, without losing the prompt cache. Design an agent policy that raises and lowers effort turn by turn, and explain the effect on cost, latency and cache hit rate.
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 The mechanism first. In September 2026 Anthropic added per-message effort in beta: a mid-conversation system message carrying `output_config.effort` changes effort for later turns while preserving the prompt cache. OpenAI added mid-conversation reasoning-effort changes for GPT-6 Astra that keep the cached prefix. The point of both is that the change rides in the appended part of the conversation, so the long, cached prefix of system prompt, tools and history is untouched.
 
@@ -1599,7 +1599,7 @@ Evaluate the policy, not just the model: run the same task set with fixed-low, f
 
 ### 53. You make 50 million yes/no and routing decisions a day with an LLM. Would you use a decision endpoint that returns probabilities, structured output with a label, or logprobs you read yourself? How do you set and maintain the thresholds?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 At that volume this is a classifier problem that happens to use an LLM, so I want a calibrated score per decision and a threshold I chose deliberately, not a label the model chose for me.
 
@@ -1641,7 +1641,7 @@ flowchart LR
 
 ### 54. You edit an earlier message to shrink a long agent conversation and the next request fails with a 400 about a thinking block. What changed, and how do you design context management around it?
 
-<details><summary><b>Answer</b></summary>
+<details open><summary><b>Answer</b></summary>
 
 Some newer reasoning models bind each thinking block to the exact conversation that produced it. On Claude Fable 5.2 (November 2026) the check covers the system prompt, the tools and every earlier message. Change any of those and replay the block, and the API returns an error by default. Retrying the same body cannot help, because the body is the problem.
 
