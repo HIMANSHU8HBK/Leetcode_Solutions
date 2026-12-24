@@ -1808,6 +1808,579 @@ class Solution:
         return ''.join(chars)
 ```
 
+# [349. Intersection of Two Arrays](https://leetcode.com/problems/intersection-of-two-arrays/)
+
+**Difficulty:** Easy  |  **Pattern:** Two sorted arrays / unique intersection
+
+## Problem statement
+
+Return the distinct values that appear in both arrays. Each value must appear once in the result; the result may be returned in any order. This implementation sorts the unique values, so it returns ascending order.
+
+## Examples
+
+1. `nums1 = [1, 2, 2, 1]`, `nums2 = [2, 2]` → `[2]`.
+2. `nums1 = [4, 9, 5]`, `nums2 = [9, 4, 9, 8, 4]` → `[4, 9]`.
+3. `nums1 = []`, `nums2 = [1]` → `[]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def intersection(self, nums1: List[int], nums2: List[int]) -> List[int]:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def intersection(self, nums1: list[int], nums2: list[int]) -> list[int]:
+        nums1 = sorted(set(nums1))
+        nums2 = sorted(set(nums2))
+        i = j = 0
+        result = []
+
+        while i < len(nums1) and j < len(nums2):
+            if nums1[i] == nums2[j]:
+                result.append(nums1[i])
+                i += 1
+                j += 1
+            elif nums1[i] < nums2[j]:
+                i += 1
+            else:
+                j += 1
+
+        return result
+```
+
+## Dry run 1
+
+Input: `nums1 = [1, 2, 2, 1]`, `nums2 = [2, 2]`
+
+| Stage | Sorted unique `nums1` | Sorted unique `nums2` | `i` | `j` | `result` | Action |
+|---|---|---|---:|---:|---|---|
+| Initialize | `[1, 2]` | `[2]` | 0 | 0 | `[]` | Remove duplicates and sort both inputs |
+| Compare | `[1, 2]` | `[2]` | 1 | 0 | `[]` | `1 < 2`, advance `i` |
+| Compare | `[1, 2]` | `[2]` | 2 | 1 | `[2]` | Values match; append once and advance both |
+
+Result: `[2]`
+
+## Dry run 2
+
+Input: `nums1 = [4, 9, 5]`, `nums2 = [9, 4, 9, 8, 4]`
+
+| Stage | `nums1` | `nums2` | `i` | `j` | `result` | Action |
+|---|---|---|---:|---:|---|---|
+| Initialize | `[4, 5, 9]` | `[4, 8, 9]` | 0 | 0 | `[]` | Sort unique values |
+| Compare | `[4, 5, 9]` | `[4, 8, 9]` | 1 | 1 | `[4]` | Match 4; advance both |
+| Compare | `[4, 5, 9]` | `[4, 8, 9]` | 2 | 1 | `[4]` | `5 < 8`, advance `i` |
+| Compare | `[4, 5, 9]` | `[4, 8, 9]` | 2 | 2 | `[4]` | `9 > 8`, advance `j` |
+| Compare | `[4, 5, 9]` | `[4, 8, 9]` | 3 | 3 | `[4, 9]` | Match 9; advance both |
+
+Result: `[4, 9]`
+
+## Dry run 3
+
+Input: `nums1 = []`, `nums2 = [1]`
+
+| Stage | Sorted unique `nums1` | Sorted unique `nums2` | Action |
+|---|---|---|---|
+| Initialize | `[]` | `[1]` | `i < len(nums1)` is false, so return the empty result |
+
+Result: `[]`
+
+## Time and space complexity
+
+- **Time:** `O(m log m + n log n)` for deduplicating and sorting the arrays, then `O(m + n)` for the two-pointer scan.
+- **Space:** `O(m + n)` for the sorted unique arrays and result.
+- **Input behavior:** The original arrays are not modified; sorted sets are assigned to local variables.
+
+## Intuition
+
+Deduplicate and sort each array, then merge-scan them. When values match, add the shared value once; otherwise advance the pointer at the smaller value, which cannot match any later value in the other sorted array.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def intersection(self, nums1: list[int], nums2: list[int]) -> list[int]:
+        # Convert each input to sorted unique values so matches are emitted only once.
+        nums1 = sorted(set(nums1))
+        nums2 = sorted(set(nums2))
+        # Point at the next unprocessed values in each ordered collection.
+        i = j = 0
+        # Store only values found in both inputs.
+        result = []
+
+        while i < len(nums1) and j < len(nums2):
+            if nums1[i] == nums2[j]:
+                result.append(nums1[i])
+                i += 1
+                j += 1
+            elif nums1[i] < nums2[j]:
+                # The smaller value cannot match this or any later value in nums2.
+                i += 1
+            else:
+                # The smaller value cannot match this or any later value in nums1.
+                j += 1
+
+        return result
+```
+
+# [350. Intersection of Two Arrays II](https://leetcode.com/problems/intersection-of-two-arrays-ii/)
+
+**Difficulty:** Easy  |  **Pattern:** Two sorted arrays / multiset intersection
+
+## Problem statement
+
+Return the intersection of two arrays including duplicates. Each value appears in the result as many times as it appears in both arrays, up to the smaller of its two frequencies. The result may be returned in any order; this implementation returns ascending order.
+
+## Examples
+
+1. `nums1 = [1, 2, 2, 1]`, `nums2 = [2, 2]` → `[2, 2]`.
+2. `nums1 = [4, 9, 5]`, `nums2 = [9, 4, 9, 8, 4]` → `[4, 9]`.
+3. `nums1 = [1, 2]`, `nums2 = []` → `[]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def intersect(self, nums1: List[int], nums2: List[int]) -> List[int]:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def intersect(self, nums1: list[int], nums2: list[int]) -> list[int]:
+        nums1.sort()
+        nums2.sort()
+        i = j = 0
+        result = []
+
+        while i < len(nums1) and j < len(nums2):
+            if nums1[i] == nums2[j]:
+                result.append(nums1[i])
+                i += 1
+                j += 1
+            elif nums1[i] < nums2[j]:
+                i += 1
+            else:
+                j += 1
+
+        return result
+```
+
+## Dry run 1
+
+Input: `nums1 = [1, 2, 2, 1]`, `nums2 = [2, 2]`
+
+| Stage | Sorted `nums1` | Sorted `nums2` | `i` | `j` | `result` | Action |
+|---|---|---|---:|---:|---|---|
+| Initialize | `[1, 1, 2, 2]` | `[2, 2]` | 0 | 0 | `[]` | Sort both arrays in place |
+| Compare | `[1, 1, 2, 2]` | `[2, 2]` | 1 | 0 | `[]` | `1 < 2`, advance `i` |
+| Compare | `[1, 1, 2, 2]` | `[2, 2]` | 2 | 0 | `[]` | `1 < 2`, advance `i` |
+| Compare | `[1, 1, 2, 2]` | `[2, 2]` | 3 | 1 | `[2]` | Match one occurrence; advance both |
+| Compare | `[1, 1, 2, 2]` | `[2, 2]` | 4 | 2 | `[2, 2]` | Match the second occurrence; advance both |
+
+Result: `[2, 2]`
+
+## Dry run 2
+
+Input: `nums1 = [4, 9, 5]`, `nums2 = [9, 4, 9, 8, 4]`
+
+| Compare | `nums1[i]` | `nums2[j]` | `i` after | `j` after | `result` |
+|---:|---:|---:|---:|---:|---|
+| Initialize | - | - | 0 | 0 | `[]` |
+| 1 | 4 | 4 | 1 | 1 | `[4]` |
+| 2 | 5 | 4 | 1 | 2 | `[4]` |
+| 3 | 5 | 8 | 2 | 2 | `[4]` |
+| 4 | 9 | 8 | 2 | 3 | `[4]` |
+| 5 | 9 | 9 | 3 | 4 | `[4, 9]` |
+
+Result: `[4, 9]`
+
+## Dry run 3
+
+Input: `nums1 = [1, 2]`, `nums2 = []`
+
+| Stage | `i` | `j` | `result` | Action |
+|---|---:|---:|---|---|
+| Initialize | 0 | 0 | `[]` | Sort inputs; the loop condition is false because `nums2` is empty |
+
+Result: `[]`
+
+## Time and space complexity
+
+- **Time:** `O(m log m + n log n)` to sort, then `O(m + n)` to scan.
+- **Space:** `O(min(m, n))` for the result, apart from temporary storage used by sorting.
+- **Input behavior:** Both input arrays are sorted in place.
+
+## Intuition
+
+Sorting places equal values together. Advance the pointer for the smaller value; when the values match, append one copy and advance both pointers. Repeating this process naturally includes duplicates only as many times as both arrays contain them.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def intersect(self, nums1: list[int], nums2: list[int]) -> list[int]:
+        # Sort in place so equal values can be matched in order.
+        nums1.sort()
+        nums2.sort()
+        # Point to the next unconsumed values in each sorted array.
+        i = j = 0
+        # Store each matched occurrence, including duplicates.
+        result = []
+
+        while i < len(nums1) and j < len(nums2):
+            if nums1[i] == nums2[j]:
+                result.append(nums1[i])
+                i += 1
+                j += 1
+            elif nums1[i] < nums2[j]:
+                i += 1
+            else:
+                j += 1
+
+        return result
+```
+
+# [141. Linked List Cycle](https://leetcode.com/problems/linked-list-cycle/)
+
+**Difficulty:** Easy  |  **Pattern:** Fast and slow pointers / cycle detection
+
+## Problem statement
+
+Given the head of a linked list, determine whether following `next` pointers eventually revisits a node. The input may contain a cycle, described on the platform by a tail connection that is not passed to the method.
+
+## Examples
+
+1. `head = [3, 2, 0, -4]`, tail connects to position `1` → `True`.
+2. `head = [1, 2]`, tail connects to position `0` → `True`.
+3. `head = [1]`, no cycle → `False`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def hasCycle(self, head: Optional[ListNode]) -> bool:
+```
+
+## Interview-grade solution
+
+```python
+from typing import Optional
+
+class Solution:
+    def hasCycle(self, head: Optional[ListNode]) -> bool:
+        slow = head
+        fast = head
+
+        while fast and fast.next:
+            slow = slow.next
+            fast = fast.next.next
+            if slow == fast:
+                return True
+
+        return False
+```
+
+## Dry run 1
+
+Input: nodes `0(3) -> 1(2) -> 2(0) -> 3(-4)`, with node 3 pointing back to node 1
+
+| Stage | `slow` node | `fast` node | Action |
+|---|---|---|---|
+| Initialize | 0 | 0 | Both pointers start at the head |
+| 1 | 1 | 2 | Move slow one step and fast two steps |
+| 2 | 2 | 1 | Fast wraps through the cycle; pointers have not met |
+| 3 | 3 | 3 | Pointers meet, so return `True` |
+
+Result: `True`
+
+## Dry run 2
+
+Input: nodes `0(1) -> 1(2)`, with node 1 pointing back to node 0
+
+| Stage | `slow` node | `fast` node | Action |
+|---|---|---|---|
+| Initialize | 0 | 0 | Both pointers start at the head |
+| 1 | 1 | 0 | Fast moves around the two-node cycle |
+| 2 | 0 | 0 | Pointers meet, so return `True` |
+
+Result: `True`
+
+## Dry run 3
+
+Input: acyclic nodes `0(1) -> 1(2) -> 2(3)`
+
+| Stage | `slow` node | `fast` node | Action |
+|---|---|---|---|
+| Initialize | 0 | 0 | Both pointers start at the head |
+| 1 | 1 | 2 | Continue while `fast` and `fast.next` exist |
+| Stop | 1 | `None` | Fast cannot take another two-step move; return `False` |
+
+Result: `False`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; in an acyclic list fast reaches the end, and in a cycle the pointers meet after a linear number of steps.
+- **Space:** `O(1)` extra space.
+
+## Intuition
+
+Move one pointer by one node and another by two. In an acyclic list, the fast pointer reaches `None`. In a cycle, the fast pointer gains one node per iteration and eventually catches the slow pointer.
+
+## Fully commented solution
+
+```python
+from typing import Optional
+
+class Solution:
+    def hasCycle(self, head: Optional[ListNode]) -> bool:
+        # Start both references at the head; their different speeds reveal a cycle.
+        slow = head
+        fast = head
+
+        # The fast pointer must have two available links before advancing two steps.
+        while fast and fast.next:
+            slow = slow.next
+            fast = fast.next.next
+            if slow == fast:
+                return True
+
+        # Reaching the end means the list has no cycle.
+        return False
+```
+
+# [142. Linked List Cycle II](https://leetcode.com/problems/linked-list-cycle-ii/)
+
+**Difficulty:** Medium  |  **Pattern:** Fast and slow pointers / cycle entry
+
+## Problem statement
+
+Given the head of a linked list, return the node where a cycle begins, or `None` if the list has no cycle. The platform may describe a cycle using a tail-to-position connection; that position is not passed to the method.
+
+## Examples
+
+1. `head = [3, 2, 0, -4]`, tail connects to position `1` → return the node with value `2`.
+2. `head = [1, 2]`, tail connects to position `0` → return the head node.
+3. `head = [1]`, no cycle → `None`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def detectCycle(self, head: Optional[ListNode]) -> Optional[ListNode]:
+```
+
+## Interview-grade solution
+
+```python
+from typing import Optional
+
+class Solution:
+    def detectCycle(self, head: Optional[ListNode]) -> Optional[ListNode]:
+        slow = head
+        fast = head
+
+        while fast and fast.next:
+            slow = slow.next
+            fast = fast.next.next
+            if slow == fast:
+                break
+        else:
+            return None
+
+        slow = head
+        while slow != fast:
+            slow = slow.next
+            fast = fast.next
+
+        return slow
+```
+
+## Dry run 1
+
+Input: nodes `0(3) -> 1(2) -> 2(0) -> 3(-4)`, with node 3 pointing back to node 1
+
+| Phase | `slow` node | `fast` node | Action |
+|---|---|---|---|
+| Initialize | 0 | 0 | Begin cycle detection at the head |
+| Detect 1 | 1 | 2 | Advance one and two links |
+| Detect 2 | 2 | 1 | Continue until the pointers meet |
+| Detect 3 | 3 | 3 | Meeting confirms a cycle |
+| Reset | 0 | 3 | Move slow back to the head |
+| Find entry | 1 | 1 | Advance both one link; meet at cycle entry |
+
+Result: return node 1, with value `2`.
+
+## Dry run 2
+
+Input: nodes `0(1) -> 1(2)`, with node 1 pointing back to node 0
+
+| Phase | `slow` node | `fast` node | Action |
+|---|---|---|---|
+| Initialize | 0 | 0 | Begin cycle detection |
+| Detect 1 | 1 | 0 | Fast completes one lap and returns to node 0 |
+| Detect 2 | 0 | 0 | Pointers meet inside the cycle |
+| Reset / entry | 0 | 0 | Reset slow to head; it is already the cycle entry |
+
+Result: return node 0, the head.
+
+## Dry run 3
+
+Input: acyclic nodes `0(1) -> 1(2) -> 2(3)`
+
+| Stage | `slow` node | `fast` node | Action |
+|---|---|---|---|
+| Initialize | 0 | 0 | Begin cycle detection |
+| Advance | 1 | 2 | Fast advances two links |
+| Stop | 1 | `None` | The loop exits without a meeting; return `None` |
+
+Result: `None`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; cycle detection and entry recovery each use linear pointer movement.
+- **Space:** `O(1)` extra space.
+
+## Intuition
+
+First use Floyd's pointers to establish whether a cycle exists and find a meeting point. If they meet, reset one pointer to the head. Moving both one step at a time makes them meet at the cycle entry because the distance from the head to the entry matches the remaining distance around the cycle from the first meeting point.
+
+## Fully commented solution
+
+```python
+from typing import Optional
+
+class Solution:
+    def detectCycle(self, head: Optional[ListNode]) -> Optional[ListNode]:
+        # Begin the detection phase from the same head node.
+        slow = head
+        fast = head
+
+        # Advance at different speeds until they meet or fast reaches the list end.
+        while fast and fast.next:
+            slow = slow.next
+            fast = fast.next.next
+            if slow == fast:
+                break
+        else:
+            # The loop ended normally, so the list is acyclic.
+            return None
+
+        # The meeting point and head are positioned so equal-speed moves reach the entry.
+        slow = head
+        while slow != fast:
+            slow = slow.next
+            fast = fast.next
+
+        return slow
+```
+
+# [876. Middle of the Linked List](https://leetcode.com/problems/middle-of-the-linked-list/)
+
+**Difficulty:** Easy  |  **Pattern:** Fast and slow pointers / midpoint
+
+## Problem statement
+
+Given the head of a singly linked list, return its middle node. If the list has an even number of nodes, return the second of its two middle nodes.
+
+## Examples
+
+1. `head = [1, 2, 3, 4, 5]` → return the node with value `3`.
+2. `head = [1, 2, 3, 4, 5, 6]` → return the node with value `4`.
+3. `head = [1]` → return the only node.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def middleNode(self, head: Optional[ListNode]) -> Optional[ListNode]:
+```
+
+## Interview-grade solution
+
+```python
+from typing import Optional
+
+class Solution:
+    def middleNode(self, head: Optional[ListNode]) -> Optional[ListNode]:
+        slow = fast = head
+
+        while fast and fast.next:
+            slow = slow.next
+            fast = fast.next.next
+
+        return slow
+```
+
+## Dry run 1
+
+Input: `head = [1, 2, 3, 4, 5]`
+
+| Stage | `slow` node | `fast` node | Action |
+|---|---:|---:|---|
+| Initialize | 1 | 1 | Both pointers start at the head |
+| 1 | 2 | 3 | Slow advances one node; fast advances two |
+| 2 | 3 | 5 | Fast reaches the final node |
+| Stop | 3 | 5 | `fast.next` is `None`; return slow |
+
+Result: return the node with value `3`.
+
+## Dry run 2
+
+Input: `head = [1, 2, 3, 4, 5, 6]`
+
+| Stage | `slow` node | `fast` node | Action |
+|---|---:|---:|---|
+| Initialize | 1 | 1 | Both pointers start at the head |
+| 1 | 2 | 3 | Advance at different speeds |
+| 2 | 3 | 5 | Continue while fast can move two links |
+| 3 | 4 | `None` | Fast reaches the end; return slow |
+
+Result: return the node with value `4`, the second middle.
+
+## Dry run 3
+
+Input: `head = [1]`
+
+| Stage | `slow` node | `fast` node | Action |
+|---|---:|---:|---|
+| Initialize | 1 | 1 | Both pointers start at the only node |
+| Stop | 1 | 1 | `fast.next` is `None`; return slow |
+
+Result: return the only node.
+
+## Time and space complexity
+
+- **Time:** `O(n)`; fast traverses the list once.
+- **Space:** `O(1)` extra space.
+
+## Intuition
+
+The fast pointer moves twice as quickly as the slow pointer. When fast reaches the end, slow has traversed half the list. For an even-length list, the loop condition leaves slow at the second middle node.
+
+## Fully commented solution
+
+```python
+from typing import Optional
+
+class Solution:
+    def middleNode(self, head: Optional[ListNode]) -> Optional[ListNode]:
+        # Start both pointers at the head; the fast pointer covers twice the distance.
+        slow = fast = head
+
+        # Require two links so the fast pointer can safely advance by two nodes.
+        while fast and fast.next:
+            slow = slow.next
+            fast = fast.next.next
+
+        # Fast reaching the end leaves slow at the middle (the second one for even length).
+        return slow
+```
+
 ## Backlog: needs parent solution review
 
-- [611. Valid Triangle Number](https://leetcode.com/problems/valid-triangle-number/) — The parent implementation appears to undercount. For `[2, 2, 3, 4]`, it counts `2`, but there are `3` valid index triplets. Holding off on copying this solution until the parent source is reviewed.
+- [611. Valid Triangle Number](https://leetcode.com/problems/valid-triangle-number/) - The parent implementation appears to undercount. For `[2, 2, 3, 4]`, it counts `2`, but there are `3` valid index triplets. Holding off on copying this solution until the parent source is reviewed.
