@@ -1912,3 +1912,609 @@ class Solution:
         # Convert the untouched sentinel to the required no-solution result.
         return -1 if best == len(nums) + 1 else best
 ```
+
+# [930. Binary Subarrays With Sum](https://leetcode.com/problems/binary-subarrays-with-sum/)
+
+**Difficulty:** Medium  |  **Pattern:** Variable-size sliding window / at-most subtraction
+
+## Problem statement
+
+Given a binary array and an integer `goal`, count the non-empty contiguous subarrays whose sum is exactly `goal`.
+
+## Examples
+
+1. `nums = [1, 0, 1, 0, 1]`, `goal = 2` → `4`.
+2. `nums = [0, 0, 0, 0, 0]`, `goal = 0` → `15`.
+3. `nums = [1, 1, 1]`, `goal = 0` → `0`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def numSubarraysWithSum(self, nums: List[int], goal: int) -> int:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def numSubarraysWithSum(self, nums: list[int], goal: int) -> int:
+        def at_most(limit: int) -> int:
+            if limit < 0:
+                return 0
+            left = 0
+            answer = 0
+            for right, value in enumerate(nums):
+                limit -= value
+                while limit < 0:
+                    limit += nums[left]
+                    left += 1
+                answer += right - left + 1
+            return answer
+
+        return at_most(goal) - at_most(goal - 1)
+```
+
+## Dry run 1
+
+Input: `nums = [1, 0, 1, 0, 1]`, `goal = 2`
+
+| `right` | Value | `at_most(2)`: `left`, remaining, added, total | `at_most(1)`: `left`, remaining, added, total |
+|---:|---:|---|---|
+| - | - | `0, 2, -, 0` | `0, 1, -, 0` |
+| 0 | 1 | `0, 1, 1, 1` | `0, 0, 1, 1` |
+| 1 | 0 | `0, 1, 2, 3` | `0, 0, 2, 3` |
+| 2 | 1 | `0, 0, 3, 6` | `1, 0, 2, 5` |
+| 3 | 0 | `0, 0, 4, 10` | `1, 0, 3, 8` |
+| 4 | 1 | `1, 0, 4, 14` | `3, 0, 2, 10` |
+
+`at_most(2) - at_most(1) = 14 - 10 = 4`.
+
+Result: `4`
+
+## Dry run 2
+
+Input: `nums = [0, 0, 0, 0, 0]`, `goal = 0`
+
+| Limit | Count | Reason |
+|---|---:|---|
+| `at_most(0)` | 15 | Every one of the `5 * 6 / 2` subarrays has sum 0 |
+| `at_most(-1)` | 0 | A non-negative subarray sum cannot be at most -1 |
+
+Result: `15`
+
+## Dry run 3
+
+Input: `nums = [1, 1, 1]`, `goal = 0`
+
+| Limit | Count | Reason |
+|---|---:|---|
+| `at_most(0)` | 0 | Every non-empty window containing a 1 is shrunk to empty |
+| `at_most(-1)` | 0 | The helper immediately returns 0 for a negative limit |
+
+Result: `0`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each helper pass advances both pointers at most `n` times.
+- **Space:** `O(1)` extra space.
+
+## Intuition
+
+For binary values, a window with sum at most a limit can be counted by shrinking whenever the limit goes negative. The number of subarrays with sum exactly `goal` is `at_most(goal) - at_most(goal - 1)`. The negative-limit guard is necessary when `goal` is zero.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def numSubarraysWithSum(self, nums: list[int], goal: int) -> int:
+        def at_most(limit: int) -> int:
+            # A non-empty subarray cannot have a negative sum in a binary array.
+            if limit < 0:
+                return 0
+            # Keep the left edge of the current window with sum within the limit.
+            left = 0
+            # Count all valid subarrays as each right endpoint is processed.
+            answer = 0
+            for right, value in enumerate(nums):
+                # Spend part of the sum allowance on the incoming bit.
+                limit -= value
+                # Move past leftmost bits until the window sum is within the allowance.
+                while limit < 0:
+                    limit += nums[left]
+                    left += 1
+                # Any start from left through right yields a valid ending window.
+                answer += right - left + 1
+            return answer
+
+        # Exclude windows below goal from all windows at most goal.
+        return at_most(goal) - at_most(goal - 1)
+```
+
+# [1438. Longest Continuous Subarray With Absolute Diff Less Than or Equal to Limit](https://leetcode.com/problems/longest-continuous-subarray-with-absolute-diff-less-than-or-equal-to-limit/)
+
+**Difficulty:** Medium  |  **Pattern:** Variable-size sliding window / monotonic deques
+
+## Problem statement
+
+Return the length of the longest contiguous subarray whose maximum value minus its minimum value is at most `limit`.
+
+## Examples
+
+1. `nums = [8, 2, 4, 7]`, `limit = 4` → `2`.
+2. `nums = [10, 1, 2, 4, 7, 2]`, `limit = 5` → `4`.
+3. `nums = [4, 2, 2, 2]`, `limit = 0` → `3`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def longestSubarray(self, nums: List[int], limit: int) -> int:
+```
+
+## Interview-grade solution
+
+```python
+from collections import deque
+
+class Solution:
+    def longestSubarray(self, nums: list[int], limit: int) -> int:
+        minimums = deque()
+        maximums = deque()
+        left = 0
+        best = 0
+
+        for right, value in enumerate(nums):
+            while minimums and nums[minimums[-1]] >= value:
+                minimums.pop()
+            while maximums and nums[maximums[-1]] <= value:
+                maximums.pop()
+            minimums.append(right)
+            maximums.append(right)
+
+            while nums[maximums[0]] - nums[minimums[0]] > limit:
+                if minimums[0] == left:
+                    minimums.popleft()
+                if maximums[0] == left:
+                    maximums.popleft()
+                left += 1
+
+            best = max(best, right - left + 1)
+
+        return best
+```
+
+## Dry run 1
+
+Input: `nums = [8, 2, 4, 7]`, `limit = 4`
+
+| `right` | Value | `left` after shrink | `minimums` (index:value) | `maximums` (index:value) | `best` |
+|---:|---:|---:|---|---|---:|
+| - | - | 0 | `[]` | `[]` | 0 |
+| 0 | 8 | 0 | `[0:8]` | `[0:8]` | 1 |
+| 1 | 2 | 1 | `[1:2]` | `[1:2]` | 1 |
+| 2 | 4 | 1 | `[1:2, 2:4]` | `[2:4]` | 2 |
+| 3 | 7 | 2 | `[2:4, 3:7]` | `[3:7]` | 2 |
+
+Result: `2`
+
+## Dry run 2
+
+Input: `nums = [10, 1, 2, 4, 7, 2]`, `limit = 5`
+
+| `right` | Value | `left` after shrink | `minimums` (index:value) | `maximums` (index:value) | `best` |
+|---:|---:|---:|---|---|---:|
+| - | - | 0 | `[]` | `[]` | 0 |
+| 0 | 10 | 0 | `[0:10]` | `[0:10]` | 1 |
+| 1 | 1 | 1 | `[1:1]` | `[1:1]` | 1 |
+| 2 | 2 | 1 | `[1:1, 2:2]` | `[2:2]` | 2 |
+| 3 | 4 | 1 | `[1:1, 2:2, 3:4]` | `[3:4]` | 3 |
+| 4 | 7 | 2 | `[2:2, 3:4, 4:7]` | `[4:7]` | 3 |
+| 5 | 2 | 2 | `[5:2]` | `[4:7, 5:2]` | 4 |
+
+Result: `4`
+
+## Dry run 3
+
+Input: `nums = [4, 2, 2, 2]`, `limit = 0`
+
+| `right` | Value | `left` after shrink | `minimums` (index:value) | `maximums` (index:value) | `best` |
+|---:|---:|---:|---|---|---:|
+| - | - | 0 | `[]` | `[]` | 0 |
+| 0 | 4 | 0 | `[0:4]` | `[0:4]` | 1 |
+| 1 | 2 | 1 | `[1:2]` | `[1:2]` | 1 |
+| 2 | 2 | 1 | `[2:2]` | `[2:2]` | 2 |
+| 3 | 2 | 1 | `[3:2]` | `[3:2]` | 3 |
+
+Result: `3`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each index is added to and removed from each deque at most once.
+- **Space:** `O(n)` for the two index deques.
+
+## Intuition
+
+Maintain indices in two monotonic deques: one exposes the current minimum and the other the maximum. If their difference exceeds `limit`, move the left edge until the window is valid again. The deque fronts discard expired indices as the window shrinks.
+
+## Fully commented solution
+
+```python
+from collections import deque
+
+class Solution:
+    def longestSubarray(self, nums: list[int], limit: int) -> int:
+        # Keep candidate minimum indices in increasing value order.
+        minimums = deque()
+        # Keep candidate maximum indices in decreasing value order.
+        maximums = deque()
+        # Track the current window's left boundary.
+        left = 0
+        # Preserve the longest window satisfying the max-min limit.
+        best = 0
+
+        for right, value in enumerate(nums):
+            # Later values no greater than these tails dominate them as minimum candidates.
+            while minimums and nums[minimums[-1]] >= value:
+                minimums.pop()
+            # Later values no smaller than these tails dominate them as maximum candidates.
+            while maximums and nums[maximums[-1]] <= value:
+                maximums.pop()
+            minimums.append(right)
+            maximums.append(right)
+
+            # Shrink until the current maximum and minimum fit within the allowed difference.
+            while nums[maximums[0]] - nums[minimums[0]] > limit:
+                if minimums[0] == left:
+                    minimums.popleft()
+                if maximums[0] == left:
+                    maximums.popleft()
+                left += 1
+
+            best = max(best, right - left + 1)
+
+        return best
+```
+
+# [594. Longest Harmonious Subsequence](https://leetcode.com/problems/longest-harmonious-subsequence/)
+
+**Difficulty:** Easy  |  **Pattern:** Frequency map
+
+## Problem statement
+
+Find the longest subsequence whose maximum and minimum values differ by exactly `1`. A subsequence may omit elements while keeping the original order; return its length, or `0` if no such subsequence exists.
+
+## Examples
+
+1. `nums = [1, 3, 2, 2, 5, 2, 3, 7]` → `5`.
+2. `nums = [1, 2, 3, 4]` → `2`.
+3. `nums = [1, 1, 1, 1]` → `0`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def findLHS(self, nums: List[int]) -> int:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def findLHS(self, nums: list[int]) -> int:
+        counts = {}
+        for value in nums:
+            counts[value] = counts.get(value, 0) + 1
+
+        answer = 0
+        for value, frequency in counts.items():
+            answer = max(answer, frequency + counts.get(value + 1, 0))
+
+        return answer
+```
+
+## Dry run 1
+
+Input: `nums = [1, 3, 2, 2, 5, 2, 3, 7]`
+
+| Stage | Value | `counts` | Candidate harmonious length | `answer` |
+|---|---:|---|---:|---:|
+| Initialize | - | `{}` | - | 0 |
+| Build map | 1 | `{1: 1}` | - | 0 |
+| Build map | 3 | `{1: 1, 3: 1}` | - | 0 |
+| Build map | 2 | `{1: 1, 3: 1, 2: 1}` | - | 0 |
+| Build map | 2 | `{1: 1, 3: 1, 2: 2}` | - | 0 |
+| Build map | 5 | `{1: 1, 3: 1, 2: 2, 5: 1}` | - | 0 |
+| Build map | 2 | `{1: 1, 3: 1, 2: 3, 5: 1}` | - | 0 |
+| Build map | 3 | `{1: 1, 3: 2, 2: 3, 5: 1}` | - | 0 |
+| Build map | 7 | `{1: 1, 3: 2, 2: 3, 5: 1, 7: 1}` | - | 0 |
+| Check pair | 1 | Map unchanged | `1 + 3 = 4` | 4 |
+| Check pair | 3 | Map unchanged | `2 + 0 = 2` | 4 |
+| Check pair | 2 | Map unchanged | `3 + 2 = 5` | 5 |
+| Check pair | 5 | Map unchanged | `1 + 0 = 1` | 5 |
+| Check pair | 7 | Map unchanged | `1 + 0 = 1` | 5 |
+
+Result: `5`
+
+## Dry run 2
+
+Input: `nums = [1, 2, 3, 4]`
+
+| `value` | `frequency` | `counts[value + 1]` | Candidate length | `answer` |
+|---:|---:|---:|---:|---:|
+| 1 | 1 | 1 | 2 | 2 |
+| 2 | 1 | 1 | 2 | 2 |
+| 3 | 1 | 1 | 2 | 2 |
+| 4 | 1 | 0 | Not harmonious | 2 |
+
+Result: `2`
+
+## Dry run 3
+
+Input: `nums = [1, 1, 1, 1]`
+
+| `value` | `frequency` | `counts[value + 1]` | Candidate length | `answer` |
+|---:|---:|---:|---|---:|
+| 1 | 4 | 0 | Not harmonious | 0 |
+
+Result: `0`
+
+## Time and space complexity
+
+- **Time:** `O(n)` average; count all values and inspect each distinct value once.
+- **Space:** `O(n)` for the frequency map.
+
+## Intuition
+
+A harmonious subsequence can contain only two adjacent values, `x` and `x + 1`; their combined frequencies give the longest subsequence for that pair. Count values once, then inspect each value's next integer.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def findLHS(self, nums: list[int]) -> int:
+        # Count each value so candidate subsequence lengths can be computed by frequency.
+        counts = {}
+        for value in nums:
+            counts[value] = counts.get(value, 0) + 1
+
+        # Zero is the correct fallback when no adjacent-value pair exists.
+        answer = 0
+        for value, frequency in counts.items():
+            # A harmonious subsequence uses exactly value and value + 1.
+            answer = max(answer, frequency + counts.get(value + 1, 0))
+
+        return answer
+```
+
+# [1176. Diet Plan Performance](https://leetcode.com/problems/diet-plan-performance/)
+
+**Difficulty:** Easy  |  **Pattern:** Fixed-size sliding window / score each window
+
+## Problem statement
+
+For every consecutive `k`-day window, compare its calorie sum with `lower` and `upper`: subtract one point if the sum is below `lower`, add one if above `upper`, and make no change when it is within the inclusive range. Return the final points.
+
+## Examples
+
+1. `calories = [1, 2, 3, 4, 5]`, `k = 1`, `lower = 3`, `upper = 3` → `0`.
+2. `calories = [3, 2]`, `k = 2`, `lower = 0`, `upper = 1` → `1`.
+3. `calories = [6, 5, 0, 0]`, `k = 2`, `lower = 1`, `upper = 5` → `0`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def dietPlanPerformance(self, calories: List[int], k: int, lower: int, upper: int) -> int:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def dietPlanPerformance(self, calories: list[int], k: int, lower: int, upper: int) -> int:
+        window_sum = sum(calories[:k])
+        points = 0
+
+        if window_sum < lower:
+            points -= 1
+        elif window_sum > upper:
+            points += 1
+
+        for right in range(k, len(calories)):
+            window_sum += calories[right] - calories[right - k]
+            if window_sum < lower:
+                points -= 1
+            elif window_sum > upper:
+                points += 1
+
+        return points
+```
+
+## Dry run 1
+
+Input: `calories = [1, 2, 3, 4, 5]`, `k = 1`, `lower = 3`, `upper = 3`
+
+| `right` | Incoming | Outgoing | `window_sum` | `points` | Action |
+|---:|---:|---:|---:|---:|---|
+| - | - | - | 1 | -1 | Initialize the first window; sum is below `lower` |
+| 1 | 2 | 1 | 2 | -2 | Below `lower`, subtract one point |
+| 2 | 3 | 2 | 3 | -2 | Inside the inclusive range, no point change |
+| 3 | 4 | 3 | 4 | -1 | Above `upper`, add one point |
+| 4 | 5 | 4 | 5 | 0 | Above `upper`, add one point |
+
+Result: `0`
+
+## Dry run 2
+
+Input: `calories = [3, 2]`, `k = 2`, `lower = 0`, `upper = 1`
+
+| Stage | `window_sum` | `points` | Action |
+|---|---:|---:|---|
+| Initialize | 5 | 0 | The first and only two-day window is above `upper` |
+| Score window | 5 | 1 | Add one point |
+
+Result: `1`
+
+## Dry run 3
+
+Input: `calories = [6, 5, 0, 0]`, `k = 2`, `lower = 1`, `upper = 5`
+
+| `right` | Incoming | Outgoing | `window_sum` | `points` | Action |
+|---:|---:|---:|---:|---:|---|
+| - | - | - | 11 | 1 | Initialize; first window is above `upper` |
+| 2 | 0 | 6 | 5 | 1 | Window is within bounds |
+| 3 | 0 | 5 | 0 | 0 | Window is below `lower`, subtract one point |
+
+Result: `0`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; initialize one window and update each following sum in constant time.
+- **Space:** `O(1)` extra space.
+
+## Intuition
+
+Each day contributes to exactly one window as it enters and one as it leaves. Keep the current `k`-day sum, adjust it by the incoming and outgoing calories, and score each window independently against the two thresholds.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def dietPlanPerformance(self, calories: list[int], k: int, lower: int, upper: int) -> int:
+        # Initialize the sum for the first complete k-day window.
+        window_sum = sum(calories[:k])
+        # Accumulate one point change for each window as it is evaluated.
+        points = 0
+
+        if window_sum < lower:
+            points -= 1
+        elif window_sum > upper:
+            points += 1
+
+        for right in range(k, len(calories)):
+            # Slide one day by adding the new calorie value and removing the old one.
+            window_sum += calories[right] - calories[right - k]
+            if window_sum < lower:
+                points -= 1
+            elif window_sum > upper:
+                points += 1
+
+        return points
+```
+
+# [1652. Defuse the Bomb](https://leetcode.com/problems/defuse-the-bomb/)
+
+**Difficulty:** Easy  |  **Pattern:** Circular window / modular indexing
+
+## Problem statement
+
+Given a circular array `code` and integer `k`, return a new array where each position is replaced by the sum of the next `k` values if `k > 0`, the previous `|k|` values if `k < 0`, or zero if `k == 0`. Values wrap around the ends of the array.
+
+## Examples
+
+1. `code = [5, 7, 1, 4]`, `k = 3` → `[12, 10, 16, 13]`.
+2. `code = [1, 2, 3, 4]`, `k = 0` → `[0, 0, 0, 0]`.
+3. `code = [2, 4, 9, 3]`, `k = -2` → `[12, 5, 6, 13]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def decrypt(self, code: List[int], k: int) -> List[int]:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def decrypt(self, code: list[int], k: int) -> list[int]:
+        n = len(code)
+        answer = [0] * n
+
+        if k == 0:
+            return answer
+
+        for i in range(n):
+            total = 0
+            step = 1 if k > 0 else -1
+            for distance in range(1, abs(k) + 1):
+                total += code[(i + step * distance) % n]
+            answer[i] = total
+
+        return answer
+```
+
+## Dry run 1
+
+Input: `code = [5, 7, 1, 4]`, `k = 3`
+
+| `i` | `step` | Wrapped indices used | `total` | `answer` so far |
+|---:|---:|---|---:|---|
+| - | - | - | - | `[0, 0, 0, 0]` |
+| 0 | 1 | `1, 2, 3` → `7 + 1 + 4` | 12 | `[12, 0, 0, 0]` |
+| 1 | 1 | `2, 3, 0` → `1 + 4 + 5` | 10 | `[12, 10, 0, 0]` |
+| 2 | 1 | `3, 0, 1` → `4 + 5 + 7` | 16 | `[12, 10, 16, 0]` |
+| 3 | 1 | `0, 1, 2` → `5 + 7 + 1` | 13 | `[12, 10, 16, 13]` |
+
+Result: `[12, 10, 16, 13]`
+
+## Dry run 2
+
+Input: `code = [1, 2, 3, 4]`, `k = 0`
+
+| Stage | `answer` | Action |
+|---|---|---|
+| Initialize | `[0, 0, 0, 0]` | Prepare one output per input position |
+| Return | `[0, 0, 0, 0]` | With `k == 0`, no neighboring values are summed |
+
+Result: `[0, 0, 0, 0]`
+
+## Dry run 3
+
+Input: `code = [2, 4, 9, 3]`, `k = -2`
+
+| `i` | `step` | Wrapped indices used | `total` | `answer` so far |
+|---:|---:|---|---:|---|
+| - | - | - | - | `[0, 0, 0, 0]` |
+| 0 | -1 | `3, 2` → `3 + 9` | 12 | `[12, 0, 0, 0]` |
+| 1 | -1 | `0, 3` → `2 + 3` | 5 | `[12, 5, 0, 0]` |
+| 2 | -1 | `1, 0` → `4 + 2` | 6 | `[12, 5, 6, 0]` |
+| 3 | -1 | `2, 1` → `9 + 4` | 13 | `[12, 5, 6, 13]` |
+
+Result: `[12, 5, 6, 13]`
+
+## Time and space complexity
+
+- **Time:** `O(n * |k|)`; sum `|k|` circular neighbors for each position.
+- **Space:** `O(n)` for the returned array.
+
+## Intuition
+
+For each output position, choose a direction based on the sign of `k` and sum the next `|k|` circular elements. Modulo maps every stepped index back into the array. When `k` is zero, the initialized zero array is already the answer.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def decrypt(self, code: list[int], k: int) -> list[int]:
+        # Keep the array length for output sizing and circular index wrapping.
+        n = len(code)
+        # Each position receives a sum; zero is already correct when k is zero.
+        answer = [0] * n
+
+        if k == 0:
+            return answer
+
+        for i in range(n):
+            # Accumulate the selected neighbors for this output position.
+            total = 0
+            # Positive k looks forward; negative k looks backward around the circle.
+            step = 1 if k > 0 else -1
+            for distance in range(1, abs(k) + 1):
+                # Modulo wraps indices across either end of the circular array.
+                total += code[(i + step * distance) % n]
+            answer[i] = total
+
+        return answer
+```
