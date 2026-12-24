@@ -859,15 +859,383 @@ Current mapped inventory:
 
 - 26 unique Prefix Sum problems
 - 26 direct solutions
+- 14 additional Easy backlog solutions
 - 0 unsolved entries in the current file
 
 The attached Prefix Sum export is now represented in the backlog below. Existing solved problems are excluded from that backlog.
 
 ---
 
-## 10. Remaining problems from the attached Prefix Sum list
+## 10. Easy solutions for the remaining backlog
 
-These 246 problems were present in the attachment but do not yet have direct solutions above. They are listed here as the next solution backlog. Existing solved problems are intentionally excluded.
+These solutions cover the Easy problems that were not included in the earlier sub-pattern tables.
+
+#### Solution: [1413. Minimum Value to Get Positive Step by Step Sum](https://leetcode.com/problems/minimum-value-to-get-positive-step-by-step-sum/) - Easy
+
+**Pattern:** Running minimum of a prefix sum
+
+**State maintained:** The minimum prefix sum reached by the array
+
+**Intuition:** Starting with `startValue` shifts every step-by-step sum upward. The required value is one more than the absolute value of the lowest prefix, unless the lowest prefix is already non-negative.
+
+```python
+class Solution:
+    def minStartValue(self, nums):
+        prefix = 0
+        minimum_prefix = 0
+
+        for value in nums:
+            prefix += value
+            minimum_prefix = min(minimum_prefix, prefix)
+
+        return max(1, 1 - minimum_prefix)
+```
+
+**Complexity:** `O(n)` time and `O(1)` extra space.
+
+#### Solution: [1422. Maximum Score After Splitting a String](https://leetcode.com/problems/maximum-score-after-splitting-a-string/) - Easy
+
+**Pattern:** Left/right prefix state
+
+**State maintained:** The number of ones remaining on the right
+
+**Intuition:** Start with all ones on the right, then move each character across the split. A zero increases the left score; a one decreases the right score.
+
+```python
+class Solution:
+    def maxScore(self, s):
+        zeros = 0
+        ones = s.count("1")
+        best = 0
+
+        for index in range(len(s) - 1):
+            if s[index] == "0":
+                zeros += 1
+            else:
+                ones -= 1
+            best = max(best, zeros + ones)
+
+        return best
+```
+
+**Complexity:** `O(n)` time and `O(1)` extra space.
+
+#### Solution: [1588. Sum of All Odd Length Subarrays](https://leetcode.com/problems/sum-of-all-odd-length-subarrays/) - Easy
+
+**Pattern:** Prefix sums
+
+**State maintained:** Running prefix totals
+
+**Intuition:** Enumerate every possible odd length, then use a prefix difference for each subarray of that length.
+
+```python
+class Solution:
+    def sumOddLengthSubarrays(self, arr):
+        prefix = [0]
+        for value in arr:
+            prefix.append(prefix[-1] + value)
+
+        answer = 0
+        for length in range(1, len(arr) + 1, 2):
+            for left in range(len(arr) - length + 1):
+                right = left + length
+                answer += prefix[right] - prefix[left]
+
+        return answer
+```
+
+**Complexity:** `O(n^2)` time and `O(n)` extra space.
+
+#### Solution: [2485. Find the Pivot Integer](https://leetcode.com/problems/find-the-pivot-integer/) - Easy
+
+**Pattern:** Prefix/suffix total
+
+**State maintained:** The sum on the left and the current pivot
+
+**Intuition:** The pivot condition is `x * (x + 1) / 2 == n * (n + 1) / 2 - x * (x - 1) / 2`, equivalently `x^2 == n * (n + 1) / 2`.
+
+```python
+class Solution:
+    def pivotInteger(self, n):
+        total = n * (n + 1) // 2
+        x = 1
+
+        while x * x <= total:
+            if x * x == total:
+                return x
+            x += 1
+
+        return -1
+```
+
+**Complexity:** `O(n)` time and `O(1)` extra space.
+
+#### Solution: [2574. Left and Right Sum Differences](https://leetcode.com/problems/left-and-right-sum-differences/) - Easy
+
+**Pattern:** Prefix and suffix sums
+
+**State maintained:** Running left sum and the remaining right sum
+
+```python
+class Solution:
+    def leftRightDifference(self, nums):
+        total = sum(nums)
+        left = 0
+        answer = []
+
+        for value in nums:
+            right = total - left - value
+            answer.append(abs(left - right))
+            left += value
+
+        return answer
+```
+
+**Complexity:** `O(n)` time and `O(n)` output space.
+
+#### Solution: [2848. Points That Intersect With Cars](https://leetcode.com/problems/points-that-intersect-with-cars/) - Easy
+
+**Pattern:** Difference array
+
+**State maintained:** Coverage at each integer point
+
+**Intuition:** Mark each interval at its boundaries, then take a prefix sum. Constraints are small but the difference-array approach is the reusable pattern.
+
+```python
+class Solution:
+    def numberOfPoints(self, nums):
+        difference = [0] * 102
+
+        for start, end in nums:
+            difference[start] += 1
+            difference[end + 1] -= 1
+
+        covered = 0
+        active = 0
+        for point in range(1, 101):
+            active += difference[point]
+            if active > 0:
+                covered += 1
+
+        return covered
+```
+
+**Complexity:** `O(n + U)` time and `O(U)` extra space, where `U <= 100`.
+
+#### Solution: [2873. Maximum Value of an Ordered Triplet I](https://leetcode.com/problems/maximum-value-of-an-ordered-triplet-i/) - Easy
+
+**Pattern:** Prefix maximum and best difference
+
+**State maintained:** Maximum `nums[i]` and maximum `nums[i] - nums[j]`
+
+```python
+class Solution:
+    def maximumTripletValue(self, nums):
+        max_left = nums[0]
+        best_difference = float("-inf")
+        answer = 0
+
+        for k in range(2, len(nums)):
+            j = k - 1
+            best_difference = max(best_difference, max_left - nums[j])
+            max_left = max(max_left, nums[j])
+            answer = max(answer, best_difference * nums[k])
+
+        return answer
+```
+
+**Complexity:** `O(n)` time and `O(1)` extra space.
+
+#### Solution: [3028. Ant on the Boundary](https://leetcode.com/problems/ant-on-the-boundary/) - Easy
+
+**Pattern:** Running prefix sum
+
+**State maintained:** The ant's position after every complete move
+
+```python
+class Solution:
+    def returnToBoundaryCount(self, nums):
+        position = 0
+        returns = 0
+
+        for move in nums:
+            position += move
+            if position == 0:
+                returns += 1
+
+        return returns
+```
+
+**Complexity:** `O(n)` time and `O(1)` extra space.
+
+#### Solution: [3354. Make Array Elements Equal to Zero](https://leetcode.com/problems/make-array-elements-equal-to-zero/) - Easy
+
+**Pattern:** Exact simulation / prefix totals
+
+**State maintained:** Each candidate start and direction
+
+**Intuition:** Constraints are small. Copying the array for each zero position and each direction is safest and exactly follows the movement rule. The total movement work is bounded by the sum of positive values plus boundary exits.
+
+```python
+class Solution:
+    def countValidSelections(self, nums):
+        answer = 0
+
+        for start in range(len(nums)):
+            if nums[start] != 0:
+                continue
+
+            for direction in (-1, 1):
+                values = nums.copy()
+                current = start
+                step_limit = sum(nums) * 2 + len(nums) + 1
+
+                while 0 <= current < len(values) and step_limit > 0:
+                    step_limit -= 1
+
+                    if values[current] == 0:
+                        current += direction
+                    else:
+                        values[current] -= 1
+                        direction *= -1
+                        current += direction
+
+                if all(value == 0 for value in values):
+                    answer += 1
+
+        return answer
+```
+
+**Complexity:** `O(z * n * (sum(nums) + n))` worst-case time and `O(n)` temporary space, where `z` is the number of zero positions. The constraints keep this small.
+
+#### Solution: [3364. Minimum Positive Sum Subarray](https://leetcode.com/problems/minimum-positive-sum-subarray/) - Easy
+
+**Pattern:** Prefix sums over bounded lengths
+
+**State maintained:** Prefix sums and every allowed subarray length
+
+```python
+class Solution:
+    def minimumSumSubarray(self, nums, l, r):
+        prefix = [0]
+        for value in nums:
+            prefix.append(prefix[-1] + value)
+
+        answer = float("inf")
+        for left in range(len(nums)):
+            for length in range(l, r + 1):
+                right = left + length
+                if right <= len(nums):
+                    subarray_sum = prefix[right] - prefix[left]
+                    if subarray_sum > 0:
+                        answer = min(answer, subarray_sum)
+
+        return -1 if answer == float("inf") else answer
+```
+
+**Complexity:** `O(n * (r - l + 1))` time and `O(n)` extra space.
+
+#### Solution: [3427. Sum of Variable Length Subarrays](https://leetcode.com/problems/sum-of-variable-length-subarrays/) - Easy
+
+**Pattern:** Prefix range sum
+
+**State maintained:** Prefix total for each inclusive endpoint
+
+```python
+class Solution:
+    def subarraySum(self, nums):
+        prefix = [0]
+        for value in nums:
+            prefix.append(prefix[-1] + value)
+
+        answer = 0
+        for i, value in enumerate(nums):
+            start = max(0, i - value)
+            answer += prefix[i + 1] - prefix[start]
+
+        return answer
+```
+
+**Complexity:** `O(n)` time and `O(n)` extra space.
+
+#### Solution: [3432. Count Partitions with Even Sum Difference](https://leetcode.com/problems/count-partitions-with-even-sum-difference/) - Easy
+
+**Pattern:** Prefix/suffix parity
+
+**State maintained:** Left sum and the remaining suffix sum
+
+**Key observation:** `left - right` is even exactly when `left` and `right` have the same parity.
+
+```python
+class Solution:
+    def countPartitions(self, nums):
+        total = sum(nums)
+        left = 0
+        answer = 0
+
+        for i in range(len(nums) - 1):
+            left += nums[i]
+            right = total - left
+            if (left - right) % 2 == 0:
+                answer += 1
+
+        return answer
+```
+
+**Complexity:** `O(n)` time and `O(1)` extra space.
+
+#### Solution: [3707. Equal Score Substrings](https://leetcode.com/problems/equal-score-substrings/) - Easy
+
+**Pattern:** Left/right prefix score
+
+**State maintained:** Running left score and total character score
+
+```python
+class Solution:
+    def scoreBalance(self, s):
+        total = sum(ord(char) - ord("a") + 1 for char in s)
+        left = 0
+
+        for i in range(len(s) - 1):
+            left += ord(s[i]) - ord("a") + 1
+            right = total - left
+            if left == right:
+                return True
+
+        return False
+```
+
+**Complexity:** `O(n)` time and `O(1)` extra space.
+
+#### Solution: [3903. Smallest Stable Index I](https://leetcode.com/problems/smallest-stable-index-i/) - Easy
+
+**Pattern:** Running prefix maximum and suffix minimum
+
+**State maintained:** Maximum seen to the left and minimum value at or to the right
+
+```python
+class Solution:
+    def firstStableIndex(self, nums, k):
+        suffix_minimum = [0] * len(nums)
+        suffix_minimum[-1] = nums[-1]
+
+        for i in range(len(nums) - 2, -1, -1):
+            suffix_minimum[i] = min(suffix_minimum[i + 1], nums[i])
+
+        prefix_maximum = nums[0]
+        for i, value in enumerate(nums):
+            prefix_maximum = max(prefix_maximum, value)
+            if prefix_maximum - suffix_minimum[i] <= k:
+                return i
+
+        return -1
+```
+
+**Complexity:** `O(n)` time and `O(n)` extra space.
+
+## 11. Remaining problems from the attached Prefix Sum list
+
+These 232 problems were present in the attachment but do not yet have direct solutions above. Existing solved problems are intentionally excluded.
 
 - [209. Minimum Size Subarray Sum](https://leetcode.com/problems/minimum-size-subarray-sum/) - Medium
 - [238. Product of Array Except Self](https://leetcode.com/problems/product-of-array-except-self/) - Medium
@@ -899,15 +1267,12 @@ These 246 problems were present in the attachment but do not yet have direct sol
 - [1310. XOR Queries of a Subarray](https://leetcode.com/problems/xor-queries-of-a-subarray/) - Medium
 - [1352. Product of the Last K Numbers](https://leetcode.com/problems/product-of-the-last-k-numbers/) - Medium
 - [1371. Find the Longest Substring Containing Vowels in Even Counts](https://leetcode.com/problems/find-the-longest-substring-containing-vowels-in-even-counts/) - Medium
-- [1413. Minimum Value to Get Positive Step by Step Sum](https://leetcode.com/problems/minimum-value-to-get-positive-step-by-step-sum/) - Easy
 - [1420. Build Array Where You Can Find The Maximum Exactly K Comparisons](https://leetcode.com/problems/build-array-where-you-can-find-the-maximum-exactly-k-comparisons/) - Hard
-- [1422. Maximum Score After Splitting a String](https://leetcode.com/problems/maximum-score-after-splitting-a-string/) - Easy
 - [1423. Maximum Points You Can Obtain from Cards](https://leetcode.com/problems/maximum-points-you-can-obtain-from-cards/) - Medium
 - [1444. Number of Ways of Cutting a Pizza](https://leetcode.com/problems/number-of-ways-of-cutting-a-pizza/) - Hard
 - [1508. Range Sum of Sorted Subarray Sums](https://leetcode.com/problems/range-sum-of-sorted-subarray-sums/) - Medium
 - [1525. Number of Good Ways to Split a String](https://leetcode.com/problems/number-of-good-ways-to-split-a-string/) - Medium
 - [1546. Maximum Number of Non-Overlapping Subarrays With Sum Equals Target](https://leetcode.com/problems/maximum-number-of-non-overlapping-subarrays-with-sum-equals-target/) - Medium
-- [1588. Sum of All Odd Length Subarrays](https://leetcode.com/problems/sum-of-all-odd-length-subarrays/) - Easy
 - [1621. Number of Sets of K Non-Overlapping Line Segments](https://leetcode.com/problems/number-of-sets-of-k-non-overlapping-line-segments/) - Medium
 - [1658. Minimum Operations to Reduce X to Zero](https://leetcode.com/problems/minimum-operations-to-reduce-x-to-zero/) - Medium
 - [1664. Ways to Make a Fair Array](https://leetcode.com/problems/ways-to-make-a-fair-array/) - Medium
@@ -977,7 +1342,6 @@ These 246 problems were present in the attachment but do not yet have direct sol
 - [2448. Minimum Cost to Make Array Equal](https://leetcode.com/problems/minimum-cost-to-make-array-equal/) - Hard
 - [2478. Number of Beautiful Partitions](https://leetcode.com/problems/number-of-beautiful-partitions/) - Hard
 - [2483. Minimum Penalty for a Shop](https://leetcode.com/problems/minimum-penalty-for-a-shop/) - Medium
-- [2485. Find the Pivot Integer](https://leetcode.com/problems/find-the-pivot-integer/) - Easy
 - [2488. Count Subarrays With Median K](https://leetcode.com/problems/count-subarrays-with-median-k/) - Hard
 - [2489. Number of Substrings With Fixed Ratio](https://leetcode.com/problems/number-of-substrings-with-fixed-ratio/) - Medium
 - [2505. Bitwise OR of All Subsequence Sums](https://leetcode.com/problems/bitwise-or-of-all-subsequence-sums/) - Medium
@@ -985,7 +1349,6 @@ These 246 problems were present in the attachment but do not yet have direct sol
 - [2536. Increment Submatrices by One](https://leetcode.com/problems/increment-submatrices-by-one/) - Medium
 - [2552. Count Increasing Quadruplets](https://leetcode.com/problems/count-increasing-quadruplets/) - Hard
 - [2559. Count Vowel Strings in Ranges](https://leetcode.com/problems/count-vowel-strings-in-ranges/) - Medium
-- [2574. Left and Right Sum Differences](https://leetcode.com/problems/left-and-right-sum-differences/) - Easy
 - [2587. Rearrange Array to Maximize Prefix Score](https://leetcode.com/problems/rearrange-array-to-maximize-prefix-score/) - Medium
 - [2588. Count the Number of Beautiful Subarrays](https://leetcode.com/problems/count-the-number-of-beautiful-subarrays/) - Medium
 - [2602. Minimum Operations to Make All Array Elements Equal](https://leetcode.com/problems/minimum-operations-to-make-all-array-elements-equal/) - Medium
@@ -998,8 +1361,6 @@ These 246 problems were present in the attachment but do not yet have direct sol
 - [2819. Minimum Relative Loss After Buying Chocolates](https://leetcode.com/problems/minimum-relative-loss-after-buying-chocolates/) - Hard
 - [2838. Maximum Coins Heroes Can Collect](https://leetcode.com/problems/maximum-coins-heroes-can-collect/) - Medium
 - [2845. Count of Interesting Subarrays](https://leetcode.com/problems/count-of-interesting-subarrays/) - Medium
-- [2848. Points That Intersect With Cars](https://leetcode.com/problems/points-that-intersect-with-cars/) - Easy
-- [2873. Maximum Value of an Ordered Triplet I](https://leetcode.com/problems/maximum-value-of-an-ordered-triplet-i/) - Easy
 - [2874. Maximum Value of an Ordered Triplet II](https://leetcode.com/problems/maximum-value-of-an-ordered-triplet-ii/) - Medium
 - [2875. Minimum Size Subarray in Infinite Array](https://leetcode.com/problems/minimum-size-subarray-in-infinite-array/) - Medium
 - [2906. Construct Product Matrix](https://leetcode.com/problems/construct-product-matrix/) - Medium
@@ -1015,7 +1376,6 @@ These 246 problems were present in the attachment but do not yet have direct sol
 - [3015. Count the Number of Houses at a Certain Distance I](https://leetcode.com/problems/count-the-number-of-houses-at-a-certain-distance-i/) - Medium
 - [3017. Count the Number of Houses at a Certain Distance II](https://leetcode.com/problems/count-the-number-of-houses-at-a-certain-distance-ii/) - Hard
 - [3026. Maximum Good Subarray Sum](https://leetcode.com/problems/maximum-good-subarray-sum/) - Medium
-- [3028. Ant on the Boundary](https://leetcode.com/problems/ant-on-the-boundary/) - Easy
 - [3070. Count Submatrices with Top-Left Element and Sum Less Than k](https://leetcode.com/problems/count-submatrices-with-top-left-element-and-sum-less-than-k/) - Medium
 - [3077. Maximum Strength of K Disjoint Subarrays](https://leetcode.com/problems/maximum-strength-of-k-disjoint-subarrays/) - Hard
 - [3086. Minimum Moves to Pick K Ones](https://leetcode.com/problems/minimum-moves-to-pick-k-ones/) - Hard
@@ -1037,18 +1397,14 @@ These 246 problems were present in the attachment but do not yet have direct sol
 - [3333. Find the Original Typed String II](https://leetcode.com/problems/find-the-original-typed-string-ii/) - Hard
 - [3346. Maximum Frequency of an Element After Performing Operations I](https://leetcode.com/problems/maximum-frequency-of-an-element-after-performing-operations-i/) - Medium
 - [3347. Maximum Frequency of an Element After Performing Operations II](https://leetcode.com/problems/maximum-frequency-of-an-element-after-performing-operations-ii/) - Hard
-- [3354. Make Array Elements Equal to Zero](https://leetcode.com/problems/make-array-elements-equal-to-zero/) - Easy
 - [3355. Zero Array Transformation I](https://leetcode.com/problems/zero-array-transformation-i/) - Medium
 - [3356. Zero Array Transformation II](https://leetcode.com/problems/zero-array-transformation-ii/) - Medium
 - [3361. Shift Distance Between Two Strings](https://leetcode.com/problems/shift-distance-between-two-strings/) - Medium
 - [3362. Zero Array Transformation III](https://leetcode.com/problems/zero-array-transformation-iii/) - Medium
-- [3364. Minimum Positive Sum Subarray](https://leetcode.com/problems/minimum-positive-sum-subarray/) - Easy
 - [3381. Maximum Subarray Sum With Length Divisible by K](https://leetcode.com/problems/maximum-subarray-sum-with-length-divisible-by-k/) - Medium
 - [3410. Maximize Subarray Sum After Removing All Occurrences of One Element](https://leetcode.com/problems/maximize-subarray-sum-after-removing-all-occurrences-of-one-element/) - Hard
 - [3413. Maximum Coins From K Consecutive Bags](https://leetcode.com/problems/maximum-coins-from-k-consecutive-bags/) - Medium
 - [3425. Longest Special Path](https://leetcode.com/problems/longest-special-path/) - Hard
-- [3427. Sum of Variable Length Subarrays](https://leetcode.com/problems/sum-of-variable-length-subarrays/) - Easy
-- [3432. Count Partitions with Even Sum Difference](https://leetcode.com/problems/count-partitions-with-even-sum-difference/) - Easy
 - [3434. Maximum Frequency After Subarray Operation](https://leetcode.com/problems/maximum-frequency-after-subarray-operation/) - Medium
 - [3445. Maximum Difference Between Even and Odd Frequency II](https://leetcode.com/problems/maximum-difference-between-even-and-odd-frequency-ii/) - Hard
 - [3473. Sum of K Subarrays With Length at Least M](https://leetcode.com/problems/sum-of-k-subarrays-with-length-at-least-m/) - Medium
@@ -1074,7 +1430,6 @@ These 246 problems were present in the attachment but do not yet have direct sol
 - [3694. Distinct Points Reachable After Substring Removal](https://leetcode.com/problems/distinct-points-reachable-after-substring-removal/) - Medium
 - [3698. Split Array With Minimum Difference](https://leetcode.com/problems/split-array-with-minimum-difference/) - Medium
 - [3699. Number of ZigZag Arrays I](https://leetcode.com/problems/number-of-zigzag-arrays-i/) - Hard
-- [3707. Equal Score Substrings](https://leetcode.com/problems/equal-score-substrings/) - Easy
 - [3709. Design Exam Scores Tracker](https://leetcode.com/problems/design-exam-scores-tracker/) - Medium
 - [3714. Longest Balanced Substring II](https://leetcode.com/problems/longest-balanced-substring-ii/) - Medium
 - [3719. Longest Balanced Subarray I](https://leetcode.com/problems/longest-balanced-subarray-i/) - Medium
@@ -1097,7 +1452,6 @@ These 246 problems were present in the attachment but do not yet have direct sol
 - [3888. Minimum Operations to Make All Grid Elements Equal](https://leetcode.com/problems/minimum-operations-to-make-all-grid-elements-equal/) - Hard
 - [3891. Minimum Increase to Maximize Special Indices](https://leetcode.com/problems/minimum-increase-to-maximize-special-indices/) - Medium
 - [3900. Longest Balanced Substring After One Swap](https://leetcode.com/problems/longest-balanced-substring-after-one-swap/) - Medium
-- [3903. Smallest Stable Index I](https://leetcode.com/problems/smallest-stable-index-i/) - Easy
 - [3904. Smallest Stable Index II](https://leetcode.com/problems/smallest-stable-index-ii/) - Medium
 - [3916. Number of ZigZag Arrays III](https://leetcode.com/problems/number-of-zigzag-arrays-iii/) - Hard
 - [3919. Minimum Cost to Move Between Indices](https://leetcode.com/problems/minimum-cost-to-move-between-indices/) - Medium

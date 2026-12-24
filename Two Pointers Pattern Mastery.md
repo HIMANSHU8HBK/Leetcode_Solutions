@@ -6140,15 +6140,319 @@ Time complexity is O(n + number of matches), and the extra space is O(n).
 
 ---
 
+## 8A. Easy solutions for the remaining backlog
+
+These solutions cover the Easy problems that were not yet included above. They use the same pattern-first style: identify the invariant, use one or two pointers, and keep the extra state small.
+
+#### Solution: [3194. Minimum Average of Smallest and Largest Elements](https://leetcode.com/problems/minimum-average-of-smallest-and-largest-elements/) - Easy
+
+**Pattern:** Sorted pair removal  
+**State maintained:** Sorted left/right boundaries and the minimum average found  
+
+**Intuition:** After sorting, the smallest and largest remaining elements are always at opposite ends. Pairing them from the outside inward finds every average produced by the removal process.
+
+**Brute force:** For every step, search or remove the current minimum and maximum; this is unnecessary because sorting gives both values directly.
+
+**Key observation:** The pairs are `(nums[0], nums[n-1])`, `(nums[1], nums[n-2])`, and so on.
+
+```python
+class Solution:
+    def minimumAverage(self, nums):
+        nums.sort()
+        left, right = 0, len(nums) - 1
+        answer = float("inf")
+
+        while left < right:
+            answer = min(answer, (nums[left] + nums[right]) / 2)
+            left += 1
+            right -= 1
+
+        return answer
+```
+
+**Complexity:** Sorting takes `O(n log n)` time. The pointer scan takes `O(n)`, and the extra space is `O(1)` apart from sorting.
+
+---
+
+#### Solution: [3633. Earliest Finish Time for Land and Water Rides I](https://leetcode.com/problems/earliest-finish-time-for-land-and-water-rides-i/) - Easy
+
+**Pattern:** Pair each ride combination  
+**State maintained:** The minimum finish time across both orders  
+
+**Intuition:** For each pair of rides, the second ride starts at `max(previous_finish, second_opening)`. Try every land/water pair in both orders.
+
+**Brute force:** The constraints are small enough to enumerate all combinations directly.
+
+**Key observation:** Starting a ride later can only wait for the first ride or the ride's opening time; it is never optimal to start earlier.
+
+```python
+class Solution:
+    def earliestFinishTime(self, landStartTime, landDuration, waterStartTime, waterDuration):
+        answer = float("inf")
+
+        for start, duration in zip(landStartTime, landDuration):
+            land_finish = start + duration
+            for water_start, water_duration in zip(waterStartTime, waterDuration):
+                answer = min(answer,
+                             max(land_finish, water_start) + water_duration)
+
+        for start, duration in zip(waterStartTime, waterDuration):
+            water_finish = start + duration
+            for land_start, land_duration in zip(landStartTime, landDuration):
+                answer = min(answer,
+                             max(water_finish, land_start) + land_duration)
+
+        return answer
+```
+
+**Complexity:** `O(nm)` time and `O(1)` extra space, where `n` and `m` are the numbers of rides.
+
+---
+
+#### Solution: [3643. Flip Square Submatrix Vertically](https://leetcode.com/problems/flip-square-submatrix-vertically/) - Easy
+
+**Pattern:** Opposite-row swap  
+**State maintained:** Top and bottom rows of the selected square  
+
+**Intuition:** Vertically flipping a square means swapping its row positions. Leave every outside row and column unchanged.
+
+**Key observation:** Swapping whole rows in-place does not affect the two coordinates already crossed, so one loop is enough.
+
+```python
+class Solution:
+    def reverseSubmatrix(self, grid, x, y, k):
+        top, bottom = x, x + k - 1
+
+        while top < bottom:
+            for column in range(y, y + k):
+                grid[top][column], grid[bottom][column] = (
+                    grid[bottom][column],
+                    grid[top][column],
+                )
+            top += 1
+            bottom -= 1
+
+        return grid
+```
+
+**Complexity:** `O(k^2)` time and `O(1)` extra space.
+
+---
+
+#### Solution: [3667. Sort Array By Absolute Value](https://leetcode.com/problems/sort-array-by-absolute-value/) - Easy
+
+**Pattern:** Key-based sort / two pointers  
+**State maintained:** Each element is ordered only by `abs(value)`  
+
+**Intuition:** Python's stable sort can partition the existing values directly by absolute value.
+
+**Brute force:** Nested comparisons would needlessly repeat work. `O(n log n)` sorting is the simplest robust solution.
+
+```python
+class Solution:
+    def sortArrayByAbsoluteValue(self, nums):
+        nums.sort(key=abs)
+        return nums
+```
+
+**Complexity:** `O(n log n)` time and `O(log n)` sorting-stack space in typical implementations.
+
+---
+
+#### Solution: [3750. Minimum Number of Flips to Reverse Binary String](https://leetcode.com/problems/minimum-number-of-flips-to-reverse-binary-string/) - Easy
+
+**Pattern:** Opposite-end comparison  
+**State maintained:** Count of mismatched symmetric pairs  
+
+**Intuition:** To make `s` equal to `reverse(s)`, each symmetric pair must contribute zero or two flips. Mismatches in a pair require exactly two? Example binary palindromic target: `s[i] == s[n-i-1]` unchanged, mismatch cannot make pair equal unless both are flipped, but flipping both positions is 2. So count mismatch pairs and multiply 2.
+
+**Key observation:** Wait converting s to reverse(s) means target is reverse(s). For pair i and n-i-1, if bits differ, flip both; 2 flips. If same, 0.
+
+```python
+class Solution:
+    def minimumFlips(self, n):
+        s = bin(n)[2:]
+        left, right = 0, len(s) - 1
+        mismatches = 0
+
+        while left < right:
+            if s[left] != s[right]:
+                mismatches += 1
+            left += 1
+            right -= 1
+
+        return 2 * mismatches
+```
+
+**Complexity:** `O(log n)` time for the binary string and `O(log n)` extra space.
+
+---
+
+#### Solution: [3794. Reverse String Prefix](https://leetcode.com/problems/reverse-string-prefix/) - Easy
+
+**Pattern:** Prefix reversal  
+**State maintained:** Opposite pointers within the first `k` characters  
+
+```python
+class Solution:
+    def reversePrefix(self, s, k):
+        chars = list(s)
+        left, right = 0, k - 1
+
+        while left < right:
+            chars[left], chars[right] = chars[right], chars[left]
+            left += 1
+            right -= 1
+
+        return "".join(chars)
+```
+
+**Complexity:** `O(n)` time to construct the result and `O(n)` extra space for the character array.
+
+---
+
+#### Solution: [3823. Reverse Letters Then Special Characters in a String](https://leetcode.com/problems/reverse-letters-then-special-characters-in-a-string/) - Easy
+
+**Pattern:** Independent two-category in-place fill  
+**State maintained:** Separate reversed letter and special-character lists  
+
+**Intuition:** Reverse each category once, then place values back into positions of the same category.
+
+```python
+class Solution:
+    def reverseByType(self, s):
+        special = set("!@#$%^&*()")
+        letters = [char for char in s if char not in special]
+        symbols = [char for char in s if char in special]
+        letters.reverse()
+        symbols.reverse()
+        letter_index = symbol_index = 0
+        answer = []
+
+        for char in s:
+            if char in special:
+                answer.append(symbols[symbol_index])
+                symbol_index += 1
+            else:
+                answer.append(letters[letter_index])
+                letter_index += 1
+
+        return "".join(answer)
+```
+
+**Complexity:** `O(n)` time and `O(n)` extra space.
+
+---
+
+#### Solution: [3884. First Matching Character From Both Ends](https://leetcode.com/problems/first-matching-character-from-both-ends/) - Easy
+
+**Pattern:** Opposite-end scan  
+**State maintained:** Left pointer and its matching right position  
+
+```python
+class Solution:
+    def firstMatchingIndex(self, s):
+        left, right = 0, len(s) - 1
+
+        while left <= right:
+            if s[left] == s[right]:
+                return left
+            left += 1
+            right -= 1
+
+        return -1
+```
+
+**Complexity:** `O(n)` time and `O(1)` extra space.
+
+---
+
+#### Solution: [3936. Minimum Swaps to Move Zeros to End](https://leetcode.com/problems/minimum-swaps-to-move-zeros-to-end/) - Easy
+
+**Pattern:** Opposite-end partition  
+**State maintained:** Left pointer at a zero and right pointer at a non-zero  
+
+**Key observation:** A zero/non-zero swap fixes the leftmost misplaced pair and uses one operation.
+
+```python
+class Solution:
+    def minSwaps(self, nums):
+        left, right = 0, len(nums) - 1
+        swaps = 0
+
+        while left < right:
+            while left < right and nums[left] != 0:
+                left += 1
+            while left < right and nums[right] == 0:
+                right -= 1
+            if left < right:
+                nums[left], nums[right] = nums[right], nums[left]
+                swaps += 1
+                left += 1
+                right -= 1
+
+        return swaps
+```
+
+**Complexity:** `O(n)` time and `O(1)` extra space.
+
+---
+
+#### Solution: [3940. Limit Occurrences in Sorted Array](https://leetcode.com/problems/limit-occurrences-in-sorted-array/) - Easy
+
+**Pattern:** In-place stable filtering  
+**State maintained:** Write index and count of the current value  
+
+**Intuition:** Scan the sorted array once. Keep only each value's first `k` occurrences, preserving relative order.
+
+```python
+class Solution:
+    def limitOccurrences(self, nums, k):
+        write = 0
+
+        for value in nums:
+            if write < k or value != nums[write - k]:
+                nums[write] = value
+                write += 1
+
+        del nums[write:]
+        return nums
+```
+
+**Complexity:** `O(n)` time and `O(1)` extra space. The return array is resized from the `write` boundary.
+
+**Interview trap:** Because the array is sorted, `nums[write - k]` identifies the value from `k` positions earlier. It is safe even after overwriting earlier positions because those earlier values remain valid.
+
+---
+
+#### Solution: [3992. Rearrange String to Avoid Character Pair](https://leetcode.com/problems/rearrange-string-to-avoid-character-pair/) - Easy
+
+**Pattern:** Stable category grouping  
+**State maintained:** All `y` characters, then all characters except `x` and `y`, then all `x` characters  
+
+**Intuition:** Place every `y` before every `x` while keeping all remaining characters in the middle. This is always valid because every `x` and `y` position is explicitly ordered.
+
+```python
+class Solution:
+    def rearrangeString(self, s, x, y):
+        y_part = "".join(char for char in s if char == y)
+        middle = "".join(char for char in s if char != x and char != y)
+        x_part = "".join(char for char in s if char == x)
+        return y_part + middle + x_part
+```
+
+**Complexity:** `O(n)` time and `O(n)` extra space.
+
+---
+
 ## 9. Remaining problems from the attached Two Pointers list
 
-These 56 problems were present in the attachment but do not yet have a direct solution above. They are listed here as the next solution backlog.
+These 45 problems were present in the attachment but do not yet have a direct solution above. They are listed here as the next solution backlog.
 
 - [2868. The Wording Game](https://leetcode.com/problems/the-wording-game/) - Hard
 - [3008. Find Beautiful Indices in the Given Array II](https://leetcode.com/problems/find-beautiful-indices-in-the-given-array-ii/) - Hard
 - [3132. Find the Integer Added to Array II](https://leetcode.com/problems/find-the-integer-added-to-array-ii/) - Medium
 - [3186. Maximum Total Damage With Spell Casting](https://leetcode.com/problems/maximum-total-damage-with-spell-casting/) - Medium
-- [3194. Minimum Average of Smallest and Largest Elements](https://leetcode.com/problems/minimum-average-of-smallest-and-largest-elements/) - Easy
 - [3218. Minimum Cost for Cutting Cake I](https://leetcode.com/problems/minimum-cost-for-cutting-cake-i/) - Medium
 - [3239. Minimum Number of Flips to Make Binary Grid Palindromic I](https://leetcode.com/problems/minimum-number-of-flips-to-make-binary-grid-palindromic-i/) - Medium
 - [3240. Minimum Number of Flips to Make Binary Grid Palindromic II](https://leetcode.com/problems/minimum-number-of-flips-to-make-binary-grid-palindromic-ii/) - Medium
@@ -6167,34 +6471,24 @@ These 56 problems were present in the attachment but do not yet have a direct so
 - [3534. Path Existence Queries in a Graph II](https://leetcode.com/problems/path-existence-queries-in-a-graph-ii/) - Hard
 - [3555. Smallest Subarray to Sort in Every Sliding Window](https://leetcode.com/problems/smallest-subarray-to-sort-in-every-sliding-window/) - Medium
 - [3584. Maximum Product of First and Last Elements of a Subsequence](https://leetcode.com/problems/maximum-product-of-first-and-last-elements-of-a-subsequence/) - Medium
-- [3633. Earliest Finish Time for Land and Water Rides I](https://leetcode.com/problems/earliest-finish-time-for-land-and-water-rides-i/) - Easy
 - [3635. Earliest Finish Time for Land and Water Rides II](https://leetcode.com/problems/earliest-finish-time-for-land-and-water-rides-ii/) - Medium
-- [3643. Flip Square Submatrix Vertically](https://leetcode.com/problems/flip-square-submatrix-vertically/) - Easy
 - [3645. Maximum Total from Optimal Activation Order](https://leetcode.com/problems/maximum-total-from-optimal-activation-order/) - Medium
 - [3649. Number of Perfect Pairs](https://leetcode.com/problems/number-of-perfect-pairs/) - Medium
-- [3667. Sort Array By Absolute Value](https://leetcode.com/problems/sort-array-by-absolute-value/) - Easy
 - [3685. Subsequence Sum After Capping Elements](https://leetcode.com/problems/subsequence-sum-after-capping-elements/) - Medium
 - [3722. Lexicographically Smallest String After Reverse](https://leetcode.com/problems/lexicographically-smallest-string-after-reverse/) - Medium
 - [3730. Maximum Calories Burnt from Jumps](https://leetcode.com/problems/maximum-calories-burnt-from-jumps/) - Medium
 - [3734. Lexicographically Smallest Palindromic Permutation Greater Than Target](https://leetcode.com/problems/lexicographically-smallest-palindromic-permutation-greater-than-target/) - Hard
-- [3750. Minimum Number of Flips to Reverse Binary String](https://leetcode.com/problems/minimum-number-of-flips-to-reverse-binary-string/) - Easy
 - [3752. Lexicographically Smallest Negated Permutation that Sums to Target](https://leetcode.com/problems/lexicographically-smallest-negated-permutation-that-sums-to-target/) - Medium
 - [3766. Minimum Operations to Make Binary Palindrome](https://leetcode.com/problems/minimum-operations-to-make-binary-palindrome/) - Medium
 - [3775. Reverse Words With Same Vowel Count](https://leetcode.com/problems/reverse-words-with-same-vowel-count/) - Medium
-- [3794. Reverse String Prefix](https://leetcode.com/problems/reverse-string-prefix/) - Easy
 - [3801. Minimum Cost to Merge Sorted Lists](https://leetcode.com/problems/minimum-cost-to-merge-sorted-lists/) - Hard
 - [3814. Maximum Capacity Within Budget](https://leetcode.com/problems/maximum-capacity-within-budget/) - Medium
-- [3823. Reverse Letters Then Special Characters in a String](https://leetcode.com/problems/reverse-letters-then-special-characters-in-a-string/) - Easy
 - [3844. Longest Almost-Palindromic Substring](https://leetcode.com/problems/longest-almost-palindromic-substring/) - Medium
 - [3865. Reverse K Subarrays](https://leetcode.com/problems/reverse-k-subarrays/) - Medium
 - [3867. Sum of GCD of Formed Pairs](https://leetcode.com/problems/sum-of-gcd-of-formed-pairs/) - Medium
-- [3884. First Matching Character From Both Ends](https://leetcode.com/problems/first-matching-character-from-both-ends/) - Easy
 - [3896. Minimum Operations to Transform Array into Alternating Prime](https://leetcode.com/problems/minimum-operations-to-transform-array-into-alternating-prime/) - Medium
-- [3936. Minimum Swaps to Move Zeros to End](https://leetcode.com/problems/minimum-swaps-to-move-zeros-to-end/) - Easy
-- [3940. Limit Occurrences in Sorted Array](https://leetcode.com/problems/limit-occurrences-in-sorted-array/) - Easy
 - [3983. Subsequence After One Replacement](https://leetcode.com/problems/subsequence-after-one-replacement/) - Medium
 - [3991. Sort Array Using Prefix Reversals](https://leetcode.com/problems/sort-array-using-prefix-reversals/) - Medium
-- [3992. Rearrange String to Avoid Character Pair](https://leetcode.com/problems/rearrange-string-to-avoid-character-pair/) - Easy
 - [3998. Transform Binary String Using Subsequence Sort](https://leetcode.com/problems/transform-binary-string-using-subsequence-sort/) - Medium
 - [3999. Minimum Number of String Groups Through Transformations](https://leetcode.com/problems/minimum-number-of-string-groups-through-transformations/) - Hard
 - [4001. Aggregate Two Time Series](https://leetcode.com/problems/aggregate-two-time-series/) - Medium
