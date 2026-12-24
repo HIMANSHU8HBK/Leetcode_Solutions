@@ -2381,6 +2381,628 @@ class Solution:
         return slow
 ```
 
+# [19. Remove Nth Node From End of List](https://leetcode.com/problems/remove-nth-node-from-end-of-list/)
+
+**Difficulty:** Medium  |  **Pattern:** Two pointers with a fixed gap
+
+## Problem statement
+
+Given a linked list and `n`, remove the `n`th node from the end and return the updated head. The list length is at least `n`.
+
+## Examples
+
+1. `head = [1, 2, 3, 4, 5]`, `n = 2` → `[1, 2, 3, 5]`.
+2. `head = [1]`, `n = 1` → `[]`.
+3. `head = [1, 2]`, `n = 2` → `[2]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def removeNthFromEnd(self, head: Optional[ListNode], n: int) -> Optional[ListNode]:
+```
+
+## Interview-grade solution
+
+```python
+from typing import Optional
+
+class Solution:
+    def removeNthFromEnd(self, head: Optional[ListNode], n: int) -> Optional[ListNode]:
+        dummy = ListNode(0)
+        dummy.next = head
+        fast = dummy
+        slow = dummy
+
+        for _ in range(n + 1):
+            fast = fast.next
+
+        while fast:
+            fast = fast.next
+            slow = slow.next
+
+        slow.next = slow.next.next
+        return dummy.next
+```
+
+## Dry run 1
+
+Input: `head = [1, 2, 3, 4, 5]`, `n = 2`
+
+| Stage | `fast` | `slow` | Action |
+|---|---|---|---|
+| Initialize | Dummy | Dummy | Add a dummy node so deleting the head uses the same link update |
+| Gap step 1 | Node 1 | Dummy | Advance `fast` |
+| Gap step 2 | Node 2 | Dummy | Advance `fast` |
+| Gap step 3 | Node 3 | Dummy | `fast` is now `n + 1` links ahead |
+| Move together 1 | Node 4 | Node 1 | Advance both once |
+| Move together 2 | Node 5 | Node 2 | Advance both once |
+| Move together 3 | `None` | Node 3 | `slow` is immediately before the node to remove |
+| Remove | `None` | Node 3 | Link node 3 to node 5, skipping node 4 |
+
+Result: `[1, 2, 3, 5]`
+
+## Dry run 2
+
+Input: `head = [1]`, `n = 1`
+
+| Stage | `fast` | `slow` | Action |
+|---|---|---|---|
+| Initialize | Dummy | Dummy | Dummy points to node 1 |
+| Gap step 1 | Node 1 | Dummy | Advance fast |
+| Gap step 2 | `None` | Dummy | The gap is `n + 1` |
+| Remove | `None` | Dummy | Set `dummy.next` to `None` |
+
+Result: `[]`
+
+## Dry run 3
+
+Input: `head = [1, 2]`, `n = 2`
+
+| Stage | `fast` | `slow` | Action |
+|---|---|---|---|
+| Initialize | Dummy | Dummy | Dummy points to node 1 |
+| Gap steps | `None` | Dummy | Advance fast three links to the end |
+| Remove | `None` | Dummy | Skip node 1; return node 2 |
+
+Result: `[2]`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each pointer traverses at most the list length.
+- **Space:** `O(1)` extra space.
+
+## Intuition
+
+Advance `fast` by `n + 1` links from a dummy node, then move both pointers together. When `fast` reaches the end, `slow` is immediately before the target. The dummy node also handles removing the original head without a special case.
+
+## Fully commented solution
+
+```python
+from typing import Optional
+
+class Solution:
+    def removeNthFromEnd(self, head: Optional[ListNode], n: int) -> Optional[ListNode]:
+        # Add a predecessor before the head so every deletion has a node to relink.
+        dummy = ListNode(0)
+        dummy.next = head
+        # Keep fast n + 1 links ahead so slow stops just before the target node.
+        fast = dummy
+        slow = dummy
+
+        for _ in range(n + 1):
+            fast = fast.next
+
+        # Preserve the gap while advancing until fast reaches the end.
+        while fast:
+            fast = fast.next
+            slow = slow.next
+
+        # Bypass the target node and return the possibly updated head.
+        slow.next = slow.next.next
+        return dummy.next
+```
+
+# [234. Palindrome Linked List](https://leetcode.com/problems/palindrome-linked-list/)
+
+**Difficulty:** Easy  |  **Pattern:** Fast and slow pointers / reverse second half
+
+## Problem statement
+
+Return `True` if the values in a singly linked list read the same from both ends; otherwise return `False`.
+
+## Examples
+
+1. `head = [1, 2, 2, 1]` → `True`.
+2. `head = [1, 2]` → `False`.
+3. `head = [1]` → `True`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def isPalindrome(self, head: Optional[ListNode]) -> bool:
+```
+
+## Interview-grade solution
+
+```python
+from typing import Optional
+
+class Solution:
+    def isPalindrome(self, head: Optional[ListNode]) -> bool:
+        if not head or not head.next:
+            return True
+
+        slow = head
+        fast = head
+        while fast and fast.next:
+            slow = slow.next
+            fast = fast.next.next
+
+        if fast:
+            slow = slow.next
+
+        prev = None
+        while slow:
+            nxt = slow.next
+            slow.next = prev
+            prev = slow
+            slow = nxt
+
+        while prev:
+            if head.val != prev.val:
+                return False
+            head = head.next
+            prev = prev.next
+
+        return True
+```
+
+## Dry run 1
+
+Input: `head = [1, 2, 2, 1]`
+
+| Phase | `slow` | `fast` | `prev` / action |
+|---|---|---|---|
+| Initialize | Node 1 | Node 1 | - |
+| Find middle 1 | Node 2 (index 1) | Node 2 (index 2) | - |
+| Find middle 2 | Node 2 (index 2) | `None` | Even length; reverse from `slow` |
+| Reverse | `None` | `None` | Second half becomes `1 -> 2` with `prev` at the second node 1 |
+| Compare 1 | Head value 1 | - | `prev` value 1; match |
+| Compare 2 | Head value 2 | - | `prev` value 2; match |
+
+Result: `True`
+
+## Dry run 2
+
+Input: `head = [1, 2]`
+
+| Phase | `slow` | `fast` | Action |
+|---|---|---|---|
+| Initialize | Node 1 | Node 1 | - |
+| Find middle | Node 2 | `None` | Even length; second half starts at node 2 |
+| Reverse | Node 2 | - | Reversed second half is the single node 2 |
+| Compare | Head value 1, `prev` value 2 | - | Values differ; return `False` |
+
+Result: `False`
+
+## Dry run 3
+
+Input: `head = [1]`
+
+| Stage | Action |
+|---|---|
+| Guard | The list has fewer than two nodes, so return `True` |
+
+Result: `True`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; locate the middle, reverse the second half, and compare once.
+- **Space:** `O(1)` extra space.
+- **Input behavior:** The parent algorithm reverses the second half and does not restore the original links.
+
+## Intuition
+
+Find the midpoint with fast and slow pointers. Skip the middle node for odd-length lists, reverse the second half, then compare its values with the first half. The parent solution uses constant extra space but leaves the second half reversed.
+
+## Fully commented solution
+
+```python
+from typing import Optional
+
+class Solution:
+    def isPalindrome(self, head: Optional[ListNode]) -> bool:
+        # Zero or one value is always a palindrome.
+        if not head or not head.next:
+            return True
+
+        # Locate the midpoint; fast advances twice for each slow step.
+        slow = head
+        fast = head
+        while fast and fast.next:
+            slow = slow.next
+            fast = fast.next.next
+
+        # For odd lengths, slow is on the middle node, which is not part of either half.
+        if fast:
+            slow = slow.next
+
+        # Reverse the second half in place to compare it from its outer end.
+        prev = None
+        while slow:
+            nxt = slow.next
+            slow.next = prev
+            prev = slow
+            slow = nxt
+
+        # Compare corresponding values until the reversed half is exhausted.
+        while prev:
+            if head.val != prev.val:
+                return False
+            head = head.next
+            prev = prev.next
+
+        return True
+```
+
+# [287. Find the Duplicate Number](https://leetcode.com/problems/find-the-duplicate-number/)
+
+**Difficulty:** Medium  |  **Pattern:** Fast and slow pointers / Floyd cycle detection
+
+## Problem statement
+
+An array contains `n + 1` integers in the range `[1, n]`, with exactly one value repeated one or more times. Return the duplicate without modifying the array and using constant extra space.
+
+## Examples
+
+1. `nums = [1, 3, 4, 2, 2]` → `2`.
+2. `nums = [3, 1, 3, 4, 2]` → `3`.
+3. `nums = [1, 1]` → `1`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def findDuplicate(self, nums: List[int]) -> int:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def findDuplicate(self, nums: list[int]) -> int:
+        slow = nums[0]
+        fast = nums[0]
+
+        while True:
+            slow = nums[slow]
+            fast = nums[nums[fast]]
+            if slow == fast:
+                break
+
+        slow = nums[0]
+        while slow != fast:
+            slow = nums[slow]
+            fast = nums[fast]
+
+        return slow
+```
+
+## Dry run 1
+
+Input: `nums = [1, 3, 4, 2, 2]`
+
+| Phase | `slow` | `fast` | Action |
+|---|---:|---:|---|
+| Initialize | 1 | 1 | Both begin at `nums[0]` |
+| Detect 1 | 3 | 2 | Move slow one indexed link and fast two |
+| Detect 2 | 2 | 2 | Pointers meet inside the cycle |
+| Reset | 1 | 2 | Reset slow to `nums[0]` |
+| Find entry 1 | 3 | 4 | Advance both one indexed link |
+| Find entry 2 | 2 | 2 | Meet at the duplicate value |
+
+Result: `2`
+
+## Dry run 2
+
+Input: `nums = [3, 1, 3, 4, 2]`
+
+| Phase | `slow` | `fast` | Action |
+|---|---:|---:|---|
+| Initialize | 3 | 3 | Both begin at `nums[0]` |
+| Detect 1 | 4 | 2 | Advance slow one link and fast two |
+| Detect 2 | 2 | 4 | Continue through the value-indexed cycle |
+| Detect 3 | 3 | 3 | Pointers meet |
+| Reset / entry | 3 | 3 | Slow starts at `nums[0]`, already the cycle entry |
+
+Result: `3`
+
+## Dry run 3
+
+Input: `nums = [1, 1]`
+
+| Phase | `slow` | `fast` | Action |
+|---|---:|---:|---|
+| Initialize | 1 | 1 | Both begin at `nums[0]` |
+| Detect | 1 | 1 | Both follow index 1 and meet |
+| Reset / entry | 1 | 1 | The duplicate is the cycle entry |
+
+Result: `1`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; both Floyd phases traverse the value-indexed cycle linearly.
+- **Space:** `O(1)` extra space; the input is not modified.
+
+## Intuition
+
+Treat each array value as the next index in a linked structure. Because values stay within valid indices and a duplicate exists, this structure contains a cycle. Floyd's algorithm first finds a meeting point, then locates the cycle entry, which is the duplicate value.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def findDuplicate(self, nums: list[int]) -> int:
+        # Begin both cycle-detection pointers at the first value-indexed link.
+        slow = nums[0]
+        fast = nums[0]
+
+        # Move through the implicit linked list until the different speeds meet.
+        while True:
+            slow = nums[slow]
+            fast = nums[nums[fast]]
+            if slow == fast:
+                break
+
+        # Reset one pointer to the start; equal-speed movement now finds cycle entry.
+        slow = nums[0]
+        while slow != fast:
+            slow = nums[slow]
+            fast = nums[fast]
+
+        return slow
+```
+
+# [202. Happy Number](https://leetcode.com/problems/happy-number/)
+
+**Difficulty:** Easy  |  **Pattern:** Fast and slow pointers / cycle detection
+
+## Problem statement
+
+Repeatedly replace a positive integer with the sum of the squares of its digits. Return `True` if the process reaches `1`; otherwise, it eventually repeats a non-1 value and should return `False`.
+
+## Examples
+
+1. `n = 19` → `True`.
+2. `n = 2` → `False`.
+3. `n = 1` → `True`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def isHappy(self, n: int) -> bool:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def isHappy(self, n: int) -> bool:
+        def next_number(x: int) -> int:
+            total = 0
+            while x:
+                x, mod = divmod(x, 10)
+                total += mod * mod
+            return total
+
+        slow = n
+        fast = n
+
+        while True:
+            slow = next_number(slow)
+            fast = next_number(next_number(fast))
+            if slow == fast:
+                break
+
+        return slow == 1
+```
+
+## Dry run 1
+
+Input: `n = 19`
+
+| Iteration | `slow` | `fast` | Action |
+|---:|---:|---:|---|
+| - | 19 | 19 | Initialize both pointers |
+| 1 | 82 | 68 | `19 -> 82`; fast also advances `82 -> 68` |
+| 2 | 68 | 1 | Slow advances once; fast advances twice |
+| 3 | 100 | 1 | Continue the digit-square transformation |
+| 4 | 1 | 1 | Pointers meet at 1; return `True` |
+
+Result: `True`
+
+## Dry run 2
+
+Input: `n = 2`
+
+| Iteration | `slow` | `fast` | Action |
+|---:|---:|---:|---|
+| - | 2 | 2 | Initialize both pointers |
+| 1 | 4 | 16 | Follow the digit-square sequence |
+| 2 | 16 | 58 | Fast advances two transformations |
+| 3 | 37 | 145 | Continue through the sequence |
+| 4 | 58 | 20 | Continue |
+| 5 | 89 | 16 | Continue |
+| 6 | 145 | 58 | Continue |
+| 7 | 42 | 145 | Continue |
+| 8 | 20 | 20 | Meet in the non-1 cycle; return `False` |
+
+Result: `False`
+
+## Dry run 3
+
+Input: `n = 1`
+
+| Iteration | `slow` | `fast` | Action |
+|---:|---:|---:|---|
+| - | 1 | 1 | Initialize both pointers |
+| 1 | 1 | 1 | `next_number(1) == 1`; return `True` |
+
+Result: `True`
+
+## Time and space complexity
+
+- **Time:** `O(log n)` for digit processing; under the problem constraints, transformed values are bounded and Floyd's cycle detection adds a constant number of steps.
+- **Space:** `O(1)` extra space.
+
+## Intuition
+
+The digit-square transformation creates a deterministic sequence. It either reaches 1 or enters a cycle. Run the transformation once for slow and twice for fast; when they meet, the meeting value is 1 exactly when the number is happy.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def isHappy(self, n: int) -> bool:
+        def next_number(x: int) -> int:
+            # Accumulate squared digits while consuming the decimal number.
+            total = 0
+            while x:
+                x, mod = divmod(x, 10)
+                total += mod * mod
+            return total
+
+        # Start both pointers at the input in the deterministic transformation sequence.
+        slow = n
+        fast = n
+
+        # A meeting proves the sequence reached a cycle; fast takes two transforms per turn.
+        while True:
+            slow = next_number(slow)
+            fast = next_number(next_number(fast))
+            if slow == fast:
+                break
+
+        # The only successful cycle is the fixed point at 1.
+        return slow == 1
+```
+
+# [204. Count Primes](https://leetcode.com/problems/count-primes/)
+
+**Difficulty:** Medium  |  **Pattern:** Sieve / mark composite multiples
+
+## Problem statement
+
+Return the number of prime numbers strictly less than `n`. A prime number is greater than 1 and has no positive divisors other than 1 and itself.
+
+## Examples
+
+1. `n = 10` → `4` (`2`, `3`, `5`, and `7`).
+2. `n = 0` → `0`.
+3. `n = 3` → `1`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def countPrimes(self, n: int) -> int:
+```
+
+## Interview-grade solution
+
+```python
+import math
+
+class Solution:
+    def countPrimes(self, n: int) -> int:
+        if n < 2:
+            return 0
+
+        is_prime = [True] * n
+        is_prime[0] = is_prime[1] = False
+
+        for p in range(2, int(math.sqrt(n)) + 1):
+            if is_prime[p]:
+                for multiple in range(p * p, n, p):
+                    is_prime[multiple] = False
+
+        return sum(is_prime)
+```
+
+## Dry run 1
+
+Input: `n = 10`
+
+| Stage | `p` | `is_prime` | Action |
+|---|---:|---|---|
+| Initialize | - | `[F, F, T, T, T, T, T, T, T, T]` | Mark 0 and 1 as non-prime |
+| Sieve | 2 | `[F, F, T, T, F, T, F, T, F, T]` | Mark 4, 6, and 8 |
+| Sieve | 3 | `[F, F, T, T, F, T, F, T, F, F]` | Mark 9 |
+| Count | - | - | Four `True` entries remain: 2, 3, 5, and 7 |
+
+Result: `4`
+
+## Dry run 2
+
+Input: `n = 0`
+
+| Stage | Action | Result |
+|---|---|---:|
+| Guard | `n < 2`, so return before allocating the sieve | 0 |
+
+Result: `0`
+
+## Dry run 3
+
+Input: `n = 3`
+
+| Stage | `is_prime` | Action |
+|---|---|---|
+| Initialize | `[F, F, T]` | Mark 0 and 1 as non-prime |
+| Sieve loop | `[F, F, T]` | No `p` is at most `sqrt(3)` |
+| Count | `[F, F, T]` | Only 2 is prime and less than 3 |
+
+Result: `1`
+
+## Time and space complexity
+
+- **Time:** `O(n log log n)` for the Sieve of Eratosthenes.
+- **Space:** `O(n)` for the primality flags.
+
+## Intuition
+
+Start by assuming every number from 2 to `n - 1` is prime. For each still-prime `p` up to `sqrt(n)`, mark its multiples starting at `p * p`; smaller multiples already have a smaller prime factor. Count the flags that remain true.
+
+## Fully commented solution
+
+```python
+import math
+
+class Solution:
+    def countPrimes(self, n: int) -> int:
+        # No prime number is less than 2.
+        if n < 2:
+            return 0
+
+        # Treat candidates as prime until a factor proves otherwise.
+        is_prime = [True] * n
+        # Zero and one are not prime by definition.
+        is_prime[0] = is_prime[1] = False
+
+        # A composite has a factor no greater than its square root.
+        for p in range(2, int(math.sqrt(n)) + 1):
+            if is_prime[p]:
+                # Start at p squared because lower multiples were marked by smaller primes.
+                for multiple in range(p * p, n, p):
+                    is_prime[multiple] = False
+
+        # Count all unmarked values in the required exclusive range [0, n).
+        return sum(is_prime)
+```
+
 ## Backlog: needs parent solution review
 
 - [611. Valid Triangle Number](https://leetcode.com/problems/valid-triangle-number/) - The parent implementation appears to undercount. For `[2, 2, 3, 4]`, it counts `2`, but there are `3` valid index triplets. Holding off on copying this solution until the parent source is reviewed.
