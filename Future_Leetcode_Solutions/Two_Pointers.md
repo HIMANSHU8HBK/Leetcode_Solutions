@@ -7675,6 +7675,1215 @@ class WordDistance:
         return best
 ```
 
+# [246. Strobogrammatic Number](https://leetcode.com/problems/strobogrammatic-number/)
+
+**Difficulty:** Easy  |  **Pattern:** Opposing pointers / rotational digit mapping
+
+## Problem statement
+
+Determine whether a non-negative integer string looks the same after a 180-degree rotation. Only `0`, `1`, `6`, `8`, and `9` are valid, with `6` and `9` mapping to each other.
+
+## Examples
+
+1. `num = "69"` → `True`.
+2. `num = "88"` → `True`.
+3. `num = "962"` → `False`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def isStrobogrammatic(self, num: str) -> bool:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def isStrobogrammatic(self, num: str) -> bool:
+        pairs = {'0': '0', '1': '1', '6': '9', '8': '8', '9': '6'}
+        left, right = 0, len(num) - 1
+
+        while left <= right:
+            if num[left] not in pairs or pairs[num[left]] != num[right]:
+                return False
+            left += 1
+            right -= 1
+
+        return True
+```
+
+## Dry run 1
+
+Input: `num = "69"`
+
+| `left` | `right` | Characters | Mapping check | Action |
+|---:|---:|---|---|---|
+| 0 | 1 | `6`, `9` | `6` maps to `9` | Match; move inward |
+| 1 | 0 | - | Pointers crossed | Return `True` |
+
+Result: `True`
+
+## Dry run 2
+
+Input: `num = "88"`
+
+| `left` | `right` | Characters | Mapping check |
+|---:|---:|---|---|
+| 0 | 1 | `8`, `8` | `8` maps to `8`; match |
+| 1 | 0 | - | Pointers crossed; return `True` |
+
+Result: `True`
+
+## Dry run 3
+
+Input: `num = "962"`
+
+| `left` | `right` | Characters | Mapping check |
+|---:|---:|---|---|
+| 0 | 2 | `9`, `2` | `9` maps to `6`, not `2`; return `False` |
+
+Result: `False`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; compare each mirrored pair once.
+- **Space:** `O(1)` extra space; the digit mapping has fixed size.
+
+## Intuition
+
+Each left digit must rotate into the character at the mirrored right position. Compare mirrored pairs using the fixed rotation mapping; a missing mapping or mismatch disproves the number.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def isStrobogrammatic(self, num: str) -> bool:
+        # Map every digit that remains valid under a 180-degree rotation.
+        pairs = {'0': '0', '1': '1', '6': '9', '8': '8', '9': '6'}
+        left, right = 0, len(num) - 1
+
+        while left <= right:
+            # The left digit must rotate exactly to its mirrored right digit.
+            if num[left] not in pairs or pairs[num[left]] != num[right]:
+                return False
+            left += 1
+            right -= 1
+
+        return True
+```
+
+# [251. Flatten 2D Vector](https://leetcode.com/problems/flatten-2d-vector/)
+
+**Difficulty:** Medium  |  **Pattern:** Iterator / row-column pointers
+
+## Problem statement
+
+Implement an iterator over a 2D integer vector that returns its values in row-major order. Empty rows should be skipped; `next()` is called only when `hasNext()` is true.
+
+## Examples
+
+1. `vec = [[1, 2], [3], [4, 5, 6]]` → values `1, 2, 3, 4, 5, 6`.
+2. `vec = [[], [7], []]` → value `7`.
+3. `vec = [[], []]` → no values.
+
+## Python 3 signature
+
+```python
+class Vector2D:
+    def __init__(self, vec: List[List[int]]):
+    def next(self) -> int:
+    def hasNext(self) -> bool:
+```
+
+## Interview-grade solution
+
+```python
+from typing import List
+
+class Vector2D:
+    def __init__(self, vec: List[List[int]]):
+        self.vec = vec
+        self.row = 0
+        self.column = 0
+        self._skip_empty_rows()
+
+    def _skip_empty_rows(self):
+        while self.row < len(self.vec) and self.column >= len(self.vec[self.row]):
+            self.row += 1
+            self.column = 0
+
+    def next(self) -> int:
+        value = self.vec[self.row][self.column]
+        self.column += 1
+        self._skip_empty_rows()
+        return value
+
+    def hasNext(self) -> bool:
+        self._skip_empty_rows()
+        return self.row < len(self.vec)
+```
+
+## Dry run 1
+
+Input: `vec = [[1, 2], [], [3]]`
+
+| Operation | `row` | `column` | Returned value / action |
+|---|---:|---:|---|
+| Initialize | 0 | 0 | Start at the first element |
+| `next()` | 0 | 1 | Return 1 |
+| `next()` | 2 | 0 | Return 2; skip the empty row |
+| `next()` | 3 | 0 | Return 3; reach the end |
+| `hasNext()` | 3 | 0 | Return `False` |
+
+Result: iteration yields `1, 2, 3`.
+
+## Dry run 2
+
+Input: `vec = [[], [7]]`
+
+| Operation | `row` | `column` | Result |
+|---|---:|---:|---|
+| Initialize | 1 | 0 | Skip the empty first row |
+| `hasNext()` | 1 | 0 | `True` |
+| `next()` | 2 | 0 | Return 7 |
+| `hasNext()` | 2 | 0 | `False` |
+
+Result: iteration yields `7`.
+
+## Dry run 3
+
+Input: `vec = [[], []]`
+
+| Operation | `row` | `column` | Result |
+|---|---:|---:|---|
+| Initialize | 2 | 0 | Skip both empty rows |
+| `hasNext()` | 2 | 0 | `False` |
+
+Result: no values.
+
+## Time and space complexity
+
+- **Time:** `O(1)` amortized per `next()` or `hasNext()` call; each empty row is skipped once.
+- **Space:** `O(1)` extra space, retaining a reference to the input vector.
+
+## Intuition
+
+Store the current row and column rather than flattening the vector. Normalize the pointer by skipping exhausted or empty rows before reading a value and before reporting whether more values remain.
+
+## Fully commented solution
+
+```python
+from typing import List
+
+class Vector2D:
+    def __init__(self, vec: List[List[int]]):
+        # Keep the source vector and the next unread location.
+        self.vec = vec
+        self.row = 0
+        self.column = 0
+        self._skip_empty_rows()
+
+    def _skip_empty_rows(self):
+        # Move to the first row that still has an unread element.
+        while self.row < len(self.vec) and self.column >= len(self.vec[self.row]):
+            self.row += 1
+            self.column = 0
+
+    def next(self) -> int:
+        value = self.vec[self.row][self.column]
+        self.column += 1
+        self._skip_empty_rows()
+        return value
+
+    def hasNext(self) -> bool:
+        self._skip_empty_rows()
+        return self.row < len(self.vec)
+```
+
+# [253. Meeting Rooms II](https://leetcode.com/problems/meeting-rooms-ii/)
+
+**Difficulty:** Medium  |  **Pattern:** Two sorted timelines / room allocation
+
+## Problem statement
+
+Given meeting intervals, return the minimum number of rooms required so that no overlapping meetings share a room. Meetings that end when another begins do not overlap.
+
+## Examples
+
+1. `intervals = [[0, 30], [5, 10], [15, 20]]` → `2`.
+2. `intervals = [[7, 10], [2, 4]]` → `1`.
+3. `intervals = []` → `0`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def minMeetingRooms(self, intervals: List[List[int]]) -> int:
+```
+
+## Interview-grade solution
+
+```python
+from typing import List
+
+class Solution:
+    def minMeetingRooms(self, intervals: List[List[int]]) -> int:
+        starts = sorted(interval[0] for interval in intervals)
+        ends = sorted(interval[1] for interval in intervals)
+        start = end = 0
+        rooms = 0
+
+        while start < len(starts):
+            if starts[start] < ends[end]:
+                rooms += 1
+                start += 1
+            else:
+                end += 1
+                start += 1
+
+        return rooms
+```
+
+## Dry run 1
+
+Input: `intervals = [[0, 30], [5, 10], [15, 20]]`
+
+| Stage / meeting | `start` | `end` | `rooms` | Action |
+|---|---:|---:|---:|---|
+| Initialize | 0 | 0 | 0 | `starts = [0, 5, 15]`, `ends = [10, 20, 30]` |
+| Start 0 vs end 10 | 1 | 0 | 1 | Need a room |
+| Start 5 vs end 10 | 2 | 0 | 2 | Need a second room |
+| Start 15 vs end 10 | 3 | 1 | 2 | A room is free; reuse it |
+
+Result: `2`
+
+## Dry run 2
+
+Input: `intervals = [[7, 10], [2, 4]]`
+
+| Stage / meeting | `start` | `end` | `rooms` | Action |
+|---|---:|---:|---:|---|
+| Initialize | 0 | 0 | 0 | `starts = [2, 7]`, `ends = [4, 10]` |
+| Start 2 vs end 4 | 1 | 0 | 1 | Allocate one room |
+| Start 7 vs end 4 | 2 | 1 | 1 | Reuse the room after the earlier meeting ends |
+
+Result: `1`
+
+## Dry run 3
+
+Input: `intervals = []`
+
+| Stage | `starts` | `ends` | `rooms` |
+|---|---|---|---:|
+| Initialize | `[]` | `[]` | 0 |
+| Scan | `[]` | `[]` | The loop is skipped |
+
+Result: `0`
+
+## Time and space complexity
+
+- **Time:** `O(n log n)` for sorting start and end times, followed by an `O(n)` scan.
+- **Space:** `O(n)` for the two sorted time arrays.
+
+## Intuition
+
+Sort meeting start and end times independently. If the next start is before the earliest end, all allocated rooms are occupied and one more is needed; otherwise, reuse a room that has become free.
+
+## Fully commented solution
+
+```python
+from typing import List
+
+class Solution:
+    def minMeetingRooms(self, intervals: List[List[int]]) -> int:
+        # Independent sorted timelines expose the next start and earliest finish.
+        starts = sorted(interval[0] for interval in intervals)
+        ends = sorted(interval[1] for interval in intervals)
+        start = end = 0
+        rooms = 0
+
+        while start < len(starts):
+            if starts[start] < ends[end]:
+                # The next meeting starts before any current room becomes available.
+                rooms += 1
+                start += 1
+            else:
+                # Reuse the room that finished first, then process the next meeting.
+                end += 1
+                start += 1
+
+        return rooms
+```
+
+# [272. Closest Binary Search Tree Value II](https://leetcode.com/problems/closest-binary-search-tree-value-ii/)
+
+**Difficulty:** Hard  |  **Pattern:** Inorder traversal / distance ranking
+
+## Problem statement
+
+Given a BST, a target value, and `k`, return the `k` node values with the smallest absolute difference from the target. Results may be in any order.
+
+## Examples
+
+1. BST values `[1, 2, 3, 4, 5]`, `target = 3.7`, `k = 2` → `[4, 3]`.
+2. BST with only value `5`, `target = 4.8`, `k = 1` → `[5]`.
+3. BST values `[1, 2, 3]`, `target = 2`, `k = 3` → `[1, 2, 3]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def closestKValues(self, root: Optional[TreeNode], target: float, k: int) -> List[int]:
+```
+
+## Interview-grade solution
+
+```python
+from typing import List, Optional
+
+class Solution:
+    def closestKValues(self, root: Optional[TreeNode], target: float, k: int) -> List[int]:
+        values = []
+
+        def inorder(node):
+            if not node:
+                return
+            inorder(node.left)
+            values.append(node.val)
+            inorder(node.right)
+
+        inorder(root)
+        values.sort(key=lambda value: abs(value - target))
+        return values[:k]
+```
+
+## Dry run 1
+
+Input: BST values `[1, 2, 3, 4, 5]`, `target = 3.7`, `k = 2`
+
+| Stage | `values` | Action |
+|---|---|---|
+| Initialize | `[]` | Begin inorder traversal |
+| Inorder | `[1, 2, 3, 4, 5]` | Collect BST values in sorted order |
+| Rank by distance | `[4, 3, 5, 2, 1]` | Distances are `0.3, 0.7, 1.3, 1.7, 2.7` |
+| Select | `[4, 3]` | Keep the first `k = 2` values |
+
+Result: `[4, 3]`
+
+## Dry run 2
+
+Input: BST with only value `5`, `target = 4.8`, `k = 1`
+
+| Stage | `values` | Action |
+|---|---|---|
+| Initialize | `[]` | Start traversal |
+| Inorder | `[5]` | Visit the single node |
+| Rank and select | `[5]` | Its distance is 0.2; return the first value |
+
+Result: `[5]`
+
+## Dry run 3
+
+Input: BST values `[1, 2, 3]`, `target = 2`, `k = 3`
+
+| Stage | `values` | Action |
+|---|---|---|
+| Inorder | `[1, 2, 3]` | Collect all node values |
+| Rank by distance | `[2, 1, 3]` | Distances are 0, 1, 1 |
+| Select | `[2, 1, 3]` | `k` equals the node count |
+
+Result: `[2, 1, 3]`
+
+## Time and space complexity
+
+- **Time:** `O(n log n)` to traverse and sort all `n` values.
+- **Space:** `O(n)` for stored values and the recursive traversal stack.
+
+## Intuition
+
+Inorder traversal lists BST values in sorted order, but this parent implementation then ranks every value by absolute distance to the target. Sorting those distances and taking the first `k` yields the requested values.
+
+## Fully commented solution
+
+```python
+from typing import List, Optional
+
+class Solution:
+    def closestKValues(self, root: Optional[TreeNode], target: float, k: int) -> List[int]:
+        values = []
+
+        def inorder(node):
+            if not node:
+                return
+            # Inorder traversal visits the BST's values in ascending order.
+            inorder(node.left)
+            values.append(node.val)
+            inorder(node.right)
+
+        inorder(root)
+        # Rank the collected values by distance from the target.
+        values.sort(key=lambda value: abs(value - target))
+        return values[:k]
+```
+
+# [277. Find the Celebrity](https://leetcode.com/problems/find-the-celebrity/)
+
+**Difficulty:** Medium  |  **Pattern:** Candidate elimination / verification
+
+## Problem statement
+
+Among `n` people, find the celebrity: someone who knows nobody else and is known by everybody else. Use the provided `knows(a, b)` API and return the celebrity's index, or `-1` if none exists.
+
+## Examples
+
+1. `n = 3`, person 1 is known by persons 0 and 2 and knows neither → `1`.
+2. `n = 3`, no person satisfies both conditions → `-1`.
+3. `n = 1` → `0`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def findCelebrity(self, n: int) -> int:
+```
+
+`knows(a, b)` is provided by the platform.
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def findCelebrity(self, n: int) -> int:
+        candidate = 0
+
+        for person in range(1, n):
+            if knows(candidate, person):
+                candidate = person
+
+        for person in range(n):
+            if person == candidate:
+                continue
+            if knows(candidate, person) or not knows(person, candidate):
+                return -1
+
+        return candidate
+```
+
+## Dry run 1
+
+Input: `n = 3`; person 1 is the celebrity
+
+| Stage | `candidate` | `person` | API result / action |
+|---|---:|---:|---|
+| Initialize | 0 | - | Start with person 0 as candidate |
+| Eliminate | 1 | 1 | `knows(0, 1)` is true; 0 cannot be celebrity |
+| Eliminate | 1 | 2 | `knows(1, 2)` is false; keep 1 |
+| Verify 0 | 1 | 0 | 1 does not know 0; 0 knows 1 |
+| Verify 2 | 1 | 2 | 1 does not know 2; 2 knows 1 |
+
+Result: `1`
+
+## Dry run 2
+
+Input: `n = 3`; `knows(0, 1) = False`, `knows(0, 2) = True`, `knows(2, 0) = True`
+
+| Stage | `candidate` | `person` | Action |
+|---|---:|---:|---|
+| Initialize | 0 | - | Start with 0 |
+| Eliminate | 0 | 1 | `knows(0, 1)` is false; retain 0 |
+| Eliminate | 2 | 2 | `knows(0, 2)` is true; replace candidate with 2 |
+| Verify 0 | 2 | 0 | Candidate 2 knows 0, so verification fails |
+
+Result: `-1`
+
+## Dry run 3
+
+Input: `n = 1`
+
+| Stage | `candidate` | Action |
+|---|---:|---|
+| Initialize | 0 | Only person is the candidate |
+| Verify | 0 | No other people to disqualify or confirm against |
+
+Result: `0`
+
+## Time and space complexity
+
+- **Time:** `O(n)` API calls across elimination and verification.
+- **Space:** `O(1)` extra space.
+
+## Intuition
+
+If the current candidate knows someone, they cannot be the celebrity, so that person becomes the only remaining candidate. After one pass, verify the survivor's two required properties against everyone else.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def findCelebrity(self, n: int) -> int:
+        # A person known by the current candidate is the only possible replacement.
+        candidate = 0
+
+        for person in range(1, n):
+            if knows(candidate, person):
+                candidate = person
+
+        # Elimination leaves one candidate; this pass checks both defining conditions.
+        for person in range(n):
+            if person == candidate:
+                continue
+            if knows(candidate, person) or not knows(person, candidate):
+                return -1
+
+        return candidate
+```
+
+# [295. Find Median from Data Stream](https://leetcode.com/problems/find-median-from-data-stream/)
+
+**Difficulty:** Hard  |  **Pattern:** Two heaps / balanced halves
+
+## Problem statement
+
+Design a data structure that supports adding integers and returning the median of all values added so far. For an even count, return the average of the two middle values.
+
+## Examples
+
+1. `addNum(1)`, `addNum(2)`, `findMedian()` → `1.5`; then `addNum(3)`, `findMedian()` → `2.0`.
+2. `addNum(5)`, `findMedian()` → `5`.
+3. `addNum(2)`, `addNum(2)`, `findMedian()` → `2.0`.
+
+## Python 3 signature
+
+```python
+class MedianFinder:
+    def __init__(self) -> None:
+    def addNum(self, num: int) -> None:
+    def findMedian(self) -> float:
+```
+
+## Interview-grade solution
+
+```python
+import heapq
+
+class MedianFinder:
+    def __init__(self):
+        self.lower = []
+        self.upper = []
+
+    def addNum(self, num: int) -> None:
+        heapq.heappush(self.lower, -num)
+        heapq.heappush(self.upper, -heapq.heappop(self.lower))
+
+        if len(self.upper) > len(self.lower):
+            heapq.heappush(self.lower, -heapq.heappop(self.upper))
+
+    def findMedian(self) -> float:
+        if len(self.lower) > len(self.upper):
+            return -self.lower[0]
+        return (-self.lower[0] + self.upper[0]) / 2
+```
+
+## Dry run 1
+
+Operations: `addNum(1)`, `addNum(2)`, `findMedian()`, `addNum(3)`, `findMedian()`
+
+| Operation | `lower` as negated values | `upper` | Median |
+|---|---|---|---:|
+| Initialize | `[]` | `[]` | - |
+| `addNum(1)` | `[-1]` | `[]` | - |
+| `addNum(2)` | `[-1]` | `[2]` | - |
+| `findMedian()` | `[-1]` | `[2]` | 1.5 |
+| `addNum(3)` | `[-2, -1]` | `[3]` | - |
+| `findMedian()` | `[-2, -1]` | `[3]` | 2.0 |
+
+Result: medians `1.5`, then `2.0`.
+
+## Dry run 2
+
+Operations: `addNum(5)`, `findMedian()`
+
+| Operation | `lower` | `upper` | Median |
+|---|---|---|---:|
+| Initialize | `[]` | `[]` | - |
+| Add 5 | `[-5]` | `[]` | - |
+| Find | `[-5]` | `[]` | 5 |
+
+Result: `5`
+
+## Dry run 3
+
+Operations: `addNum(2)`, `addNum(2)`, `findMedian()`
+
+| Operation | `lower` | `upper` | Median |
+|---|---|---|---:|
+| Initialize | `[]` | `[]` | - |
+| Add first 2 | `[-2]` | `[]` | - |
+| Add second 2 | `[-2]` | `[2]` | - |
+| Find | `[-2]` | `[2]` | 2.0 |
+
+Result: `2.0`
+
+## Time and space complexity
+
+- **Time:** `O(log n)` per insertion; `O(1)` per median query.
+- **Space:** `O(n)` for the two heaps.
+
+## Intuition
+
+Keep the lower half in a max-heap (represented by negated values) and the upper half in a min-heap. Balance their sizes so the lower heap has either the same number of values or one extra; the heap roots then provide the middle value(s).
+
+## Fully commented solution
+
+```python
+import heapq
+
+class MedianFinder:
+    def __init__(self):
+        # Negated values make lower behave as a max-heap; upper is a min-heap.
+        self.lower = []
+        self.upper = []
+
+    def addNum(self, num: int) -> None:
+        # Route the new value through lower, then move its largest value to upper.
+        heapq.heappush(self.lower, -num)
+        heapq.heappush(self.upper, -heapq.heappop(self.lower))
+
+        # Restore the size invariant: lower has the same size or one extra value.
+        if len(self.upper) > len(self.lower):
+            heapq.heappush(self.lower, -heapq.heappop(self.upper))
+
+    def findMedian(self) -> float:
+        if len(self.lower) > len(self.upper):
+            return -self.lower[0]
+        return (-self.lower[0] + self.upper[0]) / 2
+```
+
+# [321. Create Maximum Number](https://leetcode.com/problems/create-maximum-number/)
+
+**Difficulty:** Hard  |  **Pattern:** Greedy subsequences / lexicographic merge
+
+## Problem statement
+
+Given two digit arrays and `k`, choose `k` digits total while preserving the relative order of chosen digits from each array. Merge them to form the lexicographically largest possible number and return its digits.
+
+## Examples
+
+1. `nums1 = [3, 4, 6, 5]`, `nums2 = [9, 1, 2, 5, 8, 3]`, `k = 5` → `[9, 8, 6, 5, 3]`.
+2. `nums1 = [3, 4]`, `nums2 = [6, 5]`, `k = 3` → `[6, 5, 4]`.
+3. `nums1 = [6, 7]`, `nums2 = [6, 0, 4]`, `k = 5` → `[6, 7, 6, 0, 4]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def maxNumber(self, nums1: List[int], nums2: List[int], k: int) -> List[int]:
+```
+
+## Interview-grade solution
+
+```python
+from typing import List
+
+class Solution:
+    def maxNumber(self, nums1: List[int], nums2: List[int], k: int) -> List[int]:
+        best = []
+
+        for take in range(max(0, k - len(nums2)), min(k, len(nums1)) + 1):
+            first = self.pick(nums1, take)
+            second = self.pick(nums2, k - take)
+            candidate = self.merge(first, second)
+            best = max(best, candidate)
+
+        return best
+
+    def pick(self, nums: List[int], length: int) -> List[int]:
+        drop = len(nums) - length
+        stack = []
+        for value in nums:
+            while drop and stack and stack[-1] < value:
+                stack.pop()
+                drop -= 1
+            stack.append(value)
+        return stack[:length]
+
+    def merge(self, first: List[int], second: List[int]) -> List[int]:
+        result = []
+        while first or second:
+            if first > second:
+                result.append(first.pop(0))
+            else:
+                result.append(second.pop(0))
+        return result
+```
+
+## Dry run 1
+
+Input: `nums1 = [3, 4]`, `nums2 = [6, 5]`, `k = 3`
+
+| `take` from `nums1` | `first` picked | `second` picked | Merged candidate | `best` |
+|---:|---|---|---|---|
+| - | - | - | - | `[]` |
+| 1 | `[4]` | `[6, 5]` | `[6, 5, 4]` | `[6, 5, 4]` |
+| 2 | `[3, 4]` | `[6]` | `[6, 3, 4]` | `[6, 5, 4]` |
+
+Result: `[6, 5, 4]`
+
+## Dry run 2
+
+Input: `nums1 = [6, 7]`, `nums2 = [6, 0, 4]`, `k = 5`
+
+| Stage | `first` | `second` | Result / action |
+|---|---|---|---|
+| Choose split | `[6, 7]` | `[6, 0, 4]` | Take all digits because `k` equals total length |
+| Compare suffixes | `[6, 7]` | `[6, 0, 4]` | Equal leading 6s; `[6, 7]` is larger, so take from `first` |
+| Continue merge | `[7]` | `[6, 0, 4]` | Take 7, then append the remaining second suffix |
+
+Result: `[6, 7, 6, 0, 4]`
+
+## Dry run 3
+
+Input: `nums1 = [9, 1]`, `nums2 = [2, 5]`, `k = 2`
+
+| `take` from `nums1` | `first` picked | `second` picked | Candidate |
+|---:|---|---|---|
+| 0 | `[]` | `[2, 5]` | `[2, 5]` |
+| 1 | `[9]` | `[5]` | `[9, 5]` |
+| 2 | `[9, 1]` | `[]` | `[9, 1]` |
+
+Result: `[9, 5]`
+
+## Time and space complexity
+
+- **Time:** `O(k(m + n) + k^3)` with this parent implementation; it tries up to `k + 1` splits, and `merge` uses front removals that can cost `O(k^2)` per split.
+- **Space:** `O(m + n + k)` for picked subsequences, stacks, and candidate/result lists.
+
+## Intuition
+
+Try each feasible division of the `k` selected digits between the two arrays. For each side, a monotonic stack chooses its lexicographically largest subsequence of the required length. Then repeatedly take from the lexicographically larger remaining suffix so the merged sequence is maximized.
+
+## Fully commented solution
+
+```python
+from typing import List
+
+class Solution:
+    def maxNumber(self, nums1: List[int], nums2: List[int], k: int) -> List[int]:
+        best = []
+
+        # Every valid split takes some digits from each source while totaling k.
+        for take in range(max(0, k - len(nums2)), min(k, len(nums1)) + 1):
+            first = self.pick(nums1, take)
+            second = self.pick(nums2, k - take)
+            candidate = self.merge(first, second)
+            best = max(best, candidate)
+
+        return best
+
+    def pick(self, nums: List[int], length: int) -> List[int]:
+        # Drop smaller preceding digits when enough later digits remain to fill the subsequence.
+        drop = len(nums) - length
+        stack = []
+        for value in nums:
+            while drop and stack and stack[-1] < value:
+                stack.pop()
+                drop -= 1
+            stack.append(value)
+        return stack[:length]
+
+    def merge(self, first: List[int], second: List[int]) -> List[int]:
+        result = []
+        while first or second:
+            # Compare remaining suffixes, not only their first digits, to break ties correctly.
+            if first > second:
+                result.append(first.pop(0))
+            else:
+                result.append(second.pop(0))
+        return result
+```
+
+# [360. Sort Transformed Array](https://leetcode.com/problems/sort-transformed-array/)
+
+**Difficulty:** Medium  |  **Pattern:** Sorted endpoints / quadratic transformation
+
+## Problem statement
+
+Given a sorted array and coefficients `a`, `b`, and `c`, transform every value using `a*x^2 + b*x + c` and return the transformed values in sorted order.
+
+## Examples
+
+1. `nums = [-4, -2, 2, 4]`, `a = 1`, `b = 3`, `c = 5` → `[3, 9, 15, 33]`.
+2. `nums = [-4, -2, 2, 4]`, `a = -1`, `b = 0`, `c = 0` → `[-16, -16, -4, -4]`.
+3. `nums = []`, `a = 1`, `b = 0`, `c = 0` → `[]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def sortTransformedArray(self, nums: List[int], a: int, b: int, c: int) -> List[int]:
+```
+
+## Interview-grade solution
+
+```python
+from typing import List
+
+class Solution:
+    def sortTransformedArray(self, nums: List[int], a: int, b: int, c: int) -> List[int]:
+        def transform(value):
+            return a * value * value + b * value + c
+
+        result = [0] * len(nums)
+        left, right = 0, len(nums) - 1
+
+        if a >= 0:
+            index = len(nums) - 1
+            while left <= right:
+                left_value = transform(nums[left])
+                right_value = transform(nums[right])
+                if left_value > right_value:
+                    result[index] = left_value
+                    left += 1
+                else:
+                    result[index] = right_value
+                    right -= 1
+                index -= 1
+        else:
+            index = 0
+            while left <= right:
+                left_value = transform(nums[left])
+                right_value = transform(nums[right])
+                if left_value < right_value:
+                    result[index] = left_value
+                    left += 1
+                else:
+                    result[index] = right_value
+                    right -= 1
+                index += 1
+
+        return result
+```
+
+## Dry run 1
+
+Input: `nums = [-4, -2, 2, 4]`, `a = 1`, `b = 3`, `c = 5`
+
+| `left` | `right` | Transformed endpoints | Write position | `result` |
+|---:|---:|---|---:|---|
+| - | - | - | - | Initialize `[0, 0, 0, 0]` |
+| 0 | 3 | 9, 33 | 3 | `[0, 0, 0, 33]` |
+| 0 | 2 | 9, 15 | 2 | `[0, 0, 15, 33]` |
+| 0 | 1 | 9, 3 | 1 | `[0, 9, 15, 33]` |
+| 1 | 1 | 3, 3 | 0 | `[3, 9, 15, 33]` |
+
+Result: `[3, 9, 15, 33]`
+
+## Dry run 2
+
+Input: `nums = [-4, -2, 2, 4]`, `a = -1`, `b = 0`, `c = 0`
+
+| `left` | `right` | Transformed endpoints | Write position | `result` |
+|---:|---:|---|---:|---|
+| - | - | - | - | Initialize `[0, 0, 0, 0]` |
+| 0 | 3 | -16, -16 | 0 | `[-16, 0, 0, 0]` |
+| 0 | 2 | -16, -4 | 1 | `[-16, -16, 0, 0]` |
+| 1 | 2 | -4, -4 | 2 | `[-16, -16, -4, 0]` |
+| 1 | 1 | -4, -4 | 3 | `[-16, -16, -4, -4]` |
+
+Result: `[-16, -16, -4, -4]`
+
+## Dry run 3
+
+Input: `nums = []`, `a = 1`, `b = 0`, `c = 0`
+
+| Stage | `left` | `right` | `result` | Action |
+|---|---:|---:|---|---|
+| Initialize | 0 | -1 | `[]` | Both loops are skipped |
+
+Result: `[]`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each endpoint is transformed and consumed once.
+- **Space:** `O(n)` for the result array.
+
+## Intuition
+
+For a quadratic, transformed values at the ends are the extreme candidates. If `a >= 0`, take the larger endpoint and fill the result from right to left; if `a < 0`, take the smaller endpoint and fill from left to right.
+
+## Fully commented solution
+
+```python
+from typing import List
+
+class Solution:
+    def sortTransformedArray(self, nums: List[int], a: int, b: int, c: int) -> List[int]:
+        def transform(value):
+            return a * value * value + b * value + c
+
+        # Allocate the output once; endpoint choices fill it from the correct side.
+        result = [0] * len(nums)
+        left, right = 0, len(nums) - 1
+
+        if a >= 0:
+            # An upward-opening parabola has its largest transformed values at the ends.
+            index = len(nums) - 1
+            while left <= right:
+                left_value = transform(nums[left])
+                right_value = transform(nums[right])
+                if left_value > right_value:
+                    result[index] = left_value
+                    left += 1
+                else:
+                    result[index] = right_value
+                    right -= 1
+                index -= 1
+        else:
+            # A downward-opening parabola has its smallest transformed values at the ends.
+            index = 0
+            while left <= right:
+                left_value = transform(nums[left])
+                right_value = transform(nums[right])
+                if left_value < right_value:
+                    result[index] = left_value
+                    left += 1
+                else:
+                    result[index] = right_value
+                    right -= 1
+                index += 1
+
+        return result
+```
+
+# [392. Is Subsequence](https://leetcode.com/problems/is-subsequence/)
+
+**Difficulty:** Easy  |  **Pattern:** Greedy subsequence pointer
+
+## Problem statement
+
+Return whether `s` is a subsequence of `t`: the characters of `s` must appear in `t` in order, but need not be adjacent.
+
+## Examples
+
+1. `s = "abc"`, `t = "ahbgdc"` → `True`.
+2. `s = "axc"`, `t = "ahbgdc"` → `False`.
+3. `s = ""`, `t = "anything"` → `True`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def isSubsequence(self, s: str, t: str) -> bool:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def isSubsequence(self, s: str, t: str) -> bool:
+        i = 0
+        for character in t:
+            if i < len(s) and s[i] == character:
+                i += 1
+        return i == len(s)
+```
+
+## Dry run 1
+
+Input: `s = "abc"`, `t = "ahbgdc"`
+
+| `character` from `t` | `i` after update | Action |
+|---|---:|---|
+| - | 0 | Initialize the next required index in `s` |
+| `a` | 1 | Match `s[0]` |
+| `h` | 1 | Not the next required character |
+| `b` | 2 | Match `s[1]` |
+| `g` | 2 | Not the next required character |
+| `d` | 2 | Not the next required character |
+| `c` | 3 | Match `s[2]`; all of `s` was found |
+
+Result: `True`
+
+## Dry run 2
+
+Input: `s = "axc"`, `t = "ahbgdc"`
+
+| `character` from `t` | Next required `s[i]` | `i` after update |
+|---|---|---:|
+| - | `a` | 0 |
+| `a` | `x` | 1 |
+| `h` | `x` | 1 |
+| `b` | `x` | 1 |
+| `g` | `x` | 1 |
+| `d` | `x` | 1 |
+| `c` | `x` | 1 |
+
+Result: `False`
+
+## Dry run 3
+
+Input: `s = ""`, `t = "anything"`
+
+| Stage | `i` | Action |
+|---|---:|---|
+| Initialize | 0 | Empty `s` already has all of its characters matched |
+| Return | 0 | `i == len(s)` |
+
+Result: `True`
+
+## Time and space complexity
+
+- **Time:** `O(n)` for `n = len(t)`.
+- **Space:** `O(1)` extra space.
+
+## Intuition
+
+Scan `t` once and advance the pointer in `s` only when the next required character appears. If the pointer reaches the end of `s`, every character was matched in order.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def isSubsequence(self, s: str, t: str) -> bool:
+        # i always points to the next character that must be matched in s.
+        i = 0
+        for character in t:
+            if i < len(s) and s[i] == character:
+                i += 1
+        return i == len(s)
+```
+
+# [408. Valid Word Abbreviation](https://leetcode.com/problems/valid-word-abbreviation/)
+
+**Difficulty:** Easy  |  **Pattern:** Two-pointer parsing / numeric skips
+
+## Problem statement
+
+Determine whether `abbr` is a valid abbreviation of `word`. Letters must match literally; each positive integer in `abbr` skips that many characters in `word`. Numbers cannot have leading zeros.
+
+## Examples
+
+1. `word = "internationalization"`, `abbr = "i12iz4n"` → `True`.
+2. `word = "apple"`, `abbr = "a2e"` → `False`.
+3. `word = "a"`, `abbr = "01"` → `False`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def validWordAbbreviation(self, word: str, abbr: str) -> bool:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def validWordAbbreviation(self, word: str, abbr: str) -> bool:
+        word_index = 0
+        abbr_index = 0
+
+        while word_index < len(word) and abbr_index < len(abbr):
+            if abbr[abbr_index].isalpha():
+                if word[word_index] != abbr[abbr_index]:
+                    return False
+                word_index += 1
+                abbr_index += 1
+                continue
+
+            if abbr[abbr_index] == '0':
+                return False
+
+            number = 0
+            while abbr_index < len(abbr) and abbr[abbr_index].isdigit():
+                number = number * 10 + int(abbr[abbr_index])
+                abbr_index += 1
+            word_index += number
+
+        return word_index == len(word) and abbr_index == len(abbr)
+```
+
+## Dry run 1
+
+Input: `word = "internationalization"`, `abbr = "i12iz4n"`
+
+| Stage | `word_index` | `abbr_index` | Action |
+|---|---:|---:|---|
+| Initialize | 0 | 0 | Both pointers start at the beginning |
+| Match `i` | 1 | 1 | Literal matches |
+| Parse `12` | 13 | 3 | Skip 12 word characters |
+| Match `i` | 14 | 4 | Literal matches |
+| Match `z` | 15 | 5 | Literal matches |
+| Parse `4` | 19 | 6 | Skip four characters |
+| Match `n` | 20 | 7 | Both pointers reach their ends |
+
+Result: `True`
+
+## Dry run 2
+
+Input: `word = "apple"`, `abbr = "a2e"`
+
+| Stage | `word_index` | `abbr_index` | Action |
+|---|---:|---:|---|
+| Initialize | 0 | 0 | Start at both beginnings |
+| Match `a` | 1 | 1 | Literal matches |
+| Parse `2` | 3 | 2 | Skip `p`, `p` |
+| Compare `l` with `e` | 3 | 2 | Mismatch; return `False` |
+
+Result: `False`
+
+## Dry run 3
+
+Input: `word = "a"`, `abbr = "01"`
+
+| Stage | `word_index` | `abbr_index` | Action |
+|---|---:|---:|---|
+| Initialize | 0 | 0 | Both pointers start at the beginning |
+| Check leading digit | 0 | 0 | A numeric token beginning with `0` is invalid |
+
+Result: `False`
+
+## Time and space complexity
+
+- **Time:** `O(n + m)` for `n = len(word)` and `m = len(abbr)`.
+- **Space:** `O(1)` extra space.
+
+## Intuition
+
+Use one pointer for each string. Match letters directly; when a digit starts, parse the entire number and advance the word pointer by that amount. Leading zeroes are rejected because abbreviations must use positive skip counts without leading zeros.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def validWordAbbreviation(self, word: str, abbr: str) -> bool:
+        # Track the next unread position in each input.
+        word_index = 0
+        abbr_index = 0
+
+        while word_index < len(word) and abbr_index < len(abbr):
+            if abbr[abbr_index].isalpha():
+                if word[word_index] != abbr[abbr_index]:
+                    return False
+                word_index += 1
+                abbr_index += 1
+                continue
+
+            # A zero cannot begin a positive skip count.
+            if abbr[abbr_index] == '0':
+                return False
+
+            # Read a whole multi-digit skip value before moving through the word.
+            number = 0
+            while abbr_index < len(abbr) and abbr[abbr_index].isdigit():
+                number = number * 10 + int(abbr[abbr_index])
+                abbr_index += 1
+            word_index += number
+
+        # Both inputs must be consumed exactly; an overlong skip fails this check.
+        return word_index == len(word) and abbr_index == len(abbr)
+```
+
 ## Backlog: needs parent solution review
 
 - [611. Valid Triangle Number](https://leetcode.com/problems/valid-triangle-number/) - The parent implementation appears to undercount. For `[2, 2, 3, 4]`, it counts `2`, but there are `3` valid index triplets. Holding off on copying this solution until the parent source is reviewed.
