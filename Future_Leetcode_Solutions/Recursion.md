@@ -480,6 +480,487 @@ class Solution:
         return self.inorderTraversal(root.left) + [root.val] + self.inorderTraversal(root.right)
 ```
 
+# [100. Same Tree](https://leetcode.com/problems/same-tree/)
+
+**Difficulty:** Easy  |  **Pattern:** Tree recursion / paired subtree comparison
+
+## Problem statement
+
+Determine whether two binary trees are structurally identical and have the same value at every corresponding node. Return a boolean.
+
+## Examples
+
+1. `p = [1, 2, 3]`, `q = [1, 2, 3]` → `True`.
+2. `p = [1, 2]`, `q = [1, null, 2]` → `False`; the child structure differs.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def isSameTree(self, p: Optional[TreeNode], q: Optional[TreeNode]) -> bool:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def isSameTree(self, p: TreeNode | None, q: TreeNode | None) -> bool:
+        if not p and not q:
+            return True
+        if not p or not q or p.val != q.val:
+            return False
+        return self.isSameTree(p.left, q.left) and self.isSameTree(p.right, q.right)
+```
+
+## Dry run 1
+
+Input: `p = [1, 2, 3]`, `q = [1, 2, 3]`
+
+| Node pair | Check / recursive result | Result |
+|---|---|---|
+| `(1, 1)` | Values match; compare corresponding children | Pending |
+| `(2, 2)` | Values match; both child pairs are `(None, None)` | `True` |
+| `(3, 3)` | Values match; both child pairs are `(None, None)` | `True` |
+| `(1, 1)` | Left and right comparisons are both true | `True` |
+
+Result: `True`
+
+## Dry run 2
+
+Input: `p = [1, 2]`, `q = [1, null, 2]`
+
+| Node pair | Check / recursive result | Result |
+|---|---|---|
+| `(1, 1)` | Values match; compare corresponding children | Pending |
+| `(2, None)` | Exactly one node is missing | `False` |
+| `(1, 1)` | Left comparison is false; `and` short-circuits | `False` |
+
+Result: `False`
+
+## Dry run 3
+
+Input: `p = []`, `q = []`
+
+| Node pair | Check / result |
+|---|---|
+| `(None, None)` | Both trees are empty at this position; return `True` |
+
+Result: `True`
+
+## Time and space complexity
+
+- **Time:** `O(n)` for trees with the same structure; each corresponding node pair is checked once.
+- **Space:** `O(h)` for recursion, where `h` is the maximum tree height.
+
+## Intuition
+
+Two trees are identical only if the roots match and both corresponding child pairs are identical. The paired recursion handles structural differences directly: two missing nodes match, but one missing node or unequal values do not. This checks every relevant node once.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def isSameTree(self, p: TreeNode | None, q: TreeNode | None) -> bool:
+        if not p and not q:
+            # Matching empty positions preserve the same tree structure.
+            return True
+        if not p or not q or p.val != q.val:
+            # A missing counterpart or different value makes these subtrees unequal.
+            return False
+        # Both child pairs must match for the current subtrees to match.
+        return self.isSameTree(p.left, q.left) and self.isSameTree(p.right, q.right)
+```
+
+# [104. Maximum Depth of Binary Tree](https://leetcode.com/problems/maximum-depth-of-binary-tree/)
+
+**Difficulty:** Easy  |  **Pattern:** Tree recursion / combine child depths
+
+## Problem statement
+
+Return the maximum number of nodes along a path from the root down to any leaf. An empty tree has depth zero.
+
+## Examples
+
+1. `root = [3, 9, 20, null, null, 15, 7]` → `3`.
+2. `root = []` → `0`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def maxDepth(self, root: Optional[TreeNode]) -> int:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def maxDepth(self, root: TreeNode | None) -> int:
+        if not root:
+            return 0
+        return 1 + max(self.maxDepth(root.left), self.maxDepth(root.right))
+```
+
+## Dry run 1
+
+Input: `root = [3, 9, 20, null, null, 15, 7]`
+
+| Node / call | Left depth | Right depth | Returned depth |
+|---|---:|---:|---:|
+| `None` child | - | - | 0 |
+| `9` | 0 | 0 | `1 + max(0, 0) = 1` |
+| `15` | 0 | 0 | `1` |
+| `7` | 0 | 0 | `1` |
+| `20` | 1 | 1 | `1 + max(1, 1) = 2` |
+| `3` | 1 | 2 | `1 + max(1, 2) = 3` |
+
+Result: `3`
+
+## Dry run 2
+
+Input: `root = [1, null, 2, null, 3]`
+
+| Node / call | Left depth | Right depth | Returned depth |
+|---|---:|---:|---:|
+| `None` child | - | - | 0 |
+| `3` | 0 | 0 | 1 |
+| `2` | 0 | 1 | 2 |
+| `1` | 0 | 2 | 3 |
+
+Result: `3`
+
+## Dry run 3
+
+Input: `root = []`
+
+| `root` | Action / value |
+|---|---|
+| `None` | Base case returns depth 0 |
+
+Result: `0`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each node's depth is computed once.
+- **Space:** `O(h)` for the recursion stack, where `h` is tree height.
+
+## Intuition
+
+The depth of a node is one plus the larger depth of its two child subtrees. Return zero for an empty child, then combine the recursive answers with `max`. The longest root-to-leaf path is therefore found in one traversal.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def maxDepth(self, root: TreeNode | None) -> int:
+        if not root:
+            # An empty subtree contributes no nodes to any root-to-leaf path.
+            return 0
+        # Include this node, then follow whichever child has the greater depth.
+        return 1 + max(self.maxDepth(root.left), self.maxDepth(root.right))
+```
+
+# [226. Invert Binary Tree](https://leetcode.com/problems/invert-binary-tree/)
+
+**Difficulty:** Easy  |  **Pattern:** Tree recursion / swap mirrored subtrees
+
+## Problem statement
+
+Invert a binary tree by swapping the left and right child at every node. Return the root of the inverted tree.
+
+## Examples
+
+1. `root = [4, 2, 7, 1, 3, 6, 9]` → `[4, 7, 2, 9, 6, 3, 1]`.
+2. `root = [2, 1, 3]` → `[2, 3, 1]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def invertTree(self, root: Optional[TreeNode]) -> Optional[TreeNode]:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def invertTree(self, root: TreeNode | None) -> TreeNode | None:
+        if not root:
+            return None
+        root.left, root.right = self.invertTree(root.right), self.invertTree(root.left)
+        return root
+```
+
+## Dry run 1
+
+Input: `root = [4, 2, 7, 1, 3, 6, 9]`
+
+| Node | Inverted left subtree | Inverted right subtree | Action / result |
+|---:|---|---|---|
+| 1 | `None` | `None` | Leaf returns unchanged |
+| 3 | `None` | `None` | Leaf returns unchanged |
+| 2 | `[3]` | `[1]` | Swap its recursively inverted children |
+| 6 | `None` | `None` | Leaf returns unchanged |
+| 9 | `None` | `None` | Leaf returns unchanged |
+| 7 | `[9]` | `[6]` | Swap its recursively inverted children |
+| 4 | `[7, 9, 6]` | `[2, 3, 1]` | Swap the two inverted subtrees |
+
+Result: `[4, 7, 2, 9, 6, 3, 1]`
+
+## Dry run 2
+
+Input: `root = [2, 1, 3]`
+
+| Node | Inverted left subtree | Inverted right subtree | Action / result |
+|---:|---|---|---|
+| 1 | `None` | `None` | Return left leaf |
+| 3 | `None` | `None` | Return right leaf |
+| 2 | `[3]` | `[1]` | Swap the recursively returned children |
+
+Result: `[2, 3, 1]`
+
+## Dry run 3
+
+Input: `root = []`
+
+| `root` | Action / value |
+|---|---|
+| `None` | Base case returns `None` |
+
+Result: `[]`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; every node is visited once.
+- **Space:** `O(h)` for recursion, where `h` is tree height.
+
+## Intuition
+
+The inverse of a tree is formed by inverting each child subtree and then swapping their positions. Recursion handles the subtrees first; tuple assignment places the inverted original right subtree on the left and the inverted original left subtree on the right. The existing nodes are reused.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def invertTree(self, root: TreeNode | None) -> TreeNode | None:
+        if not root:
+            # An empty subtree has nothing to swap.
+            return None
+        # Invert both original children, then place them on opposite sides.
+        root.left, root.right = self.invertTree(root.right), self.invertTree(root.left)
+        return root
+```
+
+# [236. Lowest Common Ancestor of a Binary Tree](https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-tree/)
+
+**Difficulty:** Medium  |  **Pattern:** Tree recursion / propagate target matches
+
+## Problem statement
+
+Given a binary tree and two distinct nodes `p` and `q` that both exist in the tree, return their lowest common ancestor: the deepest node that has both targets as descendants, with a node counted as its own descendant.
+
+## Examples
+
+1. In `root = [3, 5, 1, 6, 2, 0, 8, null, null, 7, 4]`, for `p = 5`, `q = 1` → node `3`.
+2. In the same tree, for `p = 5`, `q = 4` → node `5`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def lowestCommonAncestor(self, root: TreeNode, p: TreeNode, q: TreeNode) -> TreeNode:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def lowestCommonAncestor(
+        self, root: TreeNode | None, p: TreeNode, q: TreeNode
+    ) -> TreeNode | None:
+        if not root or root == p or root == q:
+            return root
+
+        left = self.lowestCommonAncestor(root.left, p, q)
+        right = self.lowestCommonAncestor(root.right, p, q)
+        if left and right:
+            return root
+        return left if left else right
+```
+
+## Dry run 1
+
+Input: `p = 5`, `q = 1` in the example tree
+
+| Call node | Left result | Right result | Return / reason |
+|---:|---|---|---|
+| 5 | - | - | Matches `p`; return node 5 |
+| 1 | - | - | Matches `q`; return node 1 |
+| 3 | 5 | 1 | Both sides returned a target; node 3 is the LCA |
+
+Result: node `3`
+
+## Dry run 2
+
+Input: `p = 5`, `q = 4` in the example tree
+
+| Call node | Left result | Right result | Return / reason |
+|---:|---|---|---|
+| 5 | - | - | Matches `p`; return node 5 without searching below it |
+| 1 | `None` | `None` | Neither target is in this subtree |
+| 3 | 5 | `None` | Propagate the non-empty result; node 5 is the LCA |
+
+Result: node `5`
+
+## Dry run 3
+
+Input: root `1` with children `2` and `3`; `p = 2`, `q = 3`
+
+| Call node | Left result | Right result | Return / reason |
+|---:|---|---|---|
+| 2 | - | - | Matches `p`; return node 2 |
+| 3 | - | - | Matches `q`; return node 3 |
+| 1 | 2 | 3 | Both sides contain a target; return node 1 |
+
+Result: node `1`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each node is visited at most once.
+- **Space:** `O(h)` for the recursive call stack, where `h` is tree height.
+
+## Intuition
+
+Each recursive call returns either `None` when neither target is found, one target or ancestor when one side contains a match, or the current node when matches arrive from both sides. If the current node is `p` or `q`, return it immediately; the problem guarantees both targets exist, so the other target will be found in an ancestor's other branch or below this node.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def lowestCommonAncestor(
+        self, root: TreeNode | None, p: TreeNode, q: TreeNode
+    ) -> TreeNode | None:
+        if not root or root == p or root == q:
+            # Propagate an empty branch or a target node directly to its caller.
+            return root
+
+        # Ask each subtree whether it contains either target.
+        left = self.lowestCommonAncestor(root.left, p, q)
+        right = self.lowestCommonAncestor(root.right, p, q)
+        if left and right:
+            # Targets returned from opposite sides make this node their first shared ancestor.
+            return root
+        return left if left else right
+```
+
+# [543. Diameter of Binary Tree](https://leetcode.com/problems/diameter-of-binary-tree/)
+
+**Difficulty:** Easy  |  **Pattern:** Tree recursion / subtree heights
+
+## Problem statement
+
+Return the diameter of a binary tree: the number of edges on the longest path between any two nodes. The path does not need to pass through the root.
+
+## Examples
+
+1. `root = [1, 2, 3, 4, 5]` → `3`.
+2. `root = [1, 2]` → `1`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def diameterOfBinaryTree(self, root: Optional[TreeNode]) -> int:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def diameterOfBinaryTree(self, root: TreeNode | None) -> int:
+        best = 0
+
+        def height(node: TreeNode | None) -> int:
+            nonlocal best
+            if not node:
+                return 0
+            left = height(node.left)
+            right = height(node.right)
+            best = max(best, left + right)
+            return 1 + max(left, right)
+
+        height(root)
+        return best
+```
+
+## Dry run 1
+
+Input: `root = [1, 2, 3, 4, 5]`
+
+| Node | Left height | Right height | `best` after node | Height returned |
+|---:|---:|---:|---:|---:|
+| 4 | 0 | 0 | 0 | 1 |
+| 5 | 0 | 0 | 0 | 1 |
+| 2 | 1 | 1 | 2 | 2 |
+| 3 | 0 | 0 | 2 | 1 |
+| 1 | 2 | 1 | 3 | 3 |
+
+Result: `3` edges
+
+## Dry run 2
+
+Input: `root = [1, 2]`
+
+| Node | Left height | Right height | `best` after node | Height returned |
+|---:|---:|---:|---:|---:|
+| 2 | 0 | 0 | 0 | 1 |
+| 1 | 1 | 0 | 1 | 2 |
+
+Result: `1` edge
+
+## Dry run 3
+
+Input: `root = []`
+
+| `root` | Action / value |
+|---|---|
+| `None` | `height(None)` returns 0; `best` remains 0 |
+
+Result: `0`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each node's height is computed once.
+- **Space:** `O(h)` for recursion, where `h` is tree height.
+
+## Intuition
+
+At each node, the longest path passing through it has `left_height + right_height` edges. Update the global best with that value, then return only `1 + max(left_height, right_height)` to the parent because a path extending upward can use only one child branch. This single postorder traversal considers every possible turning point.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def diameterOfBinaryTree(self, root: TreeNode | None) -> int:
+        # Track the best path in edges; the longest path may not pass through the root.
+        best = 0
+
+        def height(node: TreeNode | None) -> int:
+            nonlocal best
+            if not node:
+                # Empty subtrees contribute zero edges to a path.
+                return 0
+            left = height(node.left)
+            right = height(node.right)
+            # A path turning here combines one downward path from each child.
+            best = max(best, left + right)
+            # A parent can extend through only the taller child branch.
+            return 1 + max(left, right)
+
+        height(root)
+        return best
+```
+
 ## Backlog: needs parent solution review
 
 - [70. Climbing Stairs](https://leetcode.com/problems/climbing-stairs/) — The parent uses uncached branching recursion, which has exponential runtime and is infeasible for the problem's `n` up to 45. Holding off on copying it because it is not suitable for LeetCode constraints.
