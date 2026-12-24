@@ -2518,3 +2518,518 @@ class Solution:
 
         return answer
 ```
+
+# [1763. Longest Nice Substring](https://leetcode.com/problems/longest-nice-substring/)
+
+**Difficulty:** Easy  |  **Pattern:** Divide and conquer / character set
+
+## Problem statement
+
+A substring is nice if every letter that appears has both its lowercase and uppercase forms present. Return the longest nice substring; if multiple answers have the same maximum length, return the leftmost one.
+
+## Examples
+
+1. `s = "YazaAay"` → `"aAa"`.
+2. `s = "Bb"` → `"Bb"`.
+3. `s = "c"` → `""`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def longestNiceSubstring(self, s: str) -> str:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def longestNiceSubstring(self, s: str) -> str:
+        if len(s) < 2:
+            return ""
+
+        characters = set(s)
+        if all(
+            char.lower() in characters and char.upper() in characters
+            for char in characters
+        ):
+            return s
+
+        for i, char in enumerate(s):
+            if char.lower() not in characters or char.upper() not in characters:
+                left = self.longestNiceSubstring(s[:i])
+                right = self.longestNiceSubstring(s[i + 1:])
+                return left if len(left) >= len(right) else right
+
+        return ""
+```
+
+## Dry run 1
+
+Input: `s = "YazaAay"`
+
+| Call input | First unpaired character | Split | Left result | Right result | Returned |
+|---|---|---|---|---|---|
+| `"YazaAay"` | `z` (`Z` is absent) | `"Ya"` / `"aAay"` | `""` | `"aAa"` | `"aAa"` |
+| `"Ya"` | `Y` (`y` is absent) | `""` / `"a"` | `""` | `""` | `""` |
+| `"aAay"` | `y` (`Y` is absent) | `"aAa"` / `""` | `"aAa"` | `""` | `"aAa"` |
+| `"aAa"` | - | Entire string is nice | - | - | `"aAa"` |
+
+Result: `"aAa"`
+
+## Dry run 2
+
+Input: `s = "Bb"`
+
+| `s` | `characters` | Check | Returned |
+|---|---|---|---|
+| `"Bb"` | `{'B', 'b'}` | Both cases exist for each letter | `"Bb"` |
+
+Result: `"Bb"`
+
+## Dry run 3
+
+Input: `s = "c"`
+
+| `s` | Length check | Returned |
+|---|---|---|
+| `"c"` | Length is less than 2 | `""` |
+
+Result: `""`
+
+## Time and space complexity
+
+- **Time:** `O(n^2)` worst case from repeated scans and substring splits.
+- **Space:** `O(n)` recursion depth; recursive substring copies and character sets can require `O(n^2)` total temporary space in the worst case.
+
+## Intuition
+
+If a character appears without its opposite case, no nice substring can cross that position. Split there and recursively solve both sides. If every character has both cases, the entire current string is already the longest nice substring for that call. Choosing the left result on ties preserves the leftmost answer.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def longestNiceSubstring(self, s: str) -> str:
+        # A nice substring needs at least two positions for a letter and its opposite case.
+        if len(s) < 2:
+            return ""
+
+        # Use membership checks to find letters whose opposite case is absent.
+        characters = set(s)
+        if all(
+            char.lower() in characters and char.upper() in characters
+            for char in characters
+        ):
+            # If every letter is paired, this whole substring is a valid candidate.
+            return s
+
+        for i, char in enumerate(s):
+            if char.lower() not in characters or char.upper() not in characters:
+                # No nice substring can cross this unpaired character, so solve each side.
+                left = self.longestNiceSubstring(s[:i])
+                right = self.longestNiceSubstring(s[i + 1:])
+                # Keep the left answer on ties to satisfy the leftmost-result requirement.
+                return left if len(left) >= len(right) else right
+
+        return ""
+```
+
+# [1876. Substrings of Size Three with Distinct Characters](https://leetcode.com/problems/substrings-of-size-three-with-distinct-characters/)
+
+**Difficulty:** Easy  |  **Pattern:** Fixed-size window / distinctness check
+
+## Problem statement
+
+Count the length-three contiguous substrings in `s` whose three characters are all different.
+
+## Examples
+
+1. `s = "xyzzaz"` → `1`.
+2. `s = "aababcabc"` → `4`.
+3. `s = "aaa"` → `0`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def countGoodSubstrings(self, s: str) -> int:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def countGoodSubstrings(self, s: str) -> int:
+        answer = 0
+
+        for right in range(2, len(s)):
+            if s[right] != s[right - 1] and s[right] != s[right - 2] and s[right - 1] != s[right - 2]:
+                answer += 1
+
+        return answer
+```
+
+## Dry run 1
+
+Input: `s = "xyzzaz"`
+
+| `right` | Three-character window | All distinct? | `answer` |
+|---:|---|---|---:|
+| - | - | - | 0 |
+| 2 | `"xyz"` | Yes | 1 |
+| 3 | `"yzz"` | No, repeated `z` | 1 |
+| 4 | `"zza"` | No, repeated `z` | 1 |
+| 5 | `"zaz"` | No, repeated `z` | 1 |
+
+Result: `1`
+
+## Dry run 2
+
+Input: `s = "aababcabc"`
+
+| `right` | Three-character window | All distinct? | `answer` |
+|---:|---|---|---:|
+| - | - | - | 0 |
+| 2 | `"aab"` | No | 0 |
+| 3 | `"aba"` | No | 0 |
+| 4 | `"bab"` | No | 0 |
+| 5 | `"abc"` | Yes | 1 |
+| 6 | `"bca"` | Yes | 2 |
+| 7 | `"cab"` | Yes | 3 |
+| 8 | `"abc"` | Yes | 4 |
+
+Result: `4`
+
+## Dry run 3
+
+Input: `s = "aaa"`
+
+| `right` | Three-character window | All distinct? | `answer` |
+|---:|---|---|---:|
+| - | - | - | 0 |
+| 2 | `"aaa"` | No | 0 |
+
+Result: `0`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; inspect each length-three window once.
+- **Space:** `O(1)` extra space.
+
+## Intuition
+
+Each possible length-three window is identified by its right endpoint. Compare the three characters pairwise; the window is good exactly when no pair is equal.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def countGoodSubstrings(self, s: str) -> int:
+        # Count windows that have exactly three positions and no repeated character.
+        answer = 0
+
+        for right in range(2, len(s)):
+            # Compare every pair in the current size-three window for distinctness.
+            if s[right] != s[right - 1] and s[right] != s[right - 2] and s[right - 1] != s[right - 2]:
+                answer += 1
+
+        return answer
+```
+
+# [1984. Minimum Difference Between Highest and Lowest of K Scores](https://leetcode.com/problems/minimum-difference-between-highest-and-lowest-of-k-scores/)
+
+**Difficulty:** Easy  |  **Pattern:** Sorting / fixed-size window
+
+## Problem statement
+
+Choose any `k` scores and return the smallest possible difference between the highest and lowest chosen scores.
+
+## Examples
+
+1. `nums = [9, 4, 1, 7]`, `k = 2` → `2`.
+2. `nums = [90, 100, 110, 120, 130]`, `k = 3` → `20`.
+3. `nums = [5]`, `k = 1` → `0`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def minimumDifference(self, nums: List[int], k: int) -> int:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def minimumDifference(self, nums: list[int], k: int) -> int:
+        nums.sort()
+        return min(nums[i + k - 1] - nums[i] for i in range(len(nums) - k + 1))
+```
+
+## Dry run 1
+
+Input: `nums = [9, 4, 1, 7]`, `k = 2`
+
+| Stage | Sorted scores | Window | Difference | `best` |
+|---|---|---|---:|---:|
+| Initialize | `[1, 4, 7, 9]` | - | - | - |
+| Check | `[1, 4, 7, 9]` | `[1, 4]` | 3 | 3 |
+| Check | `[1, 4, 7, 9]` | `[4, 7]` | 3 | 3 |
+| Check | `[1, 4, 7, 9]` | `[7, 9]` | 2 | 2 |
+
+Result: `2`
+
+## Dry run 2
+
+Input: `nums = [90, 100, 110, 120, 130]`, `k = 3`
+
+| Window | Difference | `best` |
+|---|---:|---:|
+| `[90, 100, 110]` | 20 | 20 |
+| `[100, 110, 120]` | 20 | 20 |
+| `[110, 120, 130]` | 20 | 20 |
+
+Result: `20`
+
+## Dry run 3
+
+Input: `nums = [5]`, `k = 1`
+
+| Stage | Window | Difference |
+|---|---|---:|
+| Sort | `[5]` | - |
+| Check | `[5]` | `5 - 5 = 0` |
+
+Result: `0`
+
+## Time and space complexity
+
+- **Time:** `O(n log n)` for sorting plus `O(n)` to inspect all size-`k` windows.
+- **Space:** `O(n)` worst-case temporary space for Python's in-place sort.
+- **Input behavior:** The parent solution sorts `nums` in place.
+
+## Intuition
+
+After sorting, the best group of `k` scores must be contiguous: any gap between selected scores can only widen the range. Check each consecutive window and minimize its last value minus its first.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def minimumDifference(self, nums: list[int], k: int) -> int:
+        # Sorting puts the scores in an order where minimum-range groups are contiguous.
+        nums.sort()
+        # For each size-k window, its endpoints are its minimum and maximum scores.
+        return min(nums[i + k - 1] - nums[i] for i in range(len(nums) - k + 1))
+```
+
+# [2269. Find the K-Beauty of a Number](https://leetcode.com/problems/find-the-k-beauty-of-a-number/)
+
+**Difficulty:** Easy  |  **Pattern:** Fixed-size digit window
+
+## Problem statement
+
+The k-beauty of `num` is the number of length-`k` substrings of its decimal representation that are nonzero divisors of `num`. Count every substring position separately.
+
+## Examples
+
+1. `num = 240`, `k = 2` → `2`.
+2. `num = 430043`, `k = 2` → `2`.
+3. `num = 10`, `k = 1` → `1`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def divisorSubstrings(self, num: int, k: int) -> int:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def divisorSubstrings(self, num: int, k: int) -> int:
+        digits = str(num)
+        answer = 0
+
+        for left in range(len(digits) - k + 1):
+            value = int(digits[left:left + k])
+            if value != 0 and num % value == 0:
+                answer += 1
+
+        return answer
+```
+
+## Dry run 1
+
+Input: `num = 240`, `k = 2`
+
+| `left` | Digit substring | `value` | Nonzero divisor? | `answer` |
+|---:|---|---:|---|---:|
+| - | - | - | - | 0 |
+| 0 | `"24"` | 24 | Yes (`240 % 24 == 0`) | 1 |
+| 1 | `"40"` | 40 | Yes (`240 % 40 == 0`) | 2 |
+
+Result: `2`
+
+## Dry run 2
+
+Input: `num = 430043`, `k = 2`
+
+| `left` | Digit substring | `value` | Nonzero divisor? | `answer` |
+|---:|---|---:|---|---:|
+| - | - | - | - | 0 |
+| 0 | `"43"` | 43 | Yes | 1 |
+| 1 | `"30"` | 30 | No | 1 |
+| 2 | `"00"` | 0 | No; zero is skipped | 1 |
+| 3 | `"04"` | 4 | No | 1 |
+| 4 | `"43"` | 43 | Yes | 2 |
+
+Result: `2`
+
+## Dry run 3
+
+Input: `num = 10`, `k = 1`
+
+| `left` | Digit substring | `value` | Nonzero divisor? | `answer` |
+|---:|---|---:|---|---:|
+| - | - | - | - | 0 |
+| 0 | `"1"` | 1 | Yes | 1 |
+| 1 | `"0"` | 0 | No; zero is skipped | 1 |
+
+Result: `1`
+
+## Time and space complexity
+
+- **Time:** `O(d * k)` where `d` is the number of decimal digits; each substring conversion may inspect `k` digits.
+- **Space:** `O(d)` for the decimal representation.
+
+## Intuition
+
+Enumerate each possible length-`k` digit window, convert it to an integer, and count it only if it is nonzero and divides `num`. Leading zeros are naturally handled by integer conversion, while zero must be skipped to avoid division by zero.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def divisorSubstrings(self, num: int, k: int) -> int:
+        # String form makes each contiguous decimal digit window easy to select.
+        digits = str(num)
+        # Count qualifying window positions, including repeated values at different positions.
+        answer = 0
+
+        for left in range(len(digits) - k + 1):
+            # Convert this k-digit slice; leading zeros become part of the integer value.
+            value = int(digits[left:left + k])
+            # Zero cannot divide num, so test nonzero before applying modulo.
+            if value != 0 and num % value == 0:
+                answer += 1
+
+        return answer
+```
+
+# [2379. Minimum Recolors to Get K Consecutive Black Blocks](https://leetcode.com/problems/minimum-recolors-to-get-k-consecutive-black-blocks/)
+
+**Difficulty:** Easy  |  **Pattern:** Fixed-size sliding window / minimize white count
+
+## Problem statement
+
+Given a string of black (`B`) and white (`W`) blocks, find the minimum number of white blocks that must be recolored so some contiguous group of `k` blocks is all black.
+
+## Examples
+
+1. `blocks = "WBBWWBBWBW"`, `k = 7` → `3`.
+2. `blocks = "WBWBBBW"`, `k = 2` → `0`.
+3. `blocks = "WWWW"`, `k = 3` → `3`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def minimumRecolors(self, blocks: str, k: int) -> int:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def minimumRecolors(self, blocks: str, k: int) -> int:
+        whites = sum(char == "W" for char in blocks[:k])
+        answer = whites
+
+        for right in range(k, len(blocks)):
+            whites += blocks[right] == "W"
+            whites -= blocks[right - k] == "W"
+            answer = min(answer, whites)
+
+        return answer
+```
+
+## Dry run 1
+
+Input: `blocks = "WBBWWBBWBW"`, `k = 7`
+
+| `right` | Incoming | Outgoing | Current window | `whites` | `answer` |
+|---:|---|---|---|---:|---:|
+| - | - | - | `"WBBWWBB"` | 3 | 3 |
+| 7 | `W` | `W` | `"BBWWBBW"` | 3 | 3 |
+| 8 | `B` | `B` | `"BWWBBWB"` | 3 | 3 |
+| 9 | `W` | `B` | `"WWBBWBW"` | 4 | 3 |
+
+Result: `3`
+
+## Dry run 2
+
+Input: `blocks = "WBWBBBW"`, `k = 2`
+
+| `right` | Incoming | Outgoing | Current window | `whites` | `answer` |
+|---:|---|---|---|---:|---:|
+| - | - | - | `"WB"` | 1 | 1 |
+| 2 | `W` | `W` | `"BW"` | 1 | 1 |
+| 3 | `B` | `B` | `"WB"` | 1 | 1 |
+| 4 | `B` | `W` | `"BB"` | 0 | 0 |
+| 5 | `B` | `B` | `"BB"` | 0 | 0 |
+| 6 | `W` | `B` | `"BW"` | 1 | 0 |
+
+Result: `0`
+
+## Dry run 3
+
+Input: `blocks = "WWWW"`, `k = 3`
+
+| `right` | Incoming | Outgoing | Current window | `whites` | `answer` |
+|---:|---|---|---|---:|---:|
+| - | - | - | `"WWW"` | 3 | 3 |
+| 3 | `W` | `W` | `"WWW"` | 3 | 3 |
+
+Result: `3`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; update the white count once per slide.
+- **Space:** `O(1)` extra space.
+
+## Intuition
+
+For any length-`k` window, every white block must be recolored and every black block can stay. Thus the number of recolors needed is exactly the white count. Maintain that count as each fixed-size window slides and return its minimum.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def minimumRecolors(self, blocks: str, k: int) -> int:
+        # Count recolors needed for the first complete window.
+        whites = sum(char == "W" for char in blocks[:k])
+        # The first window is a valid candidate for the minimum.
+        answer = whites
+
+        for right in range(k, len(blocks)):
+            # Add the incoming block if it is white.
+            whites += blocks[right] == "W"
+            # Remove the outgoing block's contribution if it was white.
+            whites -= blocks[right - k] == "W"
+            answer = min(answer, whites)
+
+        return answer
+```
