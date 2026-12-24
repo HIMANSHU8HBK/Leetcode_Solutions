@@ -2,22 +2,22 @@
 
 **Difficulty:** Easy  |  **Pattern:** Hash map / complement lookup
 
-## Problem statement
+### Problem statement
 
 Given an integer array and a target, return the indices of two distinct elements whose values add up to the target. Exactly one valid pair exists.
 
-## Examples
+### Examples
 
 1. `nums = [2, 7, 11, 15]`, `target = 9` → `[0, 1]` because `nums[0] + nums[1] = 9`.
 2. `nums = [3, 3]`, `target = 6` → `[0, 1]`; the equal values are at different indices.
 
-## Python 3 signature
+### Python 3 signature
 
 ```python
 def twoSum(self, nums: list[int], target: int) -> list[int]:
 ```
 
-## Interview-grade solution
+### Interview-grade solution
 
 ```python
 class Solution:
@@ -33,7 +33,7 @@ class Solution:
         return []
 ```
 
-## Dry run 1
+### Dry run 1
 
 Input: `nums = [2, 7, 11, 15]`, `target = 9`
 
@@ -43,7 +43,7 @@ Input: `nums = [2, 7, 11, 15]`, `target = 9`
 | 0 | 2 | 7 | `{}` | Add `2: 0` |
 | 1 | 7 | 2 | `{2: 0}` | Found `2`; return `[0, 1]` |
 
-## Dry run 2
+### Dry run 2
 
 Input: `nums = [3, 3]`, `target = 6`
 
@@ -53,7 +53,7 @@ Input: `nums = [3, 3]`, `target = 6`
 | 0 | 3 | 3 | `{}` | Add `3: 0` |
 | 1 | 3 | 3 | `{3: 0}` | Found earlier `3` at index 0; return `[0, 1]` |
 
-## Dry run 3
+### Dry run 3
 
 Input: `nums = [5, 1, 8, 3, 10, 4]`, `target = 14`
 
@@ -67,12 +67,12 @@ Input: `nums = [5, 1, 8, 3, 10, 4]`, `target = 14`
 | 4 | 10 | 4 | `{5: 0, 1: 1, 8: 2, 3: 3}` | Add `10: 4` |
 | 5 | 4 | 10 | `{5: 0, 1: 1, 8: 2, 3: 3, 10: 4}` | Found `10`; return `[4, 5]` |
 
-## Time and space complexity
+### Time and space complexity
 
 - **Time:** `O(n)` average, with one hash-map lookup per element.
 - **Space:** `O(n)` in the worst case for the stored values.
 
-## Intuition
+### Intuition
 
 For each value `x`, its partner must be `target - x`. A map lets us check in average `O(1)` time whether that complement appeared earlier. Looking up before inserting guarantees the two indices are distinct. Brute force checks every pair in `O(n^2)` time; this single pass reduces the time to `O(n)`.
 
@@ -80,22 +80,22 @@ For each value `x`, its partner must be `target - x`. A map lets us check in ave
 
 **Difficulty:** Easy  |  **Pattern:** Two pointers on a sorted array
 
-## Problem statement
+### Problem statement
 
 Given a sorted integer array and a target, find the two distinct elements that sum to the target. Return their positions using 1-based indexing. Exactly one pair exists.
 
-## Examples
+### Examples
 
 1. `numbers = [2, 7, 11, 15]`, `target = 9` → `[1, 2]`.
 2. `numbers = [2, 3, 4]`, `target = 6` → `[1, 3]`.
 
-## Python 3 signature
+### Python 3 signature
 
 ```python
 def twoSum(self, numbers: list[int], target: int) -> list[int]:
 ```
 
-## Interview-grade solution
+### Interview-grade solution
 
 ```python
 class Solution:
@@ -114,7 +114,7 @@ class Solution:
         return []
 ```
 
-## Dry run 1
+### Dry run 1
 
 Input: `numbers = [2, 7, 11, 15]`, `target = 9`
 
@@ -125,7 +125,7 @@ Input: `numbers = [2, 7, 11, 15]`, `target = 9`
 | 0 | 2 | 2 | 11 | 13 | Too large; decrement `right` |
 | 0 | 1 | 2 | 7 | 9 | Match; return `[1, 2]` |
 
-## Dry run 2
+### Dry run 2
 
 Input: `numbers = [2, 3, 4]`, `target = 6`
 
@@ -134,7 +134,7 @@ Input: `numbers = [2, 3, 4]`, `target = 6`
 | - | - | - | - | - | Initialize `left = 0`, `right = 2` |
 | 0 | 2 | 2 | 4 | 6 | Match; return `[1, 3]` |
 
-## Dry run 3
+### Dry run 3
 
 Input: `numbers = [1, 2, 4, 7, 11, 15, 20]`, `target = 18`
 
@@ -148,11 +148,11 @@ Input: `numbers = [1, 2, 4, 7, 11, 15, 20]`, `target = 18`
 | 2 | 4 | 4 | 11 | 15 | Too small; increment `left` |
 | 3 | 4 | 7 | 11 | 18 | Match; return `[4, 5]` |
 
-## Time and space complexity
+### Time and space complexity
 
 - **Time:** `O(n)`; each pointer moves inward at most `n` times total.
 - **Space:** `O(1)`; only the two pointers and current sum are stored.
 
-## Intuition
+### Intuition
 
 Start with the smallest and largest remaining values. If `total` is too small, moving `left` right is the only way to increase the sum; if it is too large, moving `right` left is the only way to decrease it. Sorted order lets each comparison discard one pointer position without missing a valid pair, avoiding the `O(n^2)` brute-force search.
