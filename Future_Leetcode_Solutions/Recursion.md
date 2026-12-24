@@ -3919,6 +3919,1211 @@ class Solution:
         return decode()
 ```
 
+# [439. Ternary Expression Parser](https://leetcode.com/problems/ternary-expression-parser/)
+
+**Difficulty:** Medium  |  **Pattern:** Recursive expression parsing
+
+## Problem statement
+
+Parse a valid ternary expression containing single-character operands and return its evaluated result. Ternary expressions associate from right to left.
+
+## Examples
+
+1. `expression = "T?2:3"` → `"2"`.
+2. `expression = "F?1:T?4:5"` → `"4"`.
+3. `expression = "T?T?F:5:3"` → `"F"`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def parseTernary(self, expression: str) -> str:
+```
+
+## State maintained
+
+`start` identifies the currently selected subexpression. A precomputed map identifies the colon paired with each question mark at the same nesting level.
+
+## Brute force
+
+Repeatedly substitute innermost ternary expressions. This rescans and rebuilds strings, while the expression can be evaluated directly from its nested structure.
+
+## Key observation
+
+The matching colon is the first colon at the question mark's nesting depth. Precompute these pairs once. Since each condition selects exactly one recursive branch, follow those tail-recursive choices in a loop to avoid Python call-depth limits.
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def parseTernary(self, expression: str) -> str:
+        question_stack = []
+        colon_for_question = {}
+        for index, character in enumerate(expression):
+            if character == '?':
+                question_stack.append(index)
+            elif character == ':':
+                question_index = question_stack.pop()
+                colon_for_question[question_index] = index
+
+        start = 0
+        while start + 1 < len(expression) and expression[start + 1] == '?':
+            colon = colon_for_question[start + 1]
+            if expression[start] == 'T':
+                start += 2
+            else:
+                start = colon + 1
+
+        return expression[start]
+```
+
+## Dry run 1
+
+Input: `expression = "T?2:3"`
+
+The `?` at index `1` matches the `:` at index `3`. Since the condition is `T`, evaluate the true branch beginning at index `2`.
+
+Result: `"2"`
+
+## Dry run 2
+
+Input: `expression = "F?1:T?4:5"`
+
+The outer condition is `F`, so skip its true branch and evaluate the nested expression `T?4:5`. Its condition is true, so the selected leaf is `4`.
+
+Result: `"4"`
+
+## Dry run 3
+
+Input: `expression = "T?T?F:5:3"`
+
+The outer condition selects `T?F:5`. That nested condition is true and selects `F`.
+
+Result: `"F"`
+
+## Time and space complexity
+
+- **Time:** `O(n)` to pair delimiters and evaluate the selected branches.
+- **Space:** `O(n)` for the pairing map and matching stack; branch evaluation uses `O(1)` extra space.
+
+## Intuition
+
+A ternary expression is a condition followed by two recursively structured branches. Pairing each `?` with its corresponding `:` avoids rescanning nested text. The recursive choice is tail-only, so a loop can evaluate the selected branch without building a deep Python call stack.
+
+## Cheat sheet
+
+Pair `?` and `:` by nesting depth; move to the true branch for `T`, otherwise move just after the matching colon.
+
+## Interview trigger
+
+Use recursive parsing when an expression contains nested operators whose branches have the same grammar as the full expression; tail-only branches can be followed iteratively to avoid stack limits.
+
+## Common mistakes
+
+- Splitting at the first colon, even when it belongs to a nested ternary.
+- Parsing the expression left-to-right without respecting right associativity.
+- Re-scanning the remaining suffix at every recursive level.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def parseTernary(self, expression: str) -> str:
+        question_stack = []
+        colon_for_question = {}
+        for index, character in enumerate(expression):
+            if character == '?':
+                question_stack.append(index)
+            elif character == ':':
+                # The nearest unmatched question mark owns this colon.
+                question_index = question_stack.pop()
+                colon_for_question[question_index] = index
+
+        start = 0
+        while start + 1 < len(expression) and expression[start + 1] == '?':
+            colon = colon_for_question[start + 1]
+            # Follow only the branch selected by the current condition.
+            if expression[start] == 'T':
+                start += 2
+            else:
+                start = colon + 1
+
+        return expression[start]
+```
+
+# [486. Predict the Winner](https://leetcode.com/problems/predict-the-winner/)
+
+**Difficulty:** Medium  |  **Pattern:** Memoized interval game recursion
+
+## Problem statement
+
+Two players alternately take a number from either end of `nums`. Both play optimally. Return whether the first player can finish with at least as many points as the second.
+
+## Examples
+
+1. `nums = [1,5,2]` → `False`.
+2. `nums = [1,5,233,7]` → `True`.
+3. `nums = [0]` → `True`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def predictTheWinner(self, nums: List[int]) -> bool:
+```
+
+## State maintained
+
+`difference(left, right)` is the best score advantage the current player can secure over the opponent using that interval.
+
+## Brute force
+
+Recursively explore both endpoint choices without caching. Many game sequences reach the same interval, so this repeats work exponentially.
+
+## Key observation
+
+After taking an endpoint, the opponent becomes the current player for the remaining interval. Subtract the opponent's best advantage from the value just taken.
+
+## Interview-grade solution
+
+```python
+from functools import lru_cache
+
+
+class Solution:
+    def predictTheWinner(self, nums: list[int]) -> bool:
+        @lru_cache(maxsize=None)
+        def difference(left: int, right: int) -> int:
+            if left == right:
+                return nums[left]
+
+            take_left = nums[left] - difference(left + 1, right)
+            take_right = nums[right] - difference(left, right - 1)
+            return max(take_left, take_right)
+
+        return difference(0, len(nums) - 1) >= 0
+```
+
+## Dry run 1
+
+Input: `nums = [1,5,2]`
+
+- Take `1`: the opponent can secure an advantage of `5 - 2 = 3`, leaving `1 - 3 = -2`.
+- Take `2`: the opponent can secure `5 - 1 = 4`, leaving `2 - 4 = -2`.
+
+The best possible difference is negative.
+
+Result: `False`
+
+## Dry run 2
+
+Input: `nums = [1,5,233,7]`
+
+Taking `1` leaves `[5,233,7]`, whose best advantage for the next player is `-221`; the resulting difference is `1 - (-221) = 222`. Taking `7` leaves `[1,5,233]`, whose best advantage is `229`, so that choice gives `7 - 229 = -222`. The first player chooses the better endpoint.
+
+Result: `True`
+
+## Dry run 3
+
+Input: `nums = [0]`
+
+The only interval has one value, so the score difference is `0`.
+
+Result: `True`
+
+## Time and space complexity
+
+- **Time:** `O(n^2)` memoized intervals.
+- **Space:** `O(n^2)` cache and `O(n)` recursion depth.
+
+## Intuition
+
+Keep one signed value rather than tracking both players' scores. Every move changes whose advantage is being measured, so the remaining interval's optimal difference is subtracted from the value taken.
+
+## Cheat sheet
+
+For either endpoint: `current advantage = picked value - opponent's best advantage`.
+
+## Interview trigger
+
+Use interval recursion when two optimal players repeatedly choose from either end of a sequence.
+
+## Common mistakes
+
+- Maximizing only the first player's raw score.
+- Adding the opponent's advantage instead of subtracting it.
+- Omitting memoization for repeated intervals.
+
+## Fully commented solution
+
+```python
+from functools import lru_cache
+
+
+class Solution:
+    def predictTheWinner(self, nums: list[int]) -> bool:
+        @lru_cache(maxsize=None)
+        def difference(left: int, right: int) -> int:
+            if left == right:
+                return nums[left]
+
+            # The next player becomes the perspective of the remaining interval.
+            take_left = nums[left] - difference(left + 1, right)
+            take_right = nums[right] - difference(left, right - 1)
+            return max(take_left, take_right)
+
+        # A nonnegative advantage means the first player can tie or win.
+        return difference(0, len(nums) - 1) >= 0
+```
+
+# [544. Output Contest Matches](https://leetcode.com/problems/output-contest-matches/)
+
+**Difficulty:** Medium  |  **Pattern:** Recursive tournament construction
+
+## Problem statement
+
+For `n` teams, pair the first and last teams, the second and second-last teams, and so on. Repeat this pairing on each round's bracket strings until one final match remains.
+
+## Examples
+
+1. `n = 2` → `"(1,2)"`.
+2. `n = 4` → `"((1,4),(2,3))"`.
+3. `n = 8` → `"(((1,8),(4,5)),((2,7),(3,6)))"`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def findContestMatch(self, n: int) -> str:
+```
+
+## State maintained
+
+`matches` contains each bracket string in the current round, in team order.
+
+## Brute force
+
+Repeatedly build and retain every round's arrays. The recursive construction is equally clear, and each team is combined once per round.
+
+## Key observation
+
+Every round pairs the outermost current entries, not adjacent entries. The resulting pair becomes one entry in the next round.
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def findContestMatch(self, n: int) -> str:
+        def combine(matches: list[str]) -> str:
+            if len(matches) == 1:
+                return matches[0]
+
+            next_round = []
+            for left in range(len(matches) // 2):
+                right = len(matches) - 1 - left
+                next_round.append(f"({matches[left]},{matches[right]})")
+            return combine(next_round)
+
+        matches = [
+            f"({team},{n + 1 - team})"
+            for team in range(1, n // 2 + 1)
+        ]
+        return combine(matches)
+```
+
+## Dry run 1
+
+Input: `n = 2`
+
+The first round has one pair, `(1,2)`, so the recursion is already at its base case.
+
+Result: `"(1,2)"`
+
+## Dry run 2
+
+Input: `n = 4`
+
+| Round | Matches |
+|---|---|
+| First | `(1,4)`, `(2,3)` |
+| Final | `((1,4),(2,3))` |
+
+Result: `"((1,4),(2,3))"`
+
+## Dry run 3
+
+Input: `n = 8`
+
+First round: `(1,8)`, `(2,7)`, `(3,6)`, `(4,5)`.
+
+Next round pairs the outside entries, producing `((1,8),(4,5))` and `((2,7),(3,6))`; pairing those yields the final bracket.
+
+Result: `"(((1,8),(4,5)),((2,7),(3,6)))"`
+
+## Time and space complexity
+
+- **Time:** `O(n log^2 n)` characters are emitted across the recursively constructed rounds.
+- **Space:** `O(n log^2 n)` in the worst case because earlier round strings remain referenced during recursive calls.
+
+## Intuition
+
+The base case is a single match string. Each recursive level turns the current round into a smaller list by pairing entries from opposite ends.
+
+## Cheat sheet
+
+Seed with mirrored teams; recursively pair the first and last current matches.
+
+## Interview trigger
+
+Use recursive construction when each round combines a symmetric set of current results into a smaller structure.
+
+## Common mistakes
+
+- Pairing adjacent entries rather than opposite ends.
+- Reversing the mirror order in later rounds.
+- Forgetting that `n` is a power of two, so each round has an even number of entries until the base case.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def findContestMatch(self, n: int) -> str:
+        def combine(matches: list[str]) -> str:
+            if len(matches) == 1:
+                return matches[0]
+
+            next_round = []
+            for left in range(len(matches) // 2):
+                right = len(matches) - 1 - left
+                # Opposite ends of the bracket meet in each match.
+                next_round.append(f"({matches[left]},{matches[right]})")
+            return combine(next_round)
+
+        # The opening round pairs the lowest and highest seed numbers.
+        matches = [
+            f"({team},{n + 1 - team})"
+            for team in range(1, n // 2 + 1)
+        ]
+        return combine(matches)
+```
+
+# [21. Merge Two Sorted Lists](https://leetcode.com/problems/merge-two-sorted-lists/)
+
+**Difficulty:** Easy  |  **Pattern:** Linked-list structural recursion
+
+## Problem statement
+
+Merge two sorted linked lists by reusing their nodes, and return the head of the merged sorted list.
+
+## Examples
+
+1. `list1 = [1,2,4]`, `list2 = [1,3,4]` → `[1,1,2,3,4,4]`.
+2. `list1 = []`, `list2 = []` → `[]`.
+3. `list1 = []`, `list2 = [0]` → `[0]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def mergeTwoLists(
+        self, list1: Optional[ListNode], list2: Optional[ListNode]
+    ) -> Optional[ListNode]:
+```
+
+## State maintained
+
+Each call receives two sorted suffixes and returns the head of their merged suffix.
+
+## Brute force
+
+Copy all values into an array, sort them, and build a new list. This uses extra space and ignores that both inputs are already sorted.
+
+## Key observation
+
+The smaller current head must be first in the merged suffix. Recursively merge its remaining nodes with the other list.
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def mergeTwoLists(
+        self, list1: Optional[ListNode], list2: Optional[ListNode]
+    ) -> Optional[ListNode]:
+        if not list1:
+            return list2
+        if not list2:
+            return list1
+
+        if list1.val <= list2.val:
+            list1.next = self.mergeTwoLists(list1.next, list2)
+            return list1
+
+        list2.next = self.mergeTwoLists(list1, list2.next)
+        return list2
+```
+
+## Dry run 1
+
+Input: `list1 = [1,2,4]`, `list2 = [1,3,4]`
+
+The equal `1` heads select `list1` first. The next comparisons select `list2`'s `1`, then `list1`'s `2`, `list2`'s `3`, and the remaining `4` nodes.
+
+Result: `[1,1,2,3,4,4]`
+
+## Dry run 2
+
+Input: `list1 = []`, `list2 = []`
+
+The first base case returns the empty second list.
+
+Result: `[]`
+
+## Dry run 3
+
+Input: `list1 = []`, `list2 = [0]`
+
+The first base case returns `list2` unchanged.
+
+Result: `[0]`
+
+## Time and space complexity
+
+- **Time:** `O(n + m)`; each node is selected once.
+- **Space:** `O(n + m)` recursion depth.
+
+## Intuition
+
+The smaller head is guaranteed to precede every remaining node in the other list. Keep that node, and let the recursive call solve the smaller suffix problem.
+
+## Cheat sheet
+
+Choose the smaller head; attach the recursive merge of the remaining suffixes.
+
+## Interview trigger
+
+Use structural recursion when sorted linked-list heads determine the next node in the answer.
+
+## Common mistakes
+
+- Returning a value instead of the selected node.
+- Forgetting to reassign the selected node's `next`.
+- Failing to return the nonempty suffix when the other list ends.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def mergeTwoLists(
+        self, list1: Optional[ListNode], list2: Optional[ListNode]
+    ) -> Optional[ListNode]:
+        if not list1:
+            return list2
+        if not list2:
+            return list1
+
+        if list1.val <= list2.val:
+            # Preserve the smaller head and connect it to the merged suffix.
+            list1.next = self.mergeTwoLists(list1.next, list2)
+            return list1
+
+        list2.next = self.mergeTwoLists(list1, list2.next)
+        return list2
+```
+
+# [203. Remove Linked List Elements](https://leetcode.com/problems/remove-linked-list-elements/)
+
+**Difficulty:** Easy  |  **Pattern:** Linked-list structural recursion
+
+## Problem statement
+
+Remove every node whose value equals `val` and return the resulting list's head.
+
+## Examples
+
+1. `head = [1,2,6,3,4,5,6]`, `val = 6` → `[1,2,3,4,5]`.
+2. `head = []`, `val = 1` → `[]`.
+3. `head = [7,7,7,7]`, `val = 7` → `[]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def removeElements(
+        self, head: Optional[ListNode], val: int
+    ) -> Optional[ListNode]:
+```
+
+## State maintained
+
+Each call returns the filtered version of the list beginning at `head`.
+
+## Brute force
+
+Repeatedly search for and remove matching nodes. This revisits list structure unnecessarily; one recursive pass can filter each suffix.
+
+## Key observation
+
+Filter `head.next` first. Then either discard `head` by returning the filtered suffix, or keep it and link it to that suffix.
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def removeElements(
+        self, head: Optional[ListNode], val: int
+    ) -> Optional[ListNode]:
+        if not head:
+            return None
+
+        head.next = self.removeElements(head.next, val)
+        return head.next if head.val == val else head
+```
+
+## Dry run 1
+
+Input: `head = [1,2,6,3,4,5,6]`, `val = 6`
+
+Unwinding from the tail removes the final `6`, keeps `5`, `4`, and `3`, removes the earlier `6`, then keeps `2` and `1`.
+
+Result: `[1,2,3,4,5]`
+
+## Dry run 2
+
+Input: `head = []`, `val = 1`
+
+The empty-list base case returns `None`.
+
+Result: `[]`
+
+## Dry run 3
+
+Input: `head = [7,7,7,7]`, `val = 7`
+
+Each call filters to an empty suffix, then discards its current `7`.
+
+Result: `[]`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each node is handled once.
+- **Space:** `O(n)` recursion depth.
+
+## Intuition
+
+The recursive result already contains only valid nodes from the tail. The current call has just one decision left: keep the current node or bypass it.
+
+## Cheat sheet
+
+Filter the suffix; return the suffix if the current node matches, otherwise reconnect and return the current node.
+
+## Interview trigger
+
+Use suffix recursion when each linked-list node can be retained or removed independently based on its value.
+
+## Common mistakes
+
+- Not assigning the recursive result back to `head.next`.
+- Removing a matching node without returning the filtered suffix.
+- Mishandling consecutive matching values at the head.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def removeElements(
+        self, head: Optional[ListNode], val: int
+    ) -> Optional[ListNode]:
+        if not head:
+            return None
+
+        # The suffix is already filtered before deciding whether this node stays.
+        head.next = self.removeElements(head.next, val)
+        return head.next if head.val == val else head
+```
+
+# [206. Reverse Linked List](https://leetcode.com/problems/reverse-linked-list/)
+
+**Difficulty:** Easy  |  **Pattern:** Linked-list structural recursion
+
+## Problem statement
+
+Reverse a singly linked list and return the new head.
+
+## Examples
+
+1. `head = [1,2,3,4,5]` → `[5,4,3,2,1]`.
+2. `head = [1,2]` → `[2,1]`.
+3. `head = []` → `[]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def reverseList(self, head: Optional[ListNode]) -> Optional[ListNode]:
+```
+
+## State maintained
+
+Each call reverses the suffix beginning at `head` and returns that suffix's new head.
+
+## Brute force
+
+Copy nodes into an array and rebuild in reverse order. This takes `O(n)` extra space and does not use the linked structure directly.
+
+## Key observation
+
+Once the tail is reversed, the old `head.next` is the new tail of that suffix. Reverse its link toward `head`, then detach `head` from its former successor.
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def reverseList(self, head: Optional[ListNode]) -> Optional[ListNode]:
+        if not head or not head.next:
+            return head
+
+        new_head = self.reverseList(head.next)
+        head.next.next = head
+        head.next = None
+        return new_head
+```
+
+## Dry run 1
+
+Input: `head = [1,2,3]`
+
+The recursive calls reach `3`. On the way back, `2.next.next = 2` creates `3 -> 2`; then `1.next.next = 1` creates `2 -> 1`. Each old forward link is cleared.
+
+Result: `[3,2,1]`
+
+## Dry run 2
+
+Input: `head = [1,2]`
+
+The base case returns node `2`; the caller points `2` back to `1` and clears `1.next`.
+
+Result: `[2,1]`
+
+## Dry run 3
+
+Input: `head = []`
+
+The base case returns `None` without changing any links.
+
+Result: `[]`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each node is visited once.
+- **Space:** `O(n)` recursion depth.
+
+## Intuition
+
+Let recursion reverse the tail first. During unwinding, the old forward edge can safely be reversed because its destination has already been processed.
+
+## Cheat sheet
+
+Reverse the tail; point the old successor back to the current node; clear the current forward link.
+
+## Interview trigger
+
+Use recursive structural decomposition when reversing a list by treating the tail as a smaller list.
+
+## Common mistakes
+
+- Returning `head` instead of the new head from the base case.
+- Forgetting to clear `head.next`, which creates a cycle.
+- Reversing the link before the recursive suffix is ready.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def reverseList(self, head: Optional[ListNode]) -> Optional[ListNode]:
+        if not head or not head.next:
+            return head
+
+        # The old tail becomes the head of the entire reversed list.
+        new_head = self.reverseList(head.next)
+        # Reverse the edge from the old successor back to this node.
+        head.next.next = head
+        # Detach the old forward edge so the new tail terminates.
+        head.next = None
+        return new_head
+```
+
+# [234. Palindrome Linked List](https://leetcode.com/problems/palindrome-linked-list/)
+
+**Difficulty:** Easy  |  **Pattern:** Recursive linked-list comparison
+
+## Problem statement
+
+Return whether a singly linked list reads the same forward and backward.
+
+## Examples
+
+1. `head = [1,2,2,1]` → `True`.
+2. `head = [1,2]` → `False`.
+3. `head = [1]` → `True`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def isPalindrome(self, head: Optional[ListNode]) -> bool:
+```
+
+## State maintained
+
+The recursive parameter walks from the head toward the tail. A mutable `front` reference advances from the head as calls unwind.
+
+## Brute force
+
+Copy all values into an array and compare mirrored indices. This is simple but uses `O(n)` auxiliary storage.
+
+## Key observation
+
+Recursion unwinds from tail to head, providing a right-to-left traversal. Compare each returning node with the current left-to-right `front` node.
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def isPalindrome(self, head: Optional[ListNode]) -> bool:
+        front = [head]
+
+        def compare(node: Optional[ListNode]) -> bool:
+            if not node:
+                return True
+            if not compare(node.next):
+                return False
+            if front[0].val != node.val:
+                return False
+            front[0] = front[0].next
+            return True
+
+        return compare(head)
+```
+
+## Dry run 1
+
+Input: `head = [1,2,2,1]`
+
+On unwind, compare the rightmost `1` with the leftmost `1`, then the right-side `2` with the left-side `2`. All mirrored pairs match.
+
+Result: `True`
+
+## Dry run 2
+
+Input: `head = [1,2]`
+
+The first comparison on unwind is right-side `2` against left-side `1`, so the mismatch propagates outward.
+
+Result: `False`
+
+## Dry run 3
+
+Input: `head = [1]`
+
+The only node compares with itself.
+
+Result: `True`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each node is visited once.
+- **Space:** `O(n)` recursion depth.
+
+## Intuition
+
+The call stack stores the forward traversal and unwinds in reverse order. A shared front pointer lets each return compare one symmetric pair without copying values.
+
+## Cheat sheet
+
+Recurse to the tail; compare on unwind against a shared pointer moving from the head.
+
+## Interview trigger
+
+Use recursion when a reverse traversal is needed but the data structure only supports forward links.
+
+## Common mistakes
+
+- Advancing the front pointer before comparing.
+- Failing to propagate an earlier mismatch.
+- Assuming recursion is constant-space; the call stack grows with the list.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def isPalindrome(self, head: Optional[ListNode]) -> bool:
+        front = [head]
+
+        def compare(node: Optional[ListNode]) -> bool:
+            if not node:
+                return True
+            if not compare(node.next):
+                # Do not let an outer match hide an inner mismatch.
+                return False
+
+            if front[0].val != node.val:
+                return False
+            front[0] = front[0].next
+            return True
+
+        return compare(head)
+```
+
+# [326. Power of Three](https://leetcode.com/problems/power-of-three/)
+
+**Difficulty:** Easy  |  **Pattern:** Mathematical recursion
+
+## Problem statement
+
+Return whether an integer is an exact power of three.
+
+## Examples
+
+1. `n = 27` → `True`.
+2. `n = 0` → `False`.
+3. `n = -3` → `False`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def isPowerOfThree(self, n: int) -> bool:
+```
+
+## State maintained
+
+The recursive argument is the candidate remaining after repeatedly removing factors of three.
+
+## Brute force
+
+Generate powers of three until reaching or exceeding `n`. Repeated division directly shrinks the candidate and handles invalid values cleanly.
+
+## Key observation
+
+A positive number is a power of three exactly when repeated exact division reaches `1`.
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def isPowerOfThree(self, n: int) -> bool:
+        if n == 1:
+            return True
+        if n <= 0 or n % 3 != 0:
+            return False
+        return self.isPowerOfThree(n // 3)
+```
+
+## Dry run 1
+
+Input: `n = 27`
+
+`27 -> 9 -> 3 -> 1`, so the base case is reached.
+
+Result: `True`
+
+## Dry run 2
+
+Input: `n = 0`
+
+Zero fails the positive-number guard and does not recurse.
+
+Result: `False`
+
+## Dry run 3
+
+Input: `n = -3`
+
+The negative candidate fails the guard.
+
+Result: `False`
+
+## Time and space complexity
+
+- **Time:** `O(log_3 n)` for positive `n`.
+- **Space:** `O(log_3 n)` recursion depth.
+
+## Intuition
+
+Every valid power can be reduced to `1` by exact division. A non-positive value or a value with a factor other than three cannot reach that base case.
+
+## Cheat sheet
+
+Accept `1`; reject non-positive or non-divisible values; otherwise recurse on `n // 3`.
+
+## Interview trigger
+
+Use a shrinking recursive definition when repeated division by a fixed factor characterizes membership.
+
+## Common mistakes
+
+- Accepting zero or negative values.
+- Using floating-point logarithms near exact powers.
+- Recursing when the division is not exact.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def isPowerOfThree(self, n: int) -> bool:
+        if n == 1:
+            return True
+        if n <= 0 or n % 3 != 0:
+            # These values cannot shrink to the positive base case.
+            return False
+        return self.isPowerOfThree(n // 3)
+```
+
+# [342. Power of Four](https://leetcode.com/problems/power-of-four/)
+
+**Difficulty:** Easy  |  **Pattern:** Mathematical recursion
+
+## Problem statement
+
+Return whether an integer is an exact power of four.
+
+## Examples
+
+1. `n = 16` → `True`.
+2. `n = 5` → `False`.
+3. `n = 1` → `True`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def isPowerOfFour(self, n: int) -> bool:
+```
+
+## State maintained
+
+The recursive argument is the candidate after removing one factor of four.
+
+## Brute force
+
+Generate powers of four and compare with `n`. Exact repeated division expresses the same check without separately tracking exponents.
+
+## Key observation
+
+A positive candidate is a power of four exactly when repeated division by four reaches `1` with no remainder.
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def isPowerOfFour(self, n: int) -> bool:
+        if n == 1:
+            return True
+        if n <= 0 or n % 4 != 0:
+            return False
+        return self.isPowerOfFour(n // 4)
+```
+
+## Dry run 1
+
+Input: `n = 16`
+
+`16 -> 4 -> 1`, so recursion reaches the base case.
+
+Result: `True`
+
+## Dry run 2
+
+Input: `n = 5`
+
+`5 % 4 != 0`, so the candidate is rejected immediately.
+
+Result: `False`
+
+## Dry run 3
+
+Input: `n = 1`
+
+The base case accepts one, corresponding to `4^0`.
+
+Result: `True`
+
+## Time and space complexity
+
+- **Time:** `O(log_4 n)` for positive `n`.
+- **Space:** `O(log_4 n)` recursion depth.
+
+## Intuition
+
+Repeated exact division removes one power of four at a time. Reaching `1` proves every factor was four; any remainder or non-positive value proves otherwise.
+
+## Cheat sheet
+
+Accept `1`; reject non-positive or non-divisible values; recurse on `n // 4`.
+
+## Interview trigger
+
+Use recursive factor reduction to test whether a number is a power of a fixed integer.
+
+## Common mistakes
+
+- Treating every power of two as a power of four.
+- Accepting zero or negative values.
+- Relying on floating-point logarithms.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def isPowerOfFour(self, n: int) -> bool:
+        if n == 1:
+            return True
+        if n <= 0 or n % 4 != 0:
+            # A valid power must remain positive and divisible at each step.
+            return False
+        return self.isPowerOfFour(n // 4)
+```
+
+# [2094. Finding 3-Digit Even Numbers](https://leetcode.com/problems/finding-3-digit-even-numbers/)
+
+**Difficulty:** Easy  |  **Pattern:** Backtracking over digit positions
+
+## Problem statement
+
+Use three distinct positions from `digits` to form every unique three-digit even number. The hundreds digit cannot be zero; return the results sorted.
+
+## Examples
+
+1. `digits = [2,1,3,0]` → `[102,120,130,132,210,230,302,310,312,320]`.
+2. `digits = [2,2,8,8,2]` → `[222,228,282,288,822,828,882]`.
+3. `digits = [3,7,5]` → `[]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def findEvenNumbers(self, digits: List[int]) -> List[int]:
+```
+
+## State maintained
+
+`used` tracks chosen input positions, `length` identifies the next place value, and `prefix` stores the number formed so far.
+
+## Brute force
+
+Generate all length-three permutations, then filter leading zeroes, odd last digits, and duplicate values. Backtracking applies the constraints as soon as each position is chosen.
+
+## Key observation
+
+The hundreds digit must be nonzero, and the units digit must be even. A set removes duplicate numbers formed from repeated digit values.
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def findEvenNumbers(self, digits: list[int]) -> list[int]:
+        answer = set()
+        used = [False] * len(digits)
+
+        def build(prefix: int, length: int) -> None:
+            if length == 3:
+                answer.add(prefix)
+                return
+
+            for index, digit in enumerate(digits):
+                if used[index]:
+                    continue
+                if length == 0 and digit == 0:
+                    continue
+                if length == 2 and digit % 2 != 0:
+                    continue
+
+                used[index] = True
+                build(prefix * 10 + digit, length + 1)
+                used[index] = False
+
+        build(0, 0)
+        return sorted(answer)
+```
+
+## Dry run 1
+
+Input: `digits = [2,1,3,0]`
+
+Valid units digits are `0` and `2`; leading zero is rejected. Backtracking forms each valid three-position arrangement, and the set retains ten unique results.
+
+Result: `[102,120,130,132,210,230,302,310,312,320]`
+
+## Dry run 2
+
+Input: `digits = [2,2,8,8,2]`
+
+Repeated input positions can form the same number in several ways. The set deduplicates them, leaving all valid arrangements that end in `2` or `8`.
+
+Result: `[222,228,282,288,822,828,882]`
+
+## Dry run 3
+
+Input: `digits = [3,7,5]`
+
+There is no even digit available for the units place, so every path is rejected before a three-digit number is completed.
+
+Result: `[]`
+
+## Time and space complexity
+
+- **Time:** `O(n^3)` in the worst case, with `O(n)` candidate iteration per recursion level.
+- **Space:** `O(n)` for the recursion path and used-position array, plus the unique results.
+
+## Intuition
+
+Choose positions one place at a time, marking each used position until the number has three digits. Pruning invalid first and last digits avoids exploring numbers that can never be answers.
+
+## Cheat sheet
+
+Use each position once; reject leading zero and odd units; deduplicate with a set; sort at the end.
+
+## Interview trigger
+
+Use backtracking when selecting a fixed number of input positions under local constraints, especially when duplicate values can create duplicate outputs.
+
+## Common mistakes
+
+- Reusing one input position more than once.
+- Rejecting duplicate digits by value before considering that they occupy distinct positions.
+- Forgetting the leading-zero or even-units constraints.
+- Returning an unsorted set-derived list.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def findEvenNumbers(self, digits: list[int]) -> list[int]:
+        answer = set()
+        used = [False] * len(digits)
+
+        def build(prefix: int, length: int) -> None:
+            if length == 3:
+                answer.add(prefix)
+                return
+
+            for index, digit in enumerate(digits):
+                if used[index]:
+                    continue
+                # Enforce the no-leading-zero and even-units rules early.
+                if length == 0 and digit == 0:
+                    continue
+                if length == 2 and digit % 2 != 0:
+                    continue
+
+                used[index] = True
+                build(prefix * 10 + digit, length + 1)
+                used[index] = False
+
+        build(0, 0)
+        return sorted(answer)
+```
+
 ## Backlog: needs parent solution review
 
 - [70. Climbing Stairs](https://leetcode.com/problems/climbing-stairs/) — The parent uses uncached branching recursion, which has exponential runtime and is infeasible for the problem's `n` up to 45. Holding off on copying it because it is not suitable for LeetCode constraints.
