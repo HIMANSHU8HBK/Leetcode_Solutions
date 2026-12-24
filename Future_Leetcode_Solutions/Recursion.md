@@ -5124,6 +5124,629 @@ class Solution:
         return sorted(answer)
 ```
 
+# [3304. Find the K-th Character in String Game I](https://leetcode.com/problems/find-the-k-th-character-in-string-game-i/)
+
+**Difficulty:** Easy  |  **Pattern:** Recursive expansion / binary popcount
+
+## Problem statement
+
+Start with `"a"`. Each operation appends a copy of the current word with every character advanced by one letter. Return the character at 1-based position `k`.
+
+## Examples
+
+1. `k = 5` → `"b"`.
+2. `k = 10` → `"c"`.
+3. `k = 1` → `"a"`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def kthCharacter(self, k: int) -> str:
+```
+
+## State maintained
+
+`index = k - 1` is the zero-based target position; each set bit records an appended-half choice and adds one character shift.
+
+## Brute force
+
+Generate and concatenate whole strings until they reach `k`. Their lengths double each operation, so this wastes time and memory when only one position is needed.
+
+## Key observation
+
+At each expansion, the appended half maps to the same position in the old word and adds one to that character. The number of such choices is `popcount(k - 1)`.
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def kthCharacter(self, k: int) -> str:
+        index = k - 1
+        shift = 0
+        while index:
+            shift += index & 1
+            index >>= 1
+        return chr(ord('a') + shift % 26)
+```
+
+## Dry run 1
+
+Input: `k = 5`
+
+`k - 1 = 4 = 100₂` has one set bit, so the character is shifted once from `a`.
+
+Result: `"b"`
+
+## Dry run 2
+
+Input: `k = 10`
+
+`k - 1 = 9 = 1001₂` has two set bits, so the character is shifted twice from `a`.
+
+Result: `"c"`
+
+## Dry run 3
+
+Input: `k = 1`
+
+`k - 1 = 0` has no set bits, so there is no shift.
+
+Result: `"a"`
+
+## Time and space complexity
+
+- **Time:** `O(log k)` to count the set bits.
+- **Space:** `O(1)`.
+
+## Intuition
+
+The generated word is never needed. The target's binary index describes which recursive half choices lead to it; every right-half choice contributes one shift.
+
+## Cheat sheet
+
+Convert to zero-based index; count its set bits; shift `a` by that amount modulo 26.
+
+## Interview trigger
+
+Use positional recursion or bit counting when a string is built by repeatedly doubling with a fixed transformation on each appended half.
+
+## Common mistakes
+
+- Counting bits in `k` instead of `k - 1`.
+- Building the exponentially growing word for a single-position query.
+- Forgetting that letters wrap around after `z`.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def kthCharacter(self, k: int) -> str:
+        index = k - 1
+        shift = 0
+        while index:
+            # Each appended-half choice contributes exactly one alphabet step.
+            shift += index & 1
+            index >>= 1
+        return chr(ord('a') + (shift % 26))
+```
+
+# [3483. Unique 3-Digit Even Numbers](https://leetcode.com/problems/unique-3-digit-even-numbers/)
+
+**Difficulty:** Easy  |  **Pattern:** Backtracking with duplicate values
+
+## Problem statement
+
+Return the number of unique three-digit even numbers that can be formed from the available digit positions, without reusing a position or placing zero in the hundreds place.
+
+## Examples
+
+1. `digits = [2,1,3,0]` → `10`.
+2. `digits = [2,2,2]` → `1`.
+3. `digits = [3,7,5]` → `0`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def totalNumbers(self, digits: List[int]) -> int:
+```
+
+## State maintained
+
+`used` marks input positions already selected, `length` identifies the next place value, and `prefix` stores the partial number. A set contains completed unique values.
+
+## Brute force
+
+Enumerate every three-position permutation, then filter leading zeroes, odd last digits, and duplicate values. Backtracking applies the constraints before exploring deeper choices.
+
+## Key observation
+
+Equal digits at different indices are distinct usable positions, but may form the same final number. Track positions separately and deduplicate only completed numbers.
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def totalNumbers(self, digits: list[int]) -> int:
+        answer = set()
+        used = [False] * len(digits)
+
+        def build(prefix: int, length: int) -> None:
+            if length == 3:
+                answer.add(prefix)
+                return
+
+            for index, digit in enumerate(digits):
+                if used[index]:
+                    continue
+                if length == 0 and digit == 0:
+                    continue
+                if length == 2 and digit % 2 != 0:
+                    continue
+
+                used[index] = True
+                build(prefix * 10 + digit, length + 1)
+                used[index] = False
+
+        build(0, 0)
+        return len(answer)
+```
+
+## Dry run 1
+
+Input: `digits = [2,1,3,0]`
+
+The units digit can be `0` or `2`; the hundreds digit cannot be `0`. Backtracking forms ten distinct valid numbers.
+
+Result: `10`
+
+## Dry run 2
+
+Input: `digits = [2,2,2]`
+
+The three positions are all usable, but every arrangement produces the same number.
+
+Result: `1`
+
+## Dry run 3
+
+Input: `digits = [3,7,5]`
+
+No available digit is even, so no path can complete a valid units place.
+
+Result: `0`
+
+## Time and space complexity
+
+- **Time:** `O(n^3)` in the worst case; there are three choices with up to `n` candidates each.
+- **Space:** `O(n)` for the used-position array and recursion path, plus the set of unique results.
+
+## Intuition
+
+Build exactly three places from distinct indices. The local constraints prune invalid candidates, and the set handles repeated digit values without discarding usable positions.
+
+## Cheat sheet
+
+Choose indices, not values; reject leading zero and odd units; count a set of completed numbers.
+
+## Interview trigger
+
+Use backtracking when selecting a fixed-size arrangement from input positions with local placement rules and duplicate values.
+
+## Common mistakes
+
+- Marking a digit value as used and losing valid duplicates.
+- Reusing one index more than once.
+- Allowing a leading zero or odd final digit.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def totalNumbers(self, digits: list[int]) -> int:
+        answer = set()
+        used = [False] * len(digits)
+
+        def build(prefix: int, length: int) -> None:
+            if length == 3:
+                answer.add(prefix)
+                return
+
+            for index, digit in enumerate(digits):
+                if used[index]:
+                    continue
+                # Apply place-specific rules before recursing.
+                if length == 0 and digit == 0:
+                    continue
+                if length == 2 and digit % 2 != 0:
+                    continue
+
+                used[index] = True
+                build(prefix * 10 + digit, length + 1)
+                used[index] = False
+
+        build(0, 0)
+        return len(answer)
+```
+
+# [776. Split BST](https://leetcode.com/problems/split-bst/)
+
+**Difficulty:** Medium  |  **Pattern:** BST structural recursion
+
+## Problem statement
+
+Split a BST into two trees: one containing values at most `target`, and the other containing values greater than `target`. Preserve the original relative tree structure and reuse the nodes.
+
+## Examples
+
+1. `root = [4,2,6,1,3,5,7]`, `target = 2` → `[[2,1],[4,3,6,5,7]]`.
+2. `root = [1]`, `target = 0` → `[[],[1]]`.
+3. `root = [1]`, `target = 1` → `[[1],[]]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def splitBST(
+        self, root: Optional[TreeNode], target: int
+    ) -> List[Optional[TreeNode]]:
+```
+
+## State maintained
+
+`root` is the current subtree being partitioned. Each call returns roots for the `<= target` and `> target` parts of that subtree.
+
+## Brute force
+
+Traverse all nodes, divide them into two collections, and rebuild both trees. This loses the original structure and performs unnecessary reconstruction.
+
+## Key observation
+
+BST ordering means only one child subtree can cross the threshold. Recurse into that child and reconnect the returned piece to the current root.
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def splitBST(
+        self, root: Optional[TreeNode], target: int
+    ) -> list[Optional[TreeNode]]:
+        if not root:
+            return [None, None]
+
+        if root.val <= target:
+            small_right, large = self.splitBST(root.right, target)
+            root.right = small_right
+            return [root, large]
+
+        small, large_left = self.splitBST(root.left, target)
+        root.left = large_left
+        return [small, root]
+```
+
+## Dry run 1
+
+Input: `root = [4,2,6,1,3,5,7]`, `target = 2`
+
+- At `4`, recurse left because `4 > 2`.
+- At `2`, recurse right because `2 <= 2`; its right subtree rooted at `3` belongs to the large side.
+- Reconnect `2` with left child `1` as the small tree; the remaining nodes form the large tree rooted at `4`.
+
+Result: `[[2,1],[4,3,6,5,7]]`
+
+## Dry run 2
+
+Input: `root = [1]`, `target = 0`
+
+Since `1 > 0`, split its empty left subtree and keep node `1` as the large root.
+
+Result: `[[],[1]]`
+
+## Dry run 3
+
+Input: `root = [1]`, `target = 1`
+
+Since `1 <= 1`, keep node `1` as the small root; its empty right subtree leaves no large tree.
+
+Result: `[[1],[]]`
+
+## Time and space complexity
+
+- **Time:** `O(h)`, where `h` is the tree height; only one root-to-leaf path is visited.
+- **Space:** `O(h)` recursion depth.
+
+## Intuition
+
+At each root, the BST invariant already classifies one full side. Only the child on the threshold-crossing side needs to be split, after which one link is repaired.
+
+## Cheat sheet
+
+If `root.val <= target`, split right; otherwise split left. Reattach the matching returned subtree.
+
+## Interview trigger
+
+Use structural recursion when a BST threshold partitions most of each subtree without inspecting every node.
+
+## Common mistakes
+
+- Recursing into both children even though BST ordering classifies one side entirely.
+- Reconnecting the wrong returned subtree.
+- Copying nodes instead of preserving the existing structure.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def splitBST(
+        self, root: Optional[TreeNode], target: int
+    ) -> list[Optional[TreeNode]]:
+        if not root:
+            return [None, None]
+
+        if root.val <= target:
+            # The left subtree is already small; only the right can cross the split.
+            small_right, large = self.splitBST(root.right, target)
+            root.right = small_right
+            return [root, large]
+
+        # The right subtree is already large; only the left can cross the split.
+        small, large_left = self.splitBST(root.left, target)
+        root.left = large_left
+        return [small, root]
+```
+
+# [894. All Possible Full Binary Trees](https://leetcode.com/problems/all-possible-full-binary-trees/)
+
+**Difficulty:** Medium  |  **Pattern:** Memoized divide and conquer
+
+## Problem statement
+
+Return every structurally unique full binary tree with exactly `n` nodes. Every node has value `0`; each node must have either zero or two children.
+
+## Examples
+
+1. `n = 1` → one single-node tree.
+2. `n = 3` → one root with two leaf children.
+3. `n = 5` → two distinct tree shapes.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def allPossibleFBT(self, n: int) -> List[Optional[TreeNode]]:
+```
+
+## State maintained
+
+`shapes(nodes)` memoizes immutable nested tuples representing all full-tree shapes of that size. `materialize(shape)` creates fresh tree nodes for a returned shape.
+
+## Brute force
+
+Enumerate all binary tree shapes and filter for the full-tree property. This creates many invalid structures and repeats the same subtree-size problems.
+
+## Key observation
+
+A full tree has an odd node count. Its root consumes one node, leaving odd-sized left and right subtrees whose sizes sum to `nodes - 1`.
+
+## Interview-grade solution
+
+```python
+from functools import lru_cache
+
+
+class Solution:
+    def allPossibleFBT(self, n: int) -> list[Optional[TreeNode]]:
+        @lru_cache(maxsize=None)
+        def shapes(nodes: int) -> tuple:
+            if nodes == 1:
+                return ((None, None),)
+            if nodes % 2 == 0:
+                return ()
+
+            result = []
+            for left_count in range(1, nodes, 2):
+                right_count = nodes - 1 - left_count
+                for left_shape in shapes(left_count):
+                    for right_shape in shapes(right_count):
+                        result.append((left_shape, right_shape))
+            return tuple(result)
+
+        def materialize(shape: tuple) -> TreeNode:
+            left_shape, right_shape = shape
+            left = materialize(left_shape) if left_shape is not None else None
+            right = materialize(right_shape) if right_shape is not None else None
+            return TreeNode(0, left, right)
+
+        return [materialize(shape) for shape in shapes(n)]
+```
+
+## Dry run 1
+
+Input: `n = 1`
+
+The base shape has no children, so materialization creates one leaf node.
+
+Result: one single-node tree.
+
+## Dry run 2
+
+Input: `n = 3`
+
+The root leaves two nodes. The only valid split is `1 + 1`, so both children are leaves.
+
+Result: one tree with a root and two leaf children.
+
+## Dry run 3
+
+Input: `n = 5`
+
+The root leaves four nodes. The valid splits are `1 + 3` and `3 + 1`, producing a deeper subtree on either the right or left.
+
+Result: two distinct tree shapes.
+
+## Time and space complexity
+
+- **Time:** `O(T * n)` to materialize the returned trees, where `T` is the number of full-tree shapes for `n`.
+- **Space:** `O(T * n)` for the output and memoized immutable shapes; the recursion depth is `O(n)`.
+
+## Intuition
+
+The root divides the node budget between two full subtrees. Memoize the possible shapes for each odd node count, then build independent `TreeNode` objects from each final shape so different returned trees never share mutable nodes.
+
+## Cheat sheet
+
+Even node count -> no trees; otherwise enumerate odd left/right sizes around one root and combine every pair of shapes.
+
+## Interview trigger
+
+Use memoized divide and conquer when generating all structures from all pairs of smaller structures.
+
+## Common mistakes
+
+- Including even-sized subtrees, which cannot be full.
+- Omitting asymmetric left/right size splits.
+- Reusing mutable `TreeNode` objects across different returned trees.
+
+## Fully commented solution
+
+```python
+from functools import lru_cache
+
+
+class Solution:
+    def allPossibleFBT(self, n: int) -> list[Optional[TreeNode]]:
+        @lru_cache(maxsize=None)
+        def shapes(nodes: int) -> tuple:
+            if nodes == 1:
+                return ((None, None),)
+            if nodes % 2 == 0:
+                return ()
+
+            result = []
+            for left_count in range(1, nodes, 2):
+                right_count = nodes - 1 - left_count
+                for left_shape in shapes(left_count):
+                    for right_shape in shapes(right_count):
+                        # Tuples are immutable, so cached shapes can be safely shared.
+                        result.append((left_shape, right_shape))
+            return tuple(result)
+
+        def materialize(shape: tuple) -> TreeNode:
+            left_shape, right_shape = shape
+            left = materialize(left_shape) if left_shape is not None else None
+            right = materialize(right_shape) if right_shape is not None else None
+            # Every returned tree receives its own mutable node objects.
+            return TreeNode(0, left, right)
+
+        return [materialize(shape) for shape in shapes(n)]
+```
+
+# [1265. Print Immutable Linked List in Reverse](https://leetcode.com/problems/print-immutable-linked-list-in-reverse/)
+
+**Difficulty:** Medium  |  **Pattern:** Linked-list recursion / postorder action
+
+## Problem statement
+
+Print the values of an immutable linked list in reverse order. The node interface provides `getNext()` and `printValue()`; links and values cannot be accessed or changed directly.
+
+## Examples
+
+1. `head = [1,2,3,4]` → prints `4 3 2 1`.
+2. `head = [7]` → prints `7`.
+3. `head = [2,5]` → prints `5 2`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def printLinkedListInReverse(self, head: 'ImmutableListNode') -> None:
+```
+
+## State maintained
+
+Each call holds the current immutable node and the suffix returned by `getNext()`. Printing is deferred until the recursive call finishes.
+
+## Brute force
+
+Copy values into a list and print that list backward. It works but uses `O(n)` extra storage and is unnecessary when the call stack already stores the forward path.
+
+## Key observation
+
+A recursive call reaches the tail first; calling `printValue()` after it returns naturally prints from tail to head.
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def printLinkedListInReverse(self, head: 'ImmutableListNode') -> None:
+        if not head:
+            return
+
+        self.printLinkedListInReverse(head.getNext())
+        head.printValue()
+```
+
+## Dry run 1
+
+Input: `head = [1,2,3]`
+
+Calls follow `1 -> 2 -> 3 -> None`. Unwinding invokes `printValue()` on `3`, then `2`, then `1`.
+
+Output: `3 2 1`
+
+## Dry run 2
+
+Input: `head = [7]`
+
+The recursive call on `None` returns immediately; the only node then prints.
+
+Output: `7`
+
+## Dry run 3
+
+Input: `head = [2,5]`
+
+The call reaches `5` before returning to `2`.
+
+Output: `5 2`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each node is visited once.
+- **Space:** `O(n)` recursion depth.
+
+## Intuition
+
+The immutable interface prevents reversing or collecting nodes in place. Postorder recursion delays the action until every node after the current one has been visited.
+
+## Cheat sheet
+
+Recurse through `getNext()` first; call `printValue()` on the way back.
+
+## Interview trigger
+
+Use postorder recursion when output must reverse a forward-only immutable structure.
+
+## Common mistakes
+
+- Printing before the recursive call, which preserves forward order.
+- Assuming fields such as `.next` or `.val` are accessible.
+- Trying to modify links on an immutable node.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def printLinkedListInReverse(self, head: 'ImmutableListNode') -> None:
+        if not head:
+            return
+
+        # Delay printing until the suffix has printed itself.
+        self.printLinkedListInReverse(head.getNext())
+        head.printValue()
+```
+
 ## Backlog: needs parent solution review
 
 - [70. Climbing Stairs](https://leetcode.com/problems/climbing-stairs/) — The parent uses uncached branching recursion, which has exponential runtime and is infeasible for the problem's `n` up to 45. Holding off on copying it because it is not suitable for LeetCode constraints.
