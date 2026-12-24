@@ -3003,6 +3003,907 @@ class Solution:
         return sum(is_prime)
 ```
 
+# [125. Valid Palindrome](https://leetcode.com/problems/valid-palindrome/)
+
+**Difficulty:** Easy  |  **Pattern:** Opposing pointers / filtered comparison
+
+## Problem statement
+
+Determine whether a string is a palindrome after ignoring non-alphanumeric characters and comparing letters without regard to case. An empty filtered string is a palindrome.
+
+## Examples
+
+1. `s = "A man, a plan, a canal: Panama"` → `True`.
+2. `s = "race a car"` → `False`.
+3. `s = "., "` → `True`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def isPalindrome(self, s: str) -> bool:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def isPalindrome(self, s: str) -> bool:
+        left, right = 0, len(s) - 1
+
+        while left < right:
+            while left < right and not s[left].isalnum():
+                left += 1
+            while left < right and not s[right].isalnum():
+                right -= 1
+            if s[left].lower() != s[right].lower():
+                return False
+            left += 1
+            right -= 1
+
+        return True
+```
+
+## Dry run 1
+
+Input: `s = "a, A"`
+
+| `left` | `right` | Characters compared | Action |
+|---:|---:|---|---|
+| 0 | 3 | `a`, `A` | Compare lowercase forms; they match, then move inward |
+| 1 | 2 | `,`, space | Skip the comma; the center compares to itself and cannot mismatch |
+| 3 | 1 | - | Pointers cross; return `True` |
+
+Result: `True`
+
+## Dry run 2
+
+Input: `s = "ab,ca"`
+
+| `left` | `right` | Characters compared | Action |
+|---:|---:|---|---|
+| 0 | 4 | `a`, `a` | Match; move inward |
+| 1 | 3 | `b`, `c` | Lowercase characters differ; return `False` |
+
+Result: `False`
+
+## Dry run 3
+
+Input: `s = "."`
+
+| `left` | `right` | Action |
+|---:|---:|---|
+| 0 | 0 | The loop is skipped because the single character is already the center |
+
+Result: `True`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each pointer moves inward across the string at most once.
+- **Space:** `O(1)` extra space.
+
+## Intuition
+
+Only alphanumeric characters affect the palindrome check. Advance each end past ignored characters, compare the next meaningful pair case-insensitively, and stop at the first mismatch or when the pointers meet.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def isPalindrome(self, s: str) -> bool:
+        # Compare the next eligible characters from the two ends of the string.
+        left, right = 0, len(s) - 1
+
+        while left < right:
+            # Ignore characters excluded from the palindrome definition.
+            while left < right and not s[left].isalnum():
+                left += 1
+            while left < right and not s[right].isalnum():
+                right -= 1
+            # Case folding makes uppercase and lowercase letters equivalent.
+            if s[left].lower() != s[right].lower():
+                return False
+            left += 1
+            right -= 1
+
+        return True
+```
+
+# [680. Valid Palindrome II](https://leetcode.com/problems/valid-palindrome-ii/)
+
+**Difficulty:** Easy  |  **Pattern:** Opposing pointers / one-skip retry
+
+## Problem statement
+
+Return `True` if a lowercase string can become a palindrome after deleting at most one character.
+
+## Examples
+
+1. `s = "aba"` → `True`.
+2. `s = "abca"` → `True`.
+3. `s = "abc"` → `False`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def validPalindrome(self, s: str) -> bool:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def validPalindrome(self, s: str) -> bool:
+        def is_palindrome(lo: int, hi: int) -> bool:
+            while lo < hi:
+                if s[lo] != s[hi]:
+                    return False
+                lo += 1
+                hi -= 1
+            return True
+
+        left, right = 0, len(s) - 1
+        while left < right:
+            if s[left] == s[right]:
+                left += 1
+                right -= 1
+            else:
+                return is_palindrome(left + 1, right) or is_palindrome(left, right - 1)
+        return True
+```
+
+## Dry run 1
+
+Input: `s = "abca"`
+
+| `left` | `right` | Characters | Action |
+|---:|---:|---|---|
+| 0 | 3 | `a`, `a` | Match; move inward |
+| 1 | 2 | `b`, `c` | First mismatch; try deleting either endpoint |
+| 2 | 2 | `c` | Skip `b`; remaining range is a palindrome |
+
+Result: `True`
+
+## Dry run 2
+
+Input: `s = "aba"`
+
+| `left` | `right` | Characters | Action |
+|---:|---:|---|---|
+| 0 | 2 | `a`, `a` | Match; move inward |
+| 1 | 1 | `b` | Pointers meet without a deletion |
+
+Result: `True`
+
+## Dry run 3
+
+Input: `s = "abc"`
+
+| Check | Remaining substring | Palindrome? |
+|---|---|---|
+| Initial | `"abc"` | Mismatch at `a` and `c` |
+| Delete left `a` | `"bc"` | No |
+| Delete right `c` | `"ab"` | No |
+
+Result: `False`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; at most two linear palindrome checks follow the first mismatch.
+- **Space:** `O(1)` extra space.
+
+## Intuition
+
+Matching outer characters are safe to keep. At the first mismatch, any valid solution must delete one of those two endpoints, so check both remaining ranges with a helper and accept if either is a palindrome.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def validPalindrome(self, s: str) -> bool:
+        def is_palindrome(lo: int, hi: int) -> bool:
+            # Verify a candidate range after using the one allowed deletion.
+            while lo < hi:
+                if s[lo] != s[hi]:
+                    return False
+                lo += 1
+                hi -= 1
+            return True
+
+        # Begin by comparing the outermost characters.
+        left, right = 0, len(s) - 1
+        while left < right:
+            if s[left] == s[right]:
+                left += 1
+                right -= 1
+            else:
+                # The first mismatch forces the only deletion to be one of these endpoints.
+                return is_palindrome(left + 1, right) or is_palindrome(left, right - 1)
+        return True
+```
+
+# [7. Reverse Integer](https://leetcode.com/problems/reverse-integer/)
+
+**Difficulty:** Medium  |  **Pattern:** Digit processing / overflow guard
+
+## Problem statement
+
+Reverse the decimal digits of a signed 32-bit integer. If the reversed value falls outside `[-2^31, 2^31 - 1]`, return `0`. Reversed leading zeros are omitted naturally.
+
+## Examples
+
+1. `x = 123` → `321`.
+2. `x = -120` → `-21`.
+3. `x = 1534236469` → `0` because the reversed value exceeds the 32-bit range.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def reverse(self, x: int) -> int:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def reverse(self, x: int) -> int:
+        sign = -1 if x < 0 else 1
+        x = abs(x)
+        result = 0
+
+        while x:
+            if result > (2**31 - 1) // 10:
+                return 0
+            result = result * 10 + x % 10
+            x //= 10
+
+        return sign * result
+```
+
+## Dry run 1
+
+Input: `x = 123`
+
+| `x` before | Digit | `result` after | `x` after |
+|---:|---:|---:|---:|
+| 123 | 3 | 3 | 12 |
+| 12 | 2 | 32 | 1 |
+| 1 | 1 | 321 | 0 |
+
+Result: `321`
+
+## Dry run 2
+
+Input: `x = -120`
+
+| Stage | `sign` | Magnitude `x` | `result` | Action |
+|---|---:|---:|---:|---|
+| Initialize | -1 | 120 | 0 | Save the sign and process the magnitude |
+| Digit 0 | -1 | 12 | 0 | Append trailing zero; result stays 0 |
+| Digit 2 | -1 | 1 | 2 | Append digit 2 |
+| Digit 1 | -1 | 0 | 21 | Append digit 1 |
+
+Result: `-21`
+
+## Dry run 3
+
+Input: `x = 1534236469`
+
+| Stage | `result` | Remaining `x` | Action |
+|---|---:|---:|---|
+| Initialize | 0 | 1534236469 | Sign is positive |
+| Process digits | 964632435 | 1 | The reversed prefix is still within the guard |
+| Overflow check | 964632435 | 1 | `result > (2**31 - 1) // 10`, so return `0` before appending the last digit |
+
+Result: `0`
+
+## Time and space complexity
+
+- **Time:** `O(log |x|)`; process each decimal digit once.
+- **Space:** `O(1)` extra space.
+
+## Intuition
+
+Peel off the final digit with modulo and append it to the result. Before multiplying the current result by ten, guard against exceeding the 32-bit positive limit; preserve the sign separately and reapply it after the digits are reversed.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def reverse(self, x: int) -> int:
+        # Keep the sign separate so digit extraction works on a non-negative magnitude.
+        sign = -1 if x < 0 else 1
+        x = abs(x)
+        # Accumulate reversed digits from least significant to most significant.
+        result = 0
+
+        while x:
+            # If another decimal shift would exceed the 32-bit bound, the answer is invalid.
+            if result > (2**31 - 1) // 10:
+                return 0
+            result = result * 10 + x % 10
+            x //= 10
+
+        return sign * result
+```
+
+# [121. Best Time to Buy and Sell Stock](https://leetcode.com/problems/best-time-to-buy-and-sell-stock/)
+
+**Difficulty:** Easy  |  **Pattern:** One-pass minimum / buy before sell
+
+## Problem statement
+
+Given daily stock prices, choose one day to buy and a later day to sell to maximize profit. Return `0` if no positive profit is possible.
+
+## Examples
+
+1. `prices = [7, 1, 5, 3, 6, 4]` → `5`.
+2. `prices = [7, 6, 4, 3, 1]` → `0`.
+3. `prices = [2, 4, 1]` → `2`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def maxProfit(self, prices: List[int]) -> int:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def maxProfit(self, prices: list[int]) -> int:
+        if not prices:
+            return 0
+
+        min_price = prices[0]
+        best = 0
+
+        for price in prices[1:]:
+            min_price = min(min_price, price)
+            best = max(best, price - min_price)
+
+        return best
+```
+
+## Dry run 1
+
+Input: `prices = [7, 1, 5, 3, 6, 4]`
+
+| `price` | `min_price` after update | `best` after update | Action |
+|---:|---:|---:|---|
+| - | 7 | 0 | Initialize from the first price |
+| 1 | 1 | 0 | New minimum; no profit yet |
+| 5 | 1 | 4 | Profit from buying at 1 |
+| 3 | 1 | 4 | Keep the prior best |
+| 6 | 1 | 5 | Improve profit to 5 |
+| 4 | 1 | 5 | Keep the prior best |
+
+Result: `5`
+
+## Dry run 2
+
+Input: `prices = [7, 6, 4, 3, 1]`
+
+| `price` | `min_price` | `best` |
+|---:|---:|---:|
+| - | 7 | 0 |
+| 6 | 6 | 0 |
+| 4 | 4 | 0 |
+| 3 | 3 | 0 |
+| 1 | 1 | 0 |
+
+Result: `0`
+
+## Dry run 3
+
+Input: `prices = [2, 4, 1]`
+
+| `price` | `min_price` | `best` |
+|---:|---:|---:|
+| - | 2 | 0 |
+| 4 | 2 | 2 |
+| 1 | 1 | 2 |
+
+Result: `2`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; inspect each price once.
+- **Space:** `O(n)` for the `prices[1:]` slice created by this parent implementation.
+
+## Intuition
+
+At each selling day, the best possible earlier buy is the minimum price seen so far. Update that minimum and compare the current price against it; this enforces buying before selling while tracking the best profit.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def maxProfit(self, prices: list[int]) -> int:
+        # No buy-and-sell pair exists in an empty price list.
+        if not prices:
+            return 0
+
+        # The first day is the earliest possible buy day.
+        min_price = prices[0]
+        # Zero is the best result when prices only decline.
+        best = 0
+
+        for price in prices[1:]:
+            # Keep the cheapest buy price available before or on this day.
+            min_price = min(min_price, price)
+            # Treat this day as a possible sell day after considering its price.
+            best = max(best, price - min_price)
+
+        return best
+```
+
+# [122. Best Time to Buy and Sell Stock II](https://leetcode.com/problems/best-time-to-buy-and-sell-stock-ii/)
+
+**Difficulty:** Medium  |  **Pattern:** Greedy adjacent gains
+
+## Problem statement
+
+Given daily stock prices, maximize profit by making as many transactions as desired, but complete a sale before buying again. Return the total profit.
+
+## Examples
+
+1. `prices = [7, 1, 5, 3, 6, 4]` → `7`.
+2. `prices = [1, 2, 3, 4, 5]` → `4`.
+3. `prices = [7, 6, 4, 3, 1]` → `0`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def maxProfit(self, prices: List[int]) -> int:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def maxProfit(self, prices: list[int]) -> int:
+        profit = 0
+        for i in range(1, len(prices)):
+            if prices[i] > prices[i - 1]:
+                profit += prices[i] - prices[i - 1]
+        return profit
+```
+
+## Dry run 1
+
+Input: `prices = [7, 1, 5, 3, 6, 4]`
+
+| `i` | Previous price | Current price | Added gain | `profit` |
+|---:|---:|---:|---:|---:|
+| - | - | - | - | 0 |
+| 1 | 7 | 1 | 0 | 0 |
+| 2 | 1 | 5 | 4 | 4 |
+| 3 | 5 | 3 | 0 | 4 |
+| 4 | 3 | 6 | 3 | 7 |
+| 5 | 6 | 4 | 0 | 7 |
+
+Result: `7`
+
+## Dry run 2
+
+Input: `prices = [1, 2, 3, 4, 5]`
+
+| `i` | Previous price | Current price | Added gain | `profit` |
+|---:|---:|---:|---:|---:|
+| - | - | - | - | 0 |
+| 1 | 1 | 2 | 1 | 1 |
+| 2 | 2 | 3 | 1 | 2 |
+| 3 | 3 | 4 | 1 | 3 |
+| 4 | 4 | 5 | 1 | 4 |
+
+Result: `4`
+
+## Dry run 3
+
+Input: `prices = [7, 6, 4, 3, 1]`
+
+| `i` | Previous price | Current price | Added gain | `profit` |
+|---:|---:|---:|---:|---:|
+| - | - | - | - | 0 |
+| 1 | 7 | 6 | 0 | 0 |
+| 2 | 6 | 4 | 0 | 0 |
+| 3 | 4 | 3 | 0 | 0 |
+| 4 | 3 | 1 | 0 | 0 |
+
+Result: `0`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; inspect each adjacent price pair once.
+- **Space:** `O(1)` extra space.
+
+## Intuition
+
+Every positive day-to-day rise can be captured as profit. Adding all positive adjacent differences is equivalent to buying before an increasing run and selling at its end, then repeating for later runs.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def maxProfit(self, prices: list[int]) -> int:
+        # Accumulate all profitable upward steps across the price sequence.
+        profit = 0
+        for i in range(1, len(prices)):
+            # A positive rise can be captured as a buy on the previous day and sell today.
+            if prices[i] > prices[i - 1]:
+                profit += prices[i] - prices[i - 1]
+        return profit
+```
+
+# [11. Container With Most Water](https://leetcode.com/problems/container-with-most-water/)
+
+**Difficulty:** Medium  |  **Pattern:** Opposing pointers / greedy boundary reduction
+
+## Problem statement
+
+Given non-negative heights at consecutive positions, choose two lines that with the x-axis hold the most water. The container's area is the distance between the lines multiplied by the shorter height.
+
+## Examples
+
+1. `height = [1, 8, 6, 2, 5, 4, 8, 3, 7]` → `49`.
+2. `height = [1, 1]` → `1`.
+3. `height = [1, 2, 1]` → `2`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def maxArea(self, height: List[int]) -> int:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def maxArea(self, height: list[int]) -> int:
+        left, right = 0, len(height) - 1
+        best = 0
+
+        while left < right:
+            width = right - left
+            best = max(best, min(height[left], height[right]) * width)
+
+            if height[left] <= height[right]:
+                left += 1
+            else:
+                right -= 1
+
+        return best
+```
+
+## Dry run 1
+
+Input: `height = [1, 8, 6, 2, 5, 4, 8, 3, 7]`
+
+| `left` | `right` | Heights | `width` | Area | `best` | Move |
+|---:|---:|---|---:|---:|---:|---|
+| - | - | - | - | - | 0 | Initialize at both ends |
+| 0 | 8 | 1, 7 | 8 | 8 | 8 | Move left (shorter side) |
+| 1 | 8 | 8, 7 | 7 | 49 | 49 | Move right |
+| 1 | 7 | 8, 3 | 6 | 18 | 49 | Move right |
+| 1 | 6 | 8, 8 | 5 | 40 | 49 | Move left on tie |
+| 2 | 6 | 6, 8 | 4 | 24 | 49 | Move left |
+| 3 | 6 | 2, 8 | 3 | 6 | 49 | Move left |
+| 4 | 6 | 5, 8 | 2 | 10 | 49 | Move left |
+| 5 | 6 | 4, 8 | 1 | 4 | 49 | Move left; pointers meet |
+
+Result: `49`
+
+## Dry run 2
+
+Input: `height = [1, 1]`
+
+| `left` | `right` | `width` | Area | `best` |
+|---:|---:|---:|---:|---:|
+| - | - | - | - | 0 |
+| 0 | 1 | 1 | 1 | 1 |
+
+Result: `1`
+
+## Dry run 3
+
+Input: `height = [1, 2, 1]`
+
+| `left` | `right` | Heights | `width` | Area | `best` | Move |
+|---:|---:|---|---:|---:|---:|---|
+| - | - | - | - | - | 0 | Initialize |
+| 0 | 2 | 1, 1 | 2 | 2 | 2 | Move left on tie |
+| 1 | 2 | 2, 1 | 1 | 1 | 2 | Move right; pointers meet |
+
+Result: `2`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each step moves one pointer inward.
+- **Space:** `O(1)` extra space.
+
+## Intuition
+
+Area is limited by the shorter wall. Moving the taller wall cannot improve the height bound and only reduces width, so discard the shorter wall and search for a taller replacement. Track the best area seen before each move.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def maxArea(self, height: list[int]) -> int:
+        # Begin with the widest possible container.
+        left, right = 0, len(height) - 1
+        # Keep the largest area found while reducing the candidate width.
+        best = 0
+
+        while left < right:
+            # The shorter wall sets the water height for this pair.
+            width = right - left
+            best = max(best, min(height[left], height[right]) * width)
+
+            # Only moving the shorter wall can possibly find a taller limiting boundary.
+            if height[left] <= height[right]:
+                left += 1
+            else:
+                right -= 1
+
+        return best
+```
+
+# [21. Merge Two Sorted Lists](https://leetcode.com/problems/merge-two-sorted-lists/)
+
+**Difficulty:** Easy  |  **Pattern:** Two-list merge / linked-list pointers
+
+## Problem statement
+
+Merge two sorted linked lists into one sorted linked list by reusing their nodes. Return the head of the merged list.
+
+## Examples
+
+1. `list1 = [1, 2, 4]`, `list2 = [1, 3, 4]` → `[1, 1, 2, 3, 4, 4]`.
+2. `list1 = []`, `list2 = [0, 2]` → `[0, 2]`.
+3. `list1 = [1, 2]`, `list2 = []` → `[1, 2]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def mergeTwoLists(self, list1: Optional[ListNode], list2: Optional[ListNode]) -> Optional[ListNode]:
+```
+
+## Interview-grade solution
+
+```python
+from typing import Optional
+
+class Solution:
+    def mergeTwoLists(self, list1: Optional[ListNode], list2: Optional[ListNode]) -> Optional[ListNode]:
+        dummy = ListNode(0)
+        tail = dummy
+
+        while list1 and list2:
+            if list1.val <= list2.val:
+                tail.next = list1
+                list1 = list1.next
+            else:
+                tail.next = list2
+                list2 = list2.next
+            tail = tail.next
+
+        tail.next = list1 if list1 else list2
+        return dummy.next
+```
+
+## Dry run 1
+
+Input: `list1 = [1, 2, 4]`, `list2 = [1, 3, 4]`
+
+| `list1` head | `list2` head | Appended node | Merged values |
+|---:|---:|---:|---|
+| - | - | - | Initialize dummy and tail |
+| 1 | 1 | 1 from `l1` | `[1]` |
+| 2 | 1 | 1 from `l2` | `[1, 1]` |
+| 2 | 3 | 2 from `l1` | `[1, 1, 2]` |
+| 4 | 3 | 3 from `l2` | `[1, 1, 2, 3]` |
+| 4 | 4 | 4 from `l1` | `[1, 1, 2, 3, 4]` |
+| `None` | 4 | Attach remaining `l2` | `[1, 1, 2, 3, 4, 4]` |
+
+Result: `[1, 1, 2, 3, 4, 4]`
+
+## Dry run 2
+
+Input: `list1 = []`, `list2 = [0, 2]`
+
+| Stage | `list1` | `list2` | Action |
+|---|---|---|---|
+| Initialize | `None` | Node 0 | Create dummy and set tail to it |
+| Attach remainder | `None` | Node 0 | No comparison loop; connect `dummy.next` to `l2` |
+
+Result: `[0, 2]`
+
+## Dry run 3
+
+Input: `list1 = [1, 2]`, `list2 = []`
+
+| Stage | `list1` | `list2` | Action |
+|---|---|---|---|
+| Initialize | Node 1 | `None` | Create dummy and set tail to it |
+| Attach remainder | Node 1 | `None` | Connect tail to the remaining `l1` list |
+
+Result: `[1, 2]`
+
+## Time and space complexity
+
+- **Time:** `O(m + n)`; each node is consumed once.
+- **Space:** `O(1)` auxiliary space, reusing the input nodes.
+
+## Intuition
+
+Use a dummy head to simplify building the result. Repeatedly attach the smaller current node, advance that list, and move the tail. Once one list ends, attach the other remainder because it is already sorted.
+
+## Fully commented solution
+
+```python
+from typing import Optional
+
+class Solution:
+    def mergeTwoLists(self, list1: Optional[ListNode], list2: Optional[ListNode]) -> Optional[ListNode]:
+        # Provide a predecessor so the first selected node is attached uniformly.
+        dummy = ListNode(0)
+        tail = dummy
+
+        while list1 and list2:
+            if list1.val <= list2.val:
+                tail.next = list1
+                list1 = list1.next
+            else:
+                tail.next = list2
+                list2 = list2.next
+            # Advance the merged-list tail after attaching the smaller node.
+            tail = tail.next
+
+        # The remaining list is already sorted and can be appended as one chain.
+        tail.next = list1 if list1 else list2
+        return dummy.next
+```
+
+# [23. Merge k Sorted Lists](https://leetcode.com/problems/merge-k-sorted-lists/)
+
+**Difficulty:** Hard  |  **Pattern:** Min-heap / k-way merge
+
+## Problem statement
+
+Given `k` sorted linked lists, merge them into one sorted linked list by reusing the nodes. Return the head of the merged list.
+
+## Examples
+
+1. `lists = [[1, 4, 5], [1, 3, 4], [2, 6]]` → `[1, 1, 2, 3, 4, 4, 5, 6]`.
+2. `lists = []` → `[]`.
+3. `lists = [[]]` → `[]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def mergeKLists(self, lists: List[Optional[ListNode]]) -> Optional[ListNode]:
+```
+
+## Interview-grade solution
+
+```python
+import heapq
+from typing import List, Optional
+
+class Solution:
+    def mergeKLists(self, lists: List[Optional[ListNode]]) -> Optional[ListNode]:
+        heap = []
+
+        for i, head in enumerate(lists):
+            if head:
+                heapq.heappush(heap, (head.val, i, head))
+
+        dummy = ListNode(0)
+        tail = dummy
+
+        while heap:
+            val, index, node = heapq.heappop(heap)
+            tail.next = node
+            tail = tail.next
+
+            if node.next:
+                heapq.heappush(heap, (node.next.val, index, node.next))
+
+        return dummy.next
+```
+
+## Dry run 1
+
+Input: `lists = [[1, 4, 5], [1, 3, 4], [2, 6]]`
+
+| Popped node `(value, list index)` | Heap candidates after push | Merged values |
+|---|---|---|
+| - | `[(1, 0), (1, 1), (2, 2)]` | `[]` |
+| `(1, 0)` | `[(1, 1), (2, 2), (4, 0)]` | `[1]` |
+| `(1, 1)` | `[(2, 2), (3, 1), (4, 0)]` | `[1, 1]` |
+| `(2, 2)` | `[(3, 1), (4, 0), (6, 2)]` | `[1, 1, 2]` |
+| `(3, 1)` | `[(4, 0), (4, 1), (6, 2)]` | `[1, 1, 2, 3]` |
+| `(4, 0)` | `[(4, 1), (5, 0), (6, 2)]` | `[1, 1, 2, 3, 4]` |
+| `(4, 1)` | `[(5, 0), (6, 2)]` | `[1, 1, 2, 3, 4, 4]` |
+| `(5, 0)` | `[(6, 2)]` | `[1, 1, 2, 3, 4, 4, 5]` |
+| `(6, 2)` | `[]` | `[1, 1, 2, 3, 4, 4, 5, 6]` |
+
+Result: `[1, 1, 2, 3, 4, 4, 5, 6]`
+
+## Dry run 2
+
+Input: `lists = []`
+
+| Stage | Heap | Action |
+|---|---|---|
+| Initialize | `[]` | No list heads to add |
+| Merge | `[]` | Skip the loop; return `dummy.next`, which is `None` |
+
+Result: `[]`
+
+## Dry run 3
+
+Input: `lists = [[], []]`
+
+| Stage | Heap | Action |
+|---|---|---|
+| Initialize | `[]` | Empty list heads are skipped |
+| Merge | `[]` | No nodes to append; return `None` |
+
+Result: `[]`
+
+## Time and space complexity
+
+- **Time:** `O(N log k)`; each of the `N` nodes is pushed and popped once, with heap size at most `k`.
+- **Space:** `O(k)` for the heap, reusing the input nodes.
+
+## Intuition
+
+The smallest remaining node must be one of the `k` current list heads. Keep one head per non-empty list in a min-heap, pop the smallest, append it, then add that node's successor from the same list. The list index in each heap tuple breaks ties without comparing node objects.
+
+## Fully commented solution
+
+```python
+import heapq
+from typing import List, Optional
+
+class Solution:
+    def mergeKLists(self, lists: List[Optional[ListNode]]) -> Optional[ListNode]:
+        # Keep only the current head of each non-empty list in the min-heap.
+        heap = []
+
+        for i, head in enumerate(lists):
+            if head:
+                # The list index breaks equal-value ties before Python compares node objects.
+                heapq.heappush(heap, (head.val, i, head))
+
+        # Use a dummy predecessor while building the merged chain.
+        dummy = ListNode(0)
+        tail = dummy
+
+        while heap:
+            # The smallest available list head is the next node in sorted order.
+            val, index, node = heapq.heappop(heap)
+            tail.next = node
+            tail = tail.next
+
+            # Add only this node's successor, keeping at most one candidate per list.
+            if node.next:
+                heapq.heappush(heap, (node.next.val, index, node.next))
+
+        return dummy.next
+```
+
 ## Backlog: needs parent solution review
 
 - [611. Valid Triangle Number](https://leetcode.com/problems/valid-triangle-number/) - The parent implementation appears to undercount. For `[2, 2, 3, 4]`, it counts `2`, but there are `3` valid index triplets. Holding off on copying this solution until the parent source is reviewed.
+- [315. Count of Smaller Numbers After Self](https://leetcode.com/problems/count-of-smaller-numbers-after-self/) - The parent merge step increments `counts[indexes[j]]` when a right-side value precedes left-side values. This counts smaller values before that right-side element rather than smaller values after each original index; for `[5, 2, 6, 1]` it does not produce the expected `[2, 1, 1, 0]`. Holding off on copying this implementation. Stop the batch here; #328 and later entries remain for after this parent solution is reviewed.
