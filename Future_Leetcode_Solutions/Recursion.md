@@ -2784,6 +2784,1141 @@ class Solution:
         return best(0)
 ```
 
+# [300. Longest Increasing Subsequence](https://leetcode.com/problems/longest-increasing-subsequence/)
+
+**Difficulty:** Medium  |  **Pattern:** Memoized recursion / increasing subsequence
+
+## Problem statement
+
+Given an integer array, return the length of its longest strictly increasing subsequence. The subsequence need not be contiguous.
+
+## Examples
+
+1. `nums = [10,9,2,5,3,7,101,18]` → `4`.
+2. `nums = [0,1,0,3,2,3]` → `4`.
+3. `nums = [7,7,7,7,7]` → `1`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def lengthOfLIS(self, nums: List[int]) -> int:
+```
+
+## Interview-grade solution
+
+```python
+from functools import lru_cache
+
+
+class Solution:
+    def lengthOfLIS(self, nums: list[int]) -> int:
+        @lru_cache(maxsize=None)
+        def length(index: int) -> int:
+            best = 1
+            for next_index in range(index + 1, len(nums)):
+                if nums[next_index] > nums[index]:
+                    best = max(best, 1 + length(next_index))
+            return best
+
+        return max((length(index) for index in range(len(nums))), default=0)
+```
+
+## Dry run 1
+
+Input: `nums = [10,9,2,5,3,7,101,18]`
+
+`length(i)` is the best increasing subsequence that begins at index `i`.
+
+| Value at index | Best length beginning there |
+|---|---:|
+| 10 | 2 |
+| 9 | 2 |
+| 2 | 4 |
+| 5 | 3 |
+| 3 | 3 |
+| 7 | 2 |
+| 101 | 1 |
+| 18 | 1 |
+
+Result: `4`
+
+## Dry run 2
+
+Input: `nums = [0,1,0,3,2,3]`
+
+One longest subsequence is `[0,1,2,3]`; another valid one is `[0,1,3]` but has length 3.
+
+Result: `4`
+
+## Dry run 3
+
+Input: `nums = [7,7,7,7,7]`
+
+No later value is strictly greater than the value at any index, so every cached state returns `1`.
+
+Result: `1`
+
+## Time and space complexity
+
+- **Time:** `O(n^2)`; each of `n` cached states scans later indices.
+- **Space:** `O(n)` for memoized states and recursion.
+
+## Intuition
+
+Define `length(i)` as the longest strictly increasing subsequence that starts at index `i`. From that state, any later larger value can be the next element. Memoization ensures each starting index is solved once, and the answer is the maximum over every possible first index.
+
+## Fully commented solution
+
+```python
+from functools import lru_cache
+
+
+class Solution:
+    def lengthOfLIS(self, nums: list[int]) -> int:
+        @lru_cache(maxsize=None)
+        def length(index: int) -> int:
+            # The value at index is always a valid one-element subsequence.
+            best = 1
+            for next_index in range(index + 1, len(nums)):
+                if nums[next_index] > nums[index]:
+                    # Extend only with a strictly larger value to preserve the invariant.
+                    best = max(best, 1 + length(next_index))
+            return best
+
+        # Any index can start the globally longest increasing subsequence.
+        return max((length(index) for index in range(len(nums))), default=0)
+```
+
+# [329. Longest Increasing Path in a Matrix](https://leetcode.com/problems/longest-increasing-path-in-a-matrix/)
+
+**Difficulty:** Hard  |  **Pattern:** DFS recursion / memoized matrix states
+
+## Problem statement
+
+Given an integer matrix, find the length of the longest path that moves horizontally or vertically and strictly increases at every step.
+
+## Examples
+
+1. `matrix = [[9,9,4],[6,6,8],[2,1,1]]` → `4`.
+2. `matrix = [[3,4,5],[3,2,6],[2,2,1]]` → `4`.
+3. `matrix = [[1]]` → `1`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def longestIncreasingPath(self, matrix: List[List[int]]) -> int:
+```
+
+## Interview-grade solution
+
+```python
+from functools import lru_cache
+
+
+class Solution:
+    def longestIncreasingPath(self, matrix: list[list[int]]) -> int:
+        if not matrix or not matrix[0]:
+            return 0
+
+        rows, columns = len(matrix), len(matrix[0])
+        directions = ((1, 0), (-1, 0), (0, 1), (0, -1))
+
+        @lru_cache(maxsize=None)
+        def path(row: int, column: int) -> int:
+            best = 1
+            for row_step, column_step in directions:
+                next_row = row + row_step
+                next_column = column + column_step
+                if (0 <= next_row < rows and 0 <= next_column < columns
+                        and matrix[next_row][next_column] > matrix[row][column]):
+                    best = max(best, 1 + path(next_row, next_column))
+            return best
+
+        return max(
+            path(row, column)
+            for row in range(rows)
+            for column in range(columns)
+        )
+```
+
+## Dry run 1
+
+Input: `matrix = [[9,9,4],[6,6,8],[2,1,1]]`
+
+One longest path is `1 -> 2 -> 6 -> 9`.
+
+| Cell | Best increasing path starting there |
+|---|---|
+| `(2,1) = 1` | `1 -> 2 -> 6 -> 9`, length 4 |
+| `(2,0) = 2` | `2 -> 6 -> 9`, length 3 |
+| `(1,2) = 8` | `8 -> 9`, length 2 |
+| `(0,0) = 9` | Length 1 |
+
+Result: `4`
+
+## Dry run 2
+
+Input: `matrix = [[3,4,5],[3,2,6],[2,2,1]]`
+
+One longest path is `3 -> 4 -> 5 -> 6`; memoized DFS returns length 4 from its starting cell.
+
+Result: `4`
+
+## Dry run 3
+
+Input: `matrix = [[1]]`
+
+The only cell forms a path of length 1; there is no larger adjacent value.
+
+Result: `1`
+
+## Time and space complexity
+
+- **Time:** `O(rows * columns)`; each cell is memoized and checks four neighbors.
+- **Space:** `O(rows * columns)` for cached results and recursion.
+
+## Intuition
+
+Let `path(r,c)` be the longest increasing path starting at a cell. Recursively try only adjacent cells with a strictly greater value. Because values strictly increase along every recursive edge, cycles are impossible; memoization lets every cell's answer be reused.
+
+## Fully commented solution
+
+```python
+from functools import lru_cache
+
+
+class Solution:
+    def longestIncreasingPath(self, matrix: list[list[int]]) -> int:
+        if not matrix or not matrix[0]:
+            return 0
+
+        rows, columns = len(matrix), len(matrix[0])
+        directions = ((1, 0), (-1, 0), (0, 1), (0, -1))
+
+        @lru_cache(maxsize=None)
+        def path(row: int, column: int) -> int:
+            # The path may always stop at the current cell.
+            best = 1
+            for row_step, column_step in directions:
+                next_row = row + row_step
+                next_column = column + column_step
+                if (0 <= next_row < rows and 0 <= next_column < columns
+                        and matrix[next_row][next_column] > matrix[row][column]):
+                    # Strict increase makes the recursive graph acyclic.
+                    best = max(best, 1 + path(next_row, next_column))
+            return best
+
+        return max(
+            path(row, column)
+            for row in range(rows)
+            for column in range(columns)
+        )
+```
+
+# [115. Distinct Subsequences](https://leetcode.com/problems/distinct-subsequences/)
+
+**Difficulty:** Hard  |  **Pattern:** Memoized recursion / include-or-skip counting
+
+## Problem statement
+
+Given strings `s` and `t`, count how many distinct subsequences of `s` equal `t`. A subsequence keeps relative order but may skip characters.
+
+## Examples
+
+1. `s = "rabbbit"`, `t = "rabbit"` → `3`.
+2. `s = "babgbag"`, `t = "bag"` → `5`.
+3. `s = "abc"`, `t = "abcd"` → `0`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def numDistinct(self, s: str, t: str) -> int:
+```
+
+## Interview-grade solution
+
+```python
+from functools import lru_cache
+
+
+class Solution:
+    def numDistinct(self, s: str, t: str) -> int:
+        @lru_cache(maxsize=None)
+        def count(source_index: int, target_index: int) -> int:
+            if target_index == len(t):
+                return 1
+            if source_index == len(s):
+                return 0
+
+            total = count(source_index + 1, target_index)
+            if s[source_index] == t[target_index]:
+                total += count(source_index + 1, target_index + 1)
+            return total
+
+        return count(0, 0)
+```
+
+## Dry run 1
+
+Input: `s = "rabbbit"`, `t = "rabbit"`
+
+The target's `r`, `a`, and final `b`, `i`, `t` have fixed matches; the three source `b` characters can supply the target's two consecutive `b`s in three distinct ways.
+
+Result: `3`
+
+## Dry run 2
+
+Input: `s = "babgbag"`, `t = "bag"`
+
+| Matching indices in `s` | Subsequence |
+|---|---|
+| `(0, 1, 3)` | `"bag"` |
+| `(0, 1, 6)` | `"bag"` |
+| `(0, 5, 6)` | `"bag"` |
+| `(2, 5, 6)` | `"bag"` |
+| `(4, 5, 6)` | `"bag"` |
+
+Result: `5`
+
+## Dry run 3
+
+Input: `s = "abc"`, `t = "abcd"`
+
+The source is exhausted before the target is complete, so the state with `source_index == len(s)` returns `0`.
+
+Result: `0`
+
+## Time and space complexity
+
+- **Time:** `O(len(s) * len(t))` memoized states.
+- **Space:** `O(len(s) * len(t))` for the cache and `O(len(s))` recursion depth.
+
+## Intuition
+
+At state `(i,j)`, skip `s[i]` and count matches from the remaining source. If `s[i] == t[j]`, also count the subsequences that use it and advance both indices. Reaching the end of `t` contributes one completed subsequence; running out of `s` first contributes zero.
+
+## Fully commented solution
+
+```python
+from functools import lru_cache
+
+
+class Solution:
+    def numDistinct(self, s: str, t: str) -> int:
+        @lru_cache(maxsize=None)
+        def count(source_index: int, target_index: int) -> int:
+            if target_index == len(t):
+                # The entire target has been matched in this distinct way.
+                return 1
+            if source_index == len(s):
+                return 0
+
+            # Skipping the current source character is always one possible branch.
+            total = count(source_index + 1, target_index)
+            if s[source_index] == t[target_index]:
+                # Matching consumes this source character and advances the target.
+                total += count(source_index + 1, target_index + 1)
+            return total
+
+        return count(0, 0)
+```
+
+# [2. Add Two Numbers](https://leetcode.com/problems/add-two-numbers/)
+
+**Difficulty:** Medium  |  **Pattern:** Linked-list recursion / carry propagation
+
+## Problem statement
+
+Two non-empty linked lists represent non-negative integers in reverse digit order. Add the numbers and return the sum as a linked list in the same format.
+
+## Examples
+
+1. `l1 = [2,4,3]`, `l2 = [5,6,4]` → `[7,0,8]`.
+2. `l1 = [0]`, `l2 = [0]` → `[0]`.
+3. `l1 = [9,9,9]`, `l2 = [1]` → `[0,0,0,1]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def addTwoNumbers(self, l1: Optional[ListNode], l2: Optional[ListNode]) -> Optional[ListNode]:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def addTwoNumbers(
+        self, l1: Optional[ListNode], l2: Optional[ListNode]
+    ) -> Optional[ListNode]:
+        def add(first: Optional[ListNode], second: Optional[ListNode], carry: int) -> Optional[ListNode]:
+            if not first and not second and carry == 0:
+                return None
+
+            value = carry
+            if first:
+                value += first.val
+                first = first.next
+            if second:
+                value += second.val
+                second = second.next
+
+            node = ListNode(value % 10)
+            node.next = add(first, second, value // 10)
+            return node
+
+        return add(l1, l2, 0)
+```
+
+## Dry run 1
+
+Input: `l1 = [2,4,3]`, `l2 = [5,6,4]`
+
+| Digits added | Carry in | New digit | Carry out |
+|---|---:|---:|---:|
+| 2 + 5 | 0 | 7 | 0 |
+| 4 + 6 | 0 | 0 | 1 |
+| 3 + 4 | 1 | 8 | 0 |
+
+Result: `[7,0,8]`
+
+## Dry run 2
+
+Input: `l1 = [0]`, `l2 = [0]`
+
+| Digits added | Carry in | New digit | Carry out |
+|---|---:|---:|---:|
+| 0 + 0 | 0 | 0 | 0 |
+
+Result: `[0]`
+
+## Dry run 3
+
+Input: `l1 = [9,9,9]`, `l2 = [1]`
+
+| Position | Sum including carry | New digit | Carry out |
+|---:|---:|---:|---:|
+| 0 | 9 + 1 = 10 | 0 | 1 |
+| 1 | 9 + 1 = 10 | 0 | 1 |
+| 2 | 9 + 1 = 10 | 0 | 1 |
+| 3 | Carry only | 1 | 0 |
+
+Result: `[0,0,0,1]`
+
+## Time and space complexity
+
+- **Time:** `O(max(m,n))` for lists of lengths `m` and `n`.
+- **Space:** `O(max(m,n))` for the recursive calls, plus the output nodes.
+
+## Intuition
+
+One recursive call handles one digit position. Add available digits and the incoming carry, create a node for `value % 10`, and pass `value // 10` to the next position. Stop only when both lists and the carry are exhausted.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def addTwoNumbers(
+        self, l1: Optional[ListNode], l2: Optional[ListNode]
+    ) -> Optional[ListNode]:
+        def add(first: Optional[ListNode], second: Optional[ListNode], carry: int) -> Optional[ListNode]:
+            # A final carry must be represented by one more node before stopping.
+            if not first and not second and carry == 0:
+                return None
+
+            value = carry
+            if first:
+                value += first.val
+                first = first.next
+            if second:
+                value += second.val
+                second = second.next
+
+            node = ListNode(value % 10)
+            # The remainder of the sum is exactly the recursively built next pointer.
+            node.next = add(first, second, value // 10)
+            return node
+
+        return add(l1, l2, 0)
+```
+
+# [24. Swap Nodes in Pairs](https://leetcode.com/problems/swap-nodes-in-pairs/)
+
+**Difficulty:** Medium  |  **Pattern:** Linked-list recursion / pair rewiring
+
+## Problem statement
+
+Swap every two adjacent nodes in a linked list and return the new head. Node values must not be changed.
+
+## Examples
+
+1. `head = [1,2,3,4]` → `[2,1,4,3]`.
+2. `head = [1,2,3]` → `[2,1,3]`.
+3. `head = []` → `[]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def swapPairs(self, head: Optional[ListNode]) -> Optional[ListNode]:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def swapPairs(self, head: Optional[ListNode]) -> Optional[ListNode]:
+        if not head or not head.next:
+            return head
+
+        first, second = head, head.next
+        first.next = self.swapPairs(second.next)
+        second.next = first
+        return second
+```
+
+## Dry run 1
+
+Input: `head = [1,2,3,4]`
+
+| Pair handled | Pair after swap | Recursively swapped suffix |
+|---|---|---|
+| `(3,4)` | `4 -> 3` | `None` |
+| `(1,2)` | `2 -> 1` | `4 -> 3` |
+
+Result: `[2,1,4,3]`
+
+## Dry run 2
+
+Input: `head = [1,2,3]`
+
+| Step | Resulting links |
+|---|---|
+| Recursively process suffix `[3]` | `3` remains unchanged |
+| Swap first pair | `2 -> 1 -> 3` |
+
+Result: `[2,1,3]`
+
+## Dry run 3
+
+Input: `head = []`
+
+The base case returns the empty head without making a recursive call.
+
+Result: `[]`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each node is visited once.
+- **Space:** `O(n)` recursion depth.
+
+## Intuition
+
+For a pair, keep references to its first and second nodes. Recursively swap everything after the pair, link the first node to that returned suffix, and make the second node point to the first. The second node becomes the head of the current recursive result.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def swapPairs(self, head: Optional[ListNode]) -> Optional[ListNode]:
+        if not head or not head.next:
+            return head
+
+        first, second = head, head.next
+        # Attach the recursively swapped suffix after the first node.
+        first.next = self.swapPairs(second.next)
+        # The second node becomes this call's new head.
+        second.next = first
+        return second
+```
+
+# [143. Reorder List](https://leetcode.com/problems/reorder-list/)
+
+**Difficulty:** Medium  |  **Pattern:** Linked-list recursion / middle, reverse, merge
+
+## Problem statement
+
+Reorder `L0 -> L1 -> ... -> Ln` into `L0 -> Ln -> L1 -> Ln-1 -> ...` by changing links only; do not change node values.
+
+## Examples
+
+1. `head = [1,2,3,4]` → `[1,4,2,3]`.
+2. `head = [1,2,3,4,5]` → `[1,5,2,4,3]`.
+3. `head = [1]` → `[1]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def reorderList(self, head: Optional[ListNode]) -> None:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def reorderList(self, head: Optional[ListNode]) -> None:
+        if not head or not head.next:
+            return
+
+        slow, fast = head, head
+        while fast.next and fast.next.next:
+            slow = slow.next
+            fast = fast.next.next
+
+        second = slow.next
+        slow.next = None
+
+        previous = None
+        while second:
+            following = second.next
+            second.next = previous
+            previous = second
+            second = following
+        second = previous
+
+        first = head
+        while second:
+            first_next = first.next
+            second_next = second.next
+            first.next = second
+            second.next = first_next
+            first = first_next
+            second = second_next
+```
+
+## Dry run 1
+
+Input: `head = [1,2,3,4]`
+
+| Phase | First half | Reversed second half |
+|---|---|---|
+| Split after the middle | `1 -> 2` | `3 -> 4` |
+| Reverse right half | `1 -> 2` | `4 -> 3` |
+| Alternate links | `1 -> 4 -> 2 -> 3` | - |
+
+Result: `[1,4,2,3]`
+
+## Dry run 2
+
+Input: `head = [1,2,3,4,5]`
+
+| Phase | First half | Reversed second half |
+|---|---|---|
+| Split after the middle | `1 -> 2 -> 3` | `4 -> 5` |
+| Reverse right half | `1 -> 2 -> 3` | `5 -> 4` |
+| Alternate links | `1 -> 5 -> 2 -> 4 -> 3` | - |
+
+Result: `[1,5,2,4,3]`
+
+## Dry run 3
+
+Input: `head = [1]`
+
+The list has fewer than two nodes, so it is already in the required order.
+
+Result: `[1]`
+
+## Time and space complexity
+
+- **Time:** `O(n)` to find the middle, reverse, and merge.
+- **Space:** `O(1)` auxiliary space; nodes are relinked in place.
+
+## Intuition
+
+Find the end of the left half, detach and reverse the right half, then weave one node from each half. Detaching before reversal is essential: it keeps the two chains disjoint and prevents cycles while rewiring.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def reorderList(self, head: Optional[ListNode]) -> None:
+        if not head or not head.next:
+            return
+
+        # Leave the middle node in the first half for odd-length lists.
+        slow, fast = head, head
+        while fast.next and fast.next.next:
+            slow = slow.next
+            fast = fast.next.next
+
+        second = slow.next
+        slow.next = None
+
+        # Reverse the detached right half so its farthest node comes first.
+        previous = None
+        while second:
+            following = second.next
+            second.next = previous
+            previous = second
+            second = following
+        second = previous
+
+        # Weave the reversed half into the gaps of the original left half.
+        first = head
+        while second:
+            first_next = first.next
+            second_next = second.next
+            first.next = second
+            second.next = first_next
+            first = first_next
+            second = second_next
+```
+
+# [247. Strobogrammatic Number II](https://leetcode.com/problems/strobogrammatic-number-ii/)
+
+**Difficulty:** Medium  |  **Pattern:** Recursion / center-out mirrored construction
+
+## Problem statement
+
+Given `n`, return all length-`n` numbers that look the same after a 180-degree rotation.
+
+## Examples
+
+1. `n = 1` → `["0","1","8"]`.
+2. `n = 2` → `["11","69","88","96"]`.
+3. `n = 3` → `["101","609","808","906","111","619","818","916","181","689","888","986"]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def findStrobogrammatic(self, n: int) -> List[str]:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def findStrobogrammatic(self, n: int) -> list[str]:
+        def build(length: int) -> list[str]:
+            if length == 0:
+                return ['']
+            if length == 1:
+                return ['0', '1', '8']
+
+            result = []
+            for middle in build(length - 2):
+                for left, right in (
+                    ('0', '0'), ('1', '1'), ('6', '9'), ('8', '8'), ('9', '6')
+                ):
+                    if length != n or left != '0':
+                        result.append(left + middle + right)
+            return result
+
+        return build(n)
+```
+
+## Dry run 1
+
+Input: `n = 2`
+
+The inner call returns `[""]`; surrounding it with valid mirrored pairs, excluding outer `0`, gives:
+
+| Pair | Number |
+|---|---|
+| `1 / 1` | `"11"` |
+| `6 / 9` | `"69"` |
+| `8 / 8` | `"88"` |
+| `9 / 6` | `"96"` |
+
+Result: `["11","69","88","96"]`
+
+## Dry run 2
+
+Input: `n = 1`
+
+The center base case directly returns the digits that rotate to themselves.
+
+Result: `["0","1","8"]`
+
+## Dry run 3
+
+Input: `n = 3`
+
+Place each valid center between the four allowed non-leading-zero outer pairs.
+
+Result: `["101","609","808","906","111","619","818","916","181","689","888","986"]`
+
+## Time and space complexity
+
+- **Time:** `O(n * 5^(n/2))` in the output-size upper bound.
+- **Space:** `O(n)` recursion depth, excluding the generated strings.
+
+## Intuition
+
+Build from the center outward. The center is empty for even lengths or one of `0`, `1`, and `8` for odd lengths. Each larger result is formed by surrounding a smaller valid result with one rotationally matching pair. The outermost pair cannot be `0/0`, because that would create a leading zero.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def findStrobogrammatic(self, n: int) -> list[str]:
+        def build(length: int) -> list[str]:
+            if length == 0:
+                return ['']
+            if length == 1:
+                return ['0', '1', '8']
+
+            result = []
+            for middle in build(length - 2):
+                for left, right in (
+                    ('0', '0'), ('1', '1'), ('6', '9'), ('8', '8'), ('9', '6')
+                ):
+                    # Only the outermost pair is forbidden from introducing a leading zero.
+                    if length != n or left != '0':
+                        result.append(left + middle + right)
+            return result
+
+        return build(n)
+```
+
+# [255. Verify Preorder Sequence in Binary Search Tree](https://leetcode.com/problems/verify-preorder-sequence-in-binary-search-tree/)
+
+**Difficulty:** Medium  |  **Pattern:** Recursive preorder parsing / BST bounds
+
+## Problem statement
+
+Given a sequence, determine whether it can be the preorder traversal of a binary search tree with distinct values.
+
+## Examples
+
+1. `preorder = [5,2,6,1,3]` → `False`.
+2. `preorder = [5,2,1,3,6]` → `True`.
+3. `preorder = [2,1,3]` → `True`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def verifyPreorder(self, preorder: List[int]) -> bool:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def verifyPreorder(self, preorder: list[int]) -> bool:
+        index = 0
+
+        def consume(lower: float, upper: float) -> None:
+            nonlocal index
+            if index == len(preorder):
+                return
+
+            value = preorder[index]
+            if not lower < value < upper:
+                return
+
+            index += 1
+            consume(lower, value)
+            consume(value, upper)
+
+        consume(float('-inf'), float('inf'))
+        return index == len(preorder)
+```
+
+## Dry run 1
+
+Input: `preorder = [5,2,6,1,3]`
+
+| Value | Allowed range when considered | Action |
+|---:|---|---|
+| 5 | `(-inf, inf)` | Consume as root |
+| 2 | `(-inf, 5)` | Consume in the left subtree |
+| 6 | `(-inf, 2)` then `(2, 5)` | Outside both left-subtree ranges; leave unconsumed |
+| 6 | `(5, inf)` | Consume as right child |
+| 1 | `(5, 6)` | Outside range; later values also remain unconsumed |
+
+Not every value is consumed in preorder order.
+
+Result: `False`
+
+## Dry run 2
+
+Input: `preorder = [5,2,1,3,6]`
+
+The root `5` consumes `2` and `1` in its left subtree, then `3` as the right child of `2`, and finally `6` in the root's right subtree. The input cursor reaches the end.
+
+Result: `True`
+
+## Dry run 3
+
+Input: `preorder = [2,1,3]`
+
+| Value | Allowed range | Placement |
+|---:|---|---|
+| 2 | `(-inf, inf)` | Root |
+| 1 | `(-inf, 2)` | Left subtree |
+| 3 | `(2, inf)` | Right subtree |
+
+Result: `True`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each value is consumed at most once.
+- **Space:** `O(h)` recursion depth, up to `O(n)` for a skewed tree.
+
+## Intuition
+
+Preorder visits a subtree root before its children. Pass each recursive subtree a strict `(lower, upper)` value range. Consume the next sequence value only if it belongs in that range; recursively parse its left and right subtrees. The sequence is valid exactly when every value is consumed.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def verifyPreorder(self, preorder: list[int]) -> bool:
+        index = 0
+
+        def consume(lower: float, upper: float) -> None:
+            nonlocal index
+            if index == len(preorder):
+                return
+
+            value = preorder[index]
+            if not lower < value < upper:
+                # This value belongs to an ancestor or a later subtree, not this range.
+                return
+
+            index += 1
+            consume(lower, value)
+            consume(value, upper)
+
+        consume(float('-inf'), float('inf'))
+        return index == len(preorder)
+```
+
+# [390. Elimination Game](https://leetcode.com/problems/elimination-game/)
+
+**Difficulty:** Medium  |  **Pattern:** Recursion / shrinking arithmetic progression
+
+## Problem statement
+
+Starting with the integers from `1` to `n`, repeatedly remove every other number, alternating left-to-right and right-to-left. Return the last remaining number.
+
+## Examples
+
+1. `n = 9` → `6`.
+2. `n = 1` → `1`.
+3. `n = 10` → `8`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def lastRemaining(self, n: int) -> int:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def lastRemaining(self, n: int) -> int:
+        def eliminate(
+            head: int, remaining: int, step: int, left_to_right: bool
+        ) -> int:
+            if remaining == 1:
+                return head
+
+            if left_to_right or remaining % 2 == 1:
+                head += step
+            return eliminate(head, remaining // 2, step * 2, not left_to_right)
+
+        return eliminate(1, n, 1, True)
+```
+
+## Dry run 1
+
+Input: `n = 9`
+
+| Round | Direction | Head before round | Remaining | Head after round | New step |
+|---:|---|---:|---:|---:|---:|
+| 1 | Left to right | 1 | 9 | 2 | 2 |
+| 2 | Right to left | 2 | 4 | 2 | 4 |
+| 3 | Left to right | 2 | 2 | 6 | 8 |
+
+One value remains.
+
+Result: `6`
+
+## Dry run 2
+
+Input: `n = 1`
+
+The base case has one remaining value and returns `head = 1`.
+
+Result: `1`
+
+## Dry run 3
+
+Input: `n = 10`
+
+| Round | Direction | Head before round | Remaining | Head after round |
+|---:|---|---:|---:|---:|
+| 1 | Left to right | 1 | 10 | 2 |
+| 2 | Right to left | 2 | 5 | 4 |
+| 3 | Left to right | 4 | 2 | 8 |
+
+Result: `8`
+
+## Time and space complexity
+
+- **Time:** `O(log n)`; the remaining count is halved each round.
+- **Space:** `O(log n)` for the recursion stack.
+
+## Intuition
+
+The remaining values always form an arithmetic progression described by its first value (`head`), count, and gap (`step`). Each round halves the count and doubles the gap. A left-to-right round always removes the old head; a right-to-left round removes it only when the count is odd.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def lastRemaining(self, n: int) -> int:
+        def eliminate(
+            head: int, remaining: int, step: int, left_to_right: bool
+        ) -> int:
+            if remaining == 1:
+                return head
+
+            # From the right, the first value shifts only when an odd count is removed.
+            if left_to_right or remaining % 2 == 1:
+                head += step
+            return eliminate(head, remaining // 2, step * 2, not left_to_right)
+
+        return eliminate(1, n, 1, True)
+```
+
+# [394. Decode String](https://leetcode.com/problems/decode-string/)
+
+**Difficulty:** Medium  |  **Pattern:** Recursive parsing / nested repetition
+
+## Problem statement
+
+Decode an encoded string where `k[encoded_string]` means the bracketed substring is repeated `k` times. Encoded sections may be nested.
+
+## Examples
+
+1. `s = "3[a]2[bc]"` → `"aaabcbc"`.
+2. `s = "3[a2[c]]"` → `"accaccacc"`.
+3. `s = "10[a]"` → `"aaaaaaaaaa"`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def decodeString(self, s: str) -> str:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def decodeString(self, s: str) -> str:
+        index = 0
+
+        def decode() -> str:
+            nonlocal index
+            parts = []
+
+            while index < len(s) and s[index] != ']':
+                if s[index].isalpha():
+                    parts.append(s[index])
+                    index += 1
+                    continue
+
+                repeat = 0
+                while index < len(s) and s[index].isdigit():
+                    repeat = repeat * 10 + int(s[index])
+                    index += 1
+
+                index += 1
+                inner = decode()
+                index += 1
+                parts.append(inner * repeat)
+
+            return ''.join(parts)
+
+        return decode()
+```
+
+## Dry run 1
+
+Input: `s = "3[a]2[bc]"`
+
+| Encoded section | Recursive result | Action |
+|---|---|---|
+| `3[a]` | `"aaa"` | Decode `a`, then repeat 3 times |
+| `2[bc]` | `"bcbc"` | Decode `bc`, then repeat 2 times |
+| Whole string | `"aaabcbc"` | Concatenate both decoded sections |
+
+Result: `"aaabcbc"`
+
+## Dry run 2
+
+Input: `s = "3[a2[c]]"`
+
+| Parsing step | Result |
+|---|---|
+| Decode inner `2[c]` | `"cc"` |
+| Finish current outer contents `a + "cc"` | `"acc"` |
+| Repeat outer contents 3 times | `"accaccacc"` |
+
+Result: `"accaccacc"`
+
+## Dry run 3
+
+Input: `s = "10[a]"`
+
+The digit loop reads both characters in `10`, then the recursive call decodes `a` and the caller repeats it ten times.
+
+Result: `"aaaaaaaaaa"`
+
+## Time and space complexity
+
+- **Time:** `O(n * m)` worst case, where `n` is encoded length and `m` is decoded length; nested Python string construction may copy intermediate results.
+- **Space:** `O(n + m)` for recursive context and the decoded output.
+
+## Intuition
+
+A recursive call decodes one bracket level and stops at its matching `]`. The caller reads the possibly multi-digit repeat count, enters the nested call, skips the closing bracket, and appends the repeated decoded result. Nested expressions resolve from the inside out.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def decodeString(self, s: str) -> str:
+        index = 0
+
+        def decode() -> str:
+            nonlocal index
+            parts = []
+
+            # This call owns the text up to its matching closing bracket.
+            while index < len(s) and s[index] != ']':
+                if s[index].isalpha():
+                    parts.append(s[index])
+                    index += 1
+                    continue
+
+                repeat = 0
+                while index < len(s) and s[index].isdigit():
+                    repeat = repeat * 10 + int(s[index])
+                    index += 1
+
+                index += 1  # Move past '[' before parsing the nested contents.
+                inner = decode()
+                index += 1  # The recursive call stops at ']', so consume it here.
+                parts.append(inner * repeat)
+
+            return ''.join(parts)
+
+        return decode()
+```
+
 ## Backlog: needs parent solution review
 
 - [70. Climbing Stairs](https://leetcode.com/problems/climbing-stairs/) — The parent uses uncached branching recursion, which has exponential runtime and is infeasible for the problem's `n` up to 45. Holding off on copying it because it is not suitable for LeetCode constraints.
