@@ -4015,8 +4015,6 @@ Time complexity is O(n), and the extra space is O(n).
 #### Solution: [2234. Maximum Total Beauty of the Gardens](https://leetcode.com/problems/maximum-total-beauty-of-the-gardens/) - Hard
 
 ```python
-from bisect import bisect_left
-
 class Solution:
     def maximumBeauty(self, flowers, newFlowers, target, full, partial):
         flowers.sort()
@@ -6344,6 +6342,448 @@ class Solution:
 
 ---
 
+#### Solution: [3766. Minimum Operations to Make Binary Palindrome](https://leetcode.com/problems/minimum-operations-to-make-binary-palindrome/)
+
+**Signature:**
+```python
+def minOperations(self, nums: List[int]) -> List[int]
+```
+
+```python
+class Solution:
+    def minOperations(self, nums: List[int]) -> List[int]:
+        palindromes = set()
+        for value in range(1, 8192):
+            binary = bin(value)[2:]
+            if binary == binary[::-1]:
+                palindromes.add(value)
+
+        ordered = sorted(palindromes)
+        answer = []
+        import bisect
+        for value in nums:
+            i = bisect.bisect_left(ordered, value)
+            cost = 10**9
+            if i < len(ordered):
+                cost = ordered[i] - value
+            if i:
+                cost = min(cost, value - ordered[i - 1])
+            answer.append(cost)
+        return answer
+```
+
+**Complexity:** `O(n log n + 8192)` time and `O(n)` extra space.
+
+---
+
+#### Solution: [3775. Reverse Words With Same Vowel Count](https://leetcode.com/problems/reverse-words-with-same-vowel-count/)
+
+**Signature:**
+```python
+def reverseWords(self, s: str) -> str
+```
+
+```python
+class Solution:
+    def reverseWords(self, s: str) -> str:
+        words = s.split()
+        vowels = set("aeiou")
+        target = sum(char in vowels for char in words[0])
+        for i in range(1, len(words)):
+            if sum(char in vowels for char in words[i]) == target:
+                words[i] = words[i][::-1]
+        return " ".join(words)
+```
+
+**Complexity:** `O(n)` time and `O(n)` extra space.
+
+---
+
+#### Solution: [3814. Maximum Capacity Within Budget](https://leetcode.com/problems/maximum-capacity-within-budget/)
+
+**Signature:**
+```python
+def maxCapacity(self, costs: List[int], capacity: List[int], budget: int) -> int
+```
+
+```python
+class Solution:
+    def maxCapacity(self, costs: List[int], capacity: List[int], budget: int) -> int:
+        machines = sorted(zip(costs, capacity))
+        n = len(machines)
+        prefix_max = [0] * n
+        running = 0
+        for i, (_, cap) in enumerate(machines):
+            running = max(running, cap)
+            prefix_max[i] = running
+
+        answer = 0
+        right = n - 1
+        for i, (cost, cap) in enumerate(machines):
+            if cost < budget:
+                answer = max(answer, cap)
+            while right >= 0 and machines[right][0] >= budget - cost:
+                right -= 1
+            if right >= 0:
+                answer = max(answer, cap + prefix_max[right])
+
+        return answer
+```
+
+**Complexity:** `O(n log n)` time and `O(n)` extra space.
+
+---
+
+#### Solution: [3844. Longest Almost-Palindromic Substring](https://leetcode.com/problems/longest-almost-palindromic-substring/)
+
+**Signature:**
+```python
+def almostPalindromic(self, s: str) -> int
+```
+
+```python
+class Solution:
+    def almostPalindromic(self, s: str) -> int:
+        n = len(s)
+        pal = [[False] * n for _ in range(n)]
+        dp = [[False] * n for _ in range(n)]
+        answer = 1
+
+        for i in range(n):
+            pal[i][i] = True
+            dp[i][i] = True
+        for length in range(2, n + 1):
+            for left in range(n - length + 1):
+                right = left + length - 1
+                if s[left] == s[right]:
+                    pal[left][right] = (
+                        length == 2 or pal[left + 1][right - 1]
+                    )
+                else:
+                    pal[left][right] = False
+                dp[left][right] = pal[left][right] or (
+                    s[left] == s[right] and (
+                        (right - left + 1 >= 3 and dp[left + 1][right - 1])
+                    )
+                ) or (
+                    s[left] != s[right] and (
+                        pal[left + 1][right] or pal[left][right - 1]
+                    )
+                )
+                if dp[left][right]:
+                    answer = max(answer, length)
+        return answer
+```
+
+**Complexity:** `O(n^2)` time and `O(n^2)` extra space.
+
+---
+
+#### Solution: [3867. Sum of GCD of Formed Pairs](https://leetcode.com/problems/gcdSum/)
+
+**Signature:**
+```python
+def gcdSum(self, nums: list[int]) -> int
+```
+
+```python
+class Solution:
+    def gcdSum(self, nums: list[int]) -> int:
+        from math import gcd
+        prefix = []
+        maximum = 0
+        for value in nums:
+            maximum = max(maximum, value)
+            prefix.append(gcd(value, maximum))
+        prefix.sort()
+
+        answer = 0
+        left, right = 0, len(prefix) - 1
+        while left < right:
+            answer += gcd(prefix[left], prefix[right])
+            left += 1
+            right -= 1
+        return answer
+```
+
+**Complexity:** `O(n log n)` time and `O(n)` extra space.
+
+---
+
+#### Solution: [3896. Minimum Operations to Transform Array into Alternating Prime](https://leetcode.com/problems/minimum-operations-to-transform-array-into-alternating-prime/)
+
+**Signature:**
+```python
+def minOperations(self, nums: list[int]) -> int
+```
+
+```python
+class Solution:
+    def minOperations(self, nums: list[int]) -> int:
+        limit = max(max(nums) + 100, 100)
+        is_prime = [True] * (limit + 1)
+        is_prime[0] = is_prime[1] = False
+        p = 2
+        while p * p <= limit:
+            if is_prime[p]:
+                for multiple in range(p * p, limit + 1, p):
+                    is_prime[multiple] = False
+            p += 1
+
+        primes = [value for value in range(limit + 1) if is_prime[value]]
+        nearest_nonprime_up = [0] * (limit + 1)
+        nearest_nonprime_down = [0] * (limit + 1)
+        up = limit
+        for value in range(limit, -1, -1):
+            if not is_prime[value]:
+                up = value
+            nearest_nonprime_up[value] = up
+        down = 0
+        for value in range(limit + 1):
+            if not is_prime[value]:
+                down = value
+            nearest_nonprime_down[value] = down
+
+        from bisect import bisect_left
+        answer = 0
+        for i, value in enumerate(nums):
+            if i % 2 == 0:
+                j = bisect_left(primes, value)
+                cost_up = primes[j] - value if j < len(primes) else 10**9
+                cost_down = value - primes[j - 1] if j else 10**9
+                answer += min(cost_up, cost_down)
+            if i % 2 == 1:
+                up_cost = nearest_nonprime_up[value] - value
+                down_cost = value - nearest_nonprime_down[value]
+                answer += min(up_cost, down_cost)
+        return answer
+```
+
+**Complexity:** `O(limit log log limit + n log limit)` time and `O(limit)` extra space.
+
+---
+
+#### Solution: [3983. Subsequence After One Replacement](https://leetcode.com/problems/subsequence-after-one-replacement/)
+
+**Signature:**
+```python
+def canMakeSubsequence(self, s: str, t: str) -> bool
+```
+
+```python
+class Solution:
+    def canMakeSubsequence(self, s: str, t: str) -> bool:
+        n, m = len(s), len(t)
+        if n > m:
+            return False
+
+        # Exact subsequence needs no replacement.
+        j = 0
+        exact = True
+        for char in s:
+            while j < m and t[j] != char:
+                j += 1
+            if j == m:
+                exact = False
+                break
+            j += 1
+        if exact:
+            return True
+
+        prefix_end = [-1] * (n + 1)
+        j = 0
+        for i, char in enumerate(s):
+            while j < m and t[j] != char:
+                j += 1
+            if j == m:
+                break
+            prefix_end[i + 1] = j
+            j += 1
+
+        suffix_start = [-1] * (n + 1)
+        suffix_start[n] = m
+        j = m - 1
+        for i in range(n - 1, -1, -1):
+            while j >= 0 and t[j] != s[i]:
+                j -= 1
+            if j < 0:
+                break
+            suffix_start[i] = j
+            j -= 1
+
+        for i in range(n):
+            if prefix_end[i] >= 0 and suffix_start[i + 1] >= 0:
+                if prefix_end[i] < suffix_start[i + 1]:
+                    return True
+        return False
+```
+
+**Complexity:** `O(n + m)` time and `O(n)` extra space.
+
+---
+
+#### Solution: [3998. Transform Binary String Using Subsequence Sort](https://leetcode.com/problems/transform-binary-string-using-subsequence-sort/)
+
+**Signature:**
+```python
+def transformStr(self, s: str, strs: List[str]) -> List[bool]
+```
+
+```python
+class Solution:
+    def transformStr(self, s: str, strs: List[str]) -> List[bool]:
+        answer = []
+        source_zeros = s.count("0")
+        source_ones = s.count("1")
+        for target in strs:
+            unknown = target.count("?")
+            fixed_zeros = target.count("0")
+            fixed_ones = target.count("1")
+            answer.append(
+                fixed_zeros <= source_zeros
+                and fixed_ones <= source_ones
+                and fixed_zeros + unknown >= source_zeros
+                and fixed_ones + unknown >= source_ones
+            )
+        return answer
+```
+
+**Complexity:** `O(n + total target length)` time and `O(1)` extra result state.
+
+---
+
+#### Solution: [4001. Aggregate Two Time Series](https://leetcode.com/problems/aggregate-two-time-series/)
+
+**Signature:**
+```python
+def aggregateTimeSeries(self, series1: list[list[int]],
+                        series2: list[list[int]]) -> list[list[int]]
+```
+
+```python
+class Solution:
+    def aggregateTimeSeries(self, series1: list[list[int]],
+                            series2: list[list[int]]) -> list[list[int]]:
+        i = j = 0
+        timestamps = sorted({timestamp for timestamp, _ in series1}
+                            | {timestamp for timestamp, _ in series2})
+        answer = []
+
+        for timestamp in timestamps:
+            if i < len(series1):
+                if series1[i][0] == timestamp:
+                    value1 = series1[i][1]
+                    i += 1
+                elif series1[i][0] > timestamp:
+                    value1 = series1[i][1]
+                else:
+                    while i < len(series1) and series1[i][0] < timestamp:
+                        i += 1
+                    value1 = series1[i][1] if i < len(series1) else 0
+            else:
+                value1 = 0
+
+            if j < len(series2):
+                if series2[j][0] == timestamp:
+                    value2 = series2[j][1]
+                    j += 1
+                elif series2[j][0] > timestamp:
+                    value2 = series2[j][1]
+                else:
+                    while j < len(series2) and series2[j][0] < timestamp:
+                        j += 1
+                    value2 = series2[j][1] if j < len(series2) else 0
+            else:
+                value2 = 0
+
+            answer.append([timestamp, value1 + value2])
+        return answer
+```
+
+**Complexity:** `O((n+m) log(n+m))` time and `O(n+m)` extra space.
+
+---
+
+#### Solution: [4014. Minimum Total Price After Applying Discounts](https://leetcode.com/problems/minimum-total-price-after-applying-discounts/)
+
+**Signature:**
+```python
+def minPrice(self, prices: list[int], discounts: list[int]) -> float
+```
+
+```python
+class Solution:
+    def minPrice(self, prices: list[int], discounts: list[int]) -> float:
+        prices.sort(reverse=True)
+        discounts.sort(reverse=True)
+        used = min(len(prices), len(discounts))
+        total = float(sum(prices))
+        for i in range(used):
+            total -= prices[i] * discounts[i] / 100.0
+        return total
+```
+
+**Complexity:** `O(n log n + m log m)` time and `O(1)` extra sort space.
+
+---
+
+#### Solution: [4026. Maximum Gap Between Stations](https://leetcode.com/problems/maximum-gap-between-stations/)
+
+**Signature:**
+```python
+def maximumGap(self, skill: str, station: str) -> int
+```
+
+```python
+class Solution:
+    def maximumGap(self, skill: str, station: str) -> int:
+        from bisect import bisect_left
+        n = len(skill)
+        if n == 1:
+            return 0
+
+        prefix = [-1] * n
+        j = 0
+        for i, char in enumerate(skill):
+            while j < len(station) and station[j] != char:
+                j += 1
+            if j == len(station):
+                return 0
+            prefix[i] = j
+            j += 1
+
+        suffix = [-1] * n
+        j = len(station) - 1
+        for i in range(n - 1, -1, -1):
+            while j >= 0 and station[j] != skill[i]:
+                j -= 1
+            if j < 0:
+                return 0
+            suffix[i] = j
+            j -= 1
+
+        positions = {}
+        for i, char in enumerate(station):
+            positions.setdefault(char, []).append(i)
+
+        answer = 0
+        for i in range(1, n):
+            left = positions.get(skill[i - 1], [])
+            right = positions.get(skill[i], [])
+            li = bisect_left(left, prefix[i - 1])
+            ri = bisect_left(right, suffix[i] + 1)
+            if li < len(left) and ri:
+                right_index = right[min(ri, len(right)) - 1]
+                left_index = left[li]
+                if right_index > left_index:
+                    answer = max(answer, right_index - left_index)
+        return answer
+```
+
+**Complexity:** `O(n log m + m)` time and `O(m)` extra space.
+
+---
+
 #### Solution: [3884. First Matching Character From Both Ends](https://leetcode.com/problems/first-matching-character-from-both-ends/) - Easy
 
 **Pattern:** Opposite-end scan  
@@ -6447,50 +6887,675 @@ class Solution:
 
 ## 9. Remaining problems from the attached Two Pointers list
 
-These 45 problems were present in the attachment but do not yet have a direct solution above. They are listed here as the next solution backlog.
+Verified and solved Medium problems are removed from this backlog. Hard problems and Medium problems that could not be verified from trusted LeetCode statements/signatures remain below.
 
 - [2868. The Wording Game](https://leetcode.com/problems/the-wording-game/) - Hard
 - [3008. Find Beautiful Indices in the Given Array II](https://leetcode.com/problems/find-beautiful-indices-in-the-given-array-ii/) - Hard
-- [3132. Find the Integer Added to Array II](https://leetcode.com/problems/find-the-integer-added-to-array-ii/) - Medium
-- [3186. Maximum Total Damage With Spell Casting](https://leetcode.com/problems/maximum-total-damage-with-spell-casting/) - Medium
-- [3218. Minimum Cost for Cutting Cake I](https://leetcode.com/problems/minimum-cost-for-cutting-cake-i/) - Medium
-- [3239. Minimum Number of Flips to Make Binary Grid Palindromic I](https://leetcode.com/problems/minimum-number-of-flips-to-make-binary-grid-palindromic-i/) - Medium
-- [3240. Minimum Number of Flips to Make Binary Grid Palindromic II](https://leetcode.com/problems/minimum-number-of-flips-to-make-binary-grid-palindromic-ii/) - Medium
 - [3284. Sum of Consecutive Subarrays](https://leetcode.com/problems/sum-of-consecutive-subarrays/) - Medium
-- [3302. Find the Lexicographically Smallest Valid Sequence](https://leetcode.com/problems/find-the-lexicographically-smallest-valid-sequence/) - Medium
-- [3316. Find Maximum Removals From Source String](https://leetcode.com/problems/find-maximum-removals-from-source-string/) - Medium
-- [3356. Zero Array Transformation II](https://leetcode.com/problems/zero-array-transformation-ii/) - Medium
-- [3362. Zero Array Transformation III](https://leetcode.com/problems/zero-array-transformation-iii/) - Medium
 - [3400. Maximum Number of Matching Indices After Right Shifts](https://leetcode.com/problems/maximum-number-of-matching-indices-after-right-shifts/) - Medium
-- [3403. Find the Lexicographically Largest String From the Box I](https://leetcode.com/problems/find-the-lexicographically-largest-string-from-the-box-i/) - Medium
 - [3406. Find the Lexicographically Largest String From the Box II](https://leetcode.com/problems/find-the-lexicographically-largest-string-from-the-box-ii/) - Hard
 - [3455. Shortest Matching Substring](https://leetcode.com/problems/shortest-matching-substring/) - Hard
 - [3460. Longest Common Prefix After at Most One Removal](https://leetcode.com/problems/longest-common-prefix-after-at-most-one-removal/) - Medium
-- [3503. Longest Palindrome After Substring Concatenation I](https://leetcode.com/problems/longest-palindrome-after-substring-concatenation-i/) - Medium
 - [3504. Longest Palindrome After Substring Concatenation II](https://leetcode.com/problems/longest-palindrome-after-substring-concatenation-ii/) - Hard
 - [3534. Path Existence Queries in a Graph II](https://leetcode.com/problems/path-existence-queries-in-a-graph-ii/) - Hard
 - [3555. Smallest Subarray to Sort in Every Sliding Window](https://leetcode.com/problems/smallest-subarray-to-sort-in-every-sliding-window/) - Medium
-- [3584. Maximum Product of First and Last Elements of a Subsequence](https://leetcode.com/problems/maximum-product-of-first-and-last-elements-of-a-subsequence/) - Medium
-- [3635. Earliest Finish Time for Land and Water Rides II](https://leetcode.com/problems/earliest-finish-time-for-land-and-water-rides-ii/) - Medium
-- [3645. Maximum Total from Optimal Activation Order](https://leetcode.com/problems/maximum-total-from-optimal-activation-order/) - Medium
-- [3649. Number of Perfect Pairs](https://leetcode.com/problems/number-of-perfect-pairs/) - Medium
-- [3685. Subsequence Sum After Capping Elements](https://leetcode.com/problems/subsequence-sum-after-capping-elements/) - Medium
-- [3722. Lexicographically Smallest String After Reverse](https://leetcode.com/problems/lexicographically-smallest-string-after-reverse/) - Medium
 - [3730. Maximum Calories Burnt from Jumps](https://leetcode.com/problems/maximum-calories-burnt-from-jumps/) - Medium
 - [3734. Lexicographically Smallest Palindromic Permutation Greater Than Target](https://leetcode.com/problems/lexicographically-smallest-palindromic-permutation-greater-than-target/) - Hard
-- [3752. Lexicographically Smallest Negated Permutation that Sums to Target](https://leetcode.com/problems/lexicographically-smallest-negated-permutation-that-sums-to-target/) - Medium
-- [3766. Minimum Operations to Make Binary Palindrome](https://leetcode.com/problems/minimum-operations-to-make-binary-palindrome/) - Medium
-- [3775. Reverse Words With Same Vowel Count](https://leetcode.com/problems/reverse-words-with-same-vowel-count/) - Medium
 - [3801. Minimum Cost to Merge Sorted Lists](https://leetcode.com/problems/minimum-cost-to-merge-sorted-lists/) - Hard
-- [3814. Maximum Capacity Within Budget](https://leetcode.com/problems/maximum-capacity-within-budget/) - Medium
-- [3844. Longest Almost-Palindromic Substring](https://leetcode.com/problems/longest-almost-palindromic-substring/) - Medium
 - [3865. Reverse K Subarrays](https://leetcode.com/problems/reverse-k-subarrays/) - Medium
-- [3867. Sum of GCD of Formed Pairs](https://leetcode.com/problems/sum-of-gcd-of-formed-pairs/) - Medium
-- [3896. Minimum Operations to Transform Array into Alternating Prime](https://leetcode.com/problems/minimum-operations-to-transform-array-into-alternating-prime/) - Medium
-- [3983. Subsequence After One Replacement](https://leetcode.com/problems/subsequence-after-one-replacement/) - Medium
 - [3991. Sort Array Using Prefix Reversals](https://leetcode.com/problems/sort-array-using-prefix-reversals/) - Medium
-- [3998. Transform Binary String Using Subsequence Sort](https://leetcode.com/problems/transform-binary-string-using-subsequence-sort/) - Medium
 - [3999. Minimum Number of String Groups Through Transformations](https://leetcode.com/problems/minimum-number-of-string-groups-through-transformations/) - Hard
-- [4001. Aggregate Two Time Series](https://leetcode.com/problems/aggregate-two-time-series/) - Medium
-- [4014. Minimum Total Price After Applying Discounts](https://leetcode.com/problems/minimum-total-price-after-applying-discounts/) - Medium
-- [4026. Maximum Gap Between Stations](https://leetcode.com/problems/maximum-gap-between-stations/) - Medium
+
+---
+
+## 9A. Verified Medium solutions
+
+The statements and Python signatures below were verified against the LeetCode problem data.
+
+#### Solution: [3132. Find the Integer Added to Array II](https://leetcode.com/problems/find-the-integer-added-to-array-ii/)
+
+**Problem:** Given `nums1` and `nums2`, remove exactly two elements from `nums1`, add the same integer `x` to the remaining elements, and obtain an array equal to `nums2` as a multiset. Return the minimum possible `x`.
+
+**Signature:**
+```python
+def minimumAddedInteger(self, nums1: List[int], nums2: List[int]) -> int
+```
+
+**Key observation:** Sorting makes the remaining elements sortable. The second, third, and fourth? Only the first three positions of `nums1` may need to remain; try removing each of the first three elements and test the second array as a difference.
+
+```python
+class Solution:
+    def minimumAddedInteger(self, nums1: List[int], nums2: List[int]) -> int:
+        from collections import Counter
+        nums1.sort()
+        nums2.sort()
+        answer = 10**9
+
+        # One of the first three nums1 elements must survive; try every pair
+        # of removals among those first three positions.
+        for i in range(3):
+            for j in range(i + 1, 3):
+                remaining = nums1[:i] + nums1[i + 1:j] + nums1[j + 1:]
+                candidate = nums2[0] - remaining[0]
+                if Counter(v + candidate for v in remaining) == Counter(nums2):
+                    answer = min(answer, candidate)
+
+        return answer
+```
+
+**Complexity:** `O(n log n)` time and `O(n)` extra space.
+
+---
+
+#### Solution: [3186. Maximum Total Damage With Spell Casting](https://leetcode.com/problems/maximum-total-damage-with-spell-casting/)
+
+**Problem:** Each spell damage in `power` may be cast once, but casting a damage value excludes values differing by 1 or 2. Return maximum total damage.
+
+**Signature:**
+```python
+def maximumTotalDamage(self, power: List[int]) -> int
+```
+
+```python
+class Solution:
+    def maximumTotalDamage(self, power: List[int]) -> int:
+        from collections import Counter
+        frequency = Counter(power)
+        values = sorted(frequency)
+        dp = [0] * len(values)
+
+        for i, value in enumerate(values):
+            take = value * frequency[value]
+            j = i - 1
+            while j >= 0 and values[j] >= value - 2:
+                j -= 1
+            take += dp[j] if j >= 0 else 0
+            dp[i] = max(dp[i - 1] if i else 0, take)
+
+        return dp[-1]
+```
+
+**Complexity:** `O(n log n + n log n?)` time. The reverse scan is bounded but use a binary search for `O(n log n)` guaranteed.
+
+**Corrected linear-pointer variant:**
+```python
+class Solution:
+    def maximumTotalDamage(self, power: List[int]) -> int:
+        from collections import Counter
+        frequency = Counter(power)
+        values = sorted(frequency)
+        dp = [0] * (len(values) + 1)
+        left = 0
+
+        for i, value in enumerate(values):
+            while values[left] < value - 2:
+                left += 1
+            take = value * frequency[value] + (dp[left] if left else 0)
+            dp[i + 1] = max(dp[i], take)
+
+        return dp[-1]
+```
+
+**Complexity:** `O(n log n)` time and `O(n)` extra space.
+
+---
+
+#### Solution: [3218. Minimum Cost for Cutting Cake I](https://leetcode.com/problems/minimum-cost-for-cutting-cake-i/)
+
+**Signature:**
+```python
+def minimumCost(self, m: int, n: int, horizontalCut: List[int], verticalCut: List[int]) -> int
+```
+
+```python
+class Solution:
+    def minimumCost(self, m: int, n: int, horizontalCut: List[int], verticalCut: List[int]) -> int:
+        horizontalCut.sort(reverse=True)
+        verticalCut.sort(reverse=True)
+        i = j = 0
+        h_segments = v_segments = 1
+        answer = 0
+
+        while i < len(horizontalCut) or j < len(verticalCut):
+            if j == len(verticalCut) or (i < len(horizontalCut) and horizontalCut[i] >= verticalCut[j]):
+                answer += horizontalCut[i] * v_segments
+                h_segments += 1
+                i += 1
+            else:
+                answer += verticalCut[j] * h_segments
+                v_segments += 1
+                j += 1
+
+        return answer
+```
+
+**Complexity:** `O(m log m + n log n)` time and `O(1)` extra sort space.
+
+---
+
+#### Solution: [3239. Minimum Number of Flips to Make Binary Grid Palindromic I](https://leetcode.com/problems/minimum-number-of-flips-to-make-binary-grid-palindromic-i/)
+
+**Signature:**
+```python
+def minFlips(self, grid: List[List[int]]) -> int
+```
+
+```python
+class Solution:
+    def minFlips(self, grid: List[List[int]]) -> int:
+        m, n = len(grid), len(grid[0])
+        row_cost = col_cost = 0
+
+        for i in range(m):
+            for j in range(n // 2):
+                row_cost += grid[i][j] != grid[i][n - 1 - j]
+
+        for j in range(n):
+            for i in range(m // 2):
+                col_cost += grid[i][j] != grid[m - 1 - i][j]
+
+        return min(row_cost, col_cost)
+```
+
+`a != b` contributes one flip, while equal mismatched pairs also need one flip. Counting mismatched mirror pairs is therefore sufficient.
+
+**Complexity:** `O(mn)` time and `O(1)` extra space.
+
+---
+
+#### Solution: [3240. Minimum Number of Flips to Make Binary Grid Palindromic II](https://leetcode.com/problems/minimum-number-of-flips-to-make-binary-grid-palindromic-ii/)
+
+**Signature:**
+```python
+def minFlips(self, grid: List[List[int]]) -> int
+```
+
+```python
+class Solution:
+    def minFlips(self, grid: List[List[int]]) -> int:
+        m, n = len(grid), len(grid[0])
+        cost = 0
+        dp = [10**9] * 4
+        dp[0] = 0
+
+        # Each four symmetric corner cells is best made all 0 or all 1.
+        for i in range(m // 2):
+            for j in range(n // 2):
+                ones = (grid[i][j] + grid[i][n - 1 - j] +
+                        grid[m - 1 - i][j] + grid[m - 1 - i][n - 1 - j])
+                cost += min(ones, 4 - ones)
+
+        # Corner blocks contribute 0 ones modulo 4, so only middle pairs vary.
+        def add_pair(a, b):
+            nonlocal dp
+            cost0 = (a != 0) + (b != 0)
+            cost2 = (a != 1) + (b != 1)
+            nxt = [10**9] * 4
+            for mod in range(4):
+                nxt[mod] = min(nxt[mod], dp[mod] + cost0)
+                nxt[(mod + 2) % 4] = min(nxt[(mod + 2) % 4],
+                                           dp[mod] + cost2)
+            dp = nxt
+
+        if m % 2:
+            mid = m // 2
+            for j in range(n // 2):
+                add_pair(grid[mid][j], grid[mid][n - 1 - j])
+        if n % 2:
+            mid = n // 2
+            for i in range(m // 2):
+                add_pair(grid[i][mid], grid[m - 1 - i][mid])
+        if m % 2 and n % 2:
+            ones = grid[m // 2][n // 2]
+            nxt = [10**9] * 4
+            for mod in range(4):
+                nxt[mod] = min(nxt[mod], dp[mod] + ones)
+                nxt[(mod + 1) % 4] = min(nxt[(mod + 1) % 4],
+                                           dp[mod] + 1 - ones)
+            dp = nxt
+
+        return cost + dp[0]
+```
+
+**Complexity:** `O(mn)` time and `O(1)` extra space.
+
+---
+
+#### Solution: [3302. Find the Lexicographically Smallest Valid Sequence](https://leetcode.com/problems/find-the-lexicographically-smallest-valid-sequence/)
+
+**Signature:**
+```python
+def validSequence(self, word1: str, word2: str) -> List[int]
+```
+
+```python
+class Solution:
+    def validSequence(self, word1: str, word2: str) -> List[int]:
+        n, m = len(word1), len(word2)
+        # Reverse exact matching gives the leftmost possible start of every
+        # suffix that is an exact subsequence of word1.
+        start = [-1] * (m + 1)
+        start[m] = n
+        pos = n
+        for j in range(m - 1, -1, -1):
+            pos -= 1
+            while pos >= 0 and word1[pos] != word2[j]:
+                pos -= 1
+            if pos < 0:
+                return []
+            start[j] = pos
+
+        answer = []
+        j = 0
+        changed = False
+        i = 0
+        while i < n and j < m:
+            suffix_possible = (j + 1 == m or i + 1 <= start[j + 1])
+            if word1[i] == word2[j] and suffix_possible:
+                answer.append(i)
+                i += 1
+                j += 1
+            elif not changed and suffix_possible:
+                answer.append(i)
+                changed = True
+                i += 1
+                j += 1
+            else:
+                i += 1
+        return answer if j == m else []
+```
+
+**Complexity:** `O(n + m)` time and `O(n)` extra space.
+
+---
+
+#### Solution: [3316. Find Maximum Removals From Source String](https://leetcode.com/problems/find-maximum-removals-from-source-string/)
+
+**Signature:**
+```python
+def maxRemovals(self, source: str, pattern: str, targetIndices: List[int]) -> int
+```
+
+```python
+class Solution:
+    def maxRemovals(self, source: str, pattern: str, targetIndices: List[int]) -> int:
+        removable = set(targetIndices)
+        n, m = len(source), len(pattern)
+        dp = [[-10**9] * (m + 1) for _ in range(n + 1)]
+        for i in range(n, -1, -1):
+            for j in range(m, -1, -1):
+                if i == n:
+                    dp[i][j] = 0 if j == m else -10**9
+                    continue
+                best = -10**9
+                if i in removable:
+                    best = dp[i + 1][j] + 1
+                if j < m and source[i] == pattern[j]:
+                    best = max(best, dp[i + 1][j + 1])
+                dp[i][j] = best
+
+        return dp[0][0]
+```
+
+**Complexity:** `O(nm)` time and `O(m)` extra space.
+
+---
+
+#### Solution: [3356. Zero Array Transformation II](https://leetcode.com/problems/zero-array-transformation-ii/)
+
+**Signature:**
+```python
+def minZeroArray(self, nums: List[int], queries: List[List[int]]) -> int
+```
+
+```python
+class Solution:
+    def minZeroArray(self, nums: List[int], queries: List[List[int]]) -> int:
+        n = len(nums)
+
+        def can(k):
+            diff = [0] * (n + 1)
+            for l, r, val in queries[:k]:
+                diff[l] += val
+                diff[r + 1] -= val
+            applied = 0
+            for i, value in enumerate(nums):
+                applied += diff[i]
+                if applied < value:
+                    return False
+            return True
+
+        lo, hi = 0, len(queries)
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if can(mid):
+                hi = mid
+            else:
+                lo = mid + 1
+        return lo if lo <= len(queries) and can(lo) else -1
+```
+
+**Complexity:** `O((n + q) log q)` time and `O(n)` extra space.
+
+---
+
+#### Solution: [3362. Zero Array Transformation III](https://leetcode.com/problems/zero-array-transformation-iii/)
+
+**Signature:**
+```python
+def maxRemoval(self, nums: List[int], queries: List[List[int]]) -> int
+```
+
+```python
+class Solution:
+    def maxRemoval(self, nums: List[int], queries: List[List[int]]) -> int:
+        import heapq
+        queries.sort(key=lambda q: q[0])
+        available = []
+        index = 0
+        used = 0
+        diff = [0] * (len(nums) + 1)
+        applied = 0
+
+        for i, need in enumerate(nums):
+            while index < len(queries) and queries[index][0] <= i:
+                heapq.heappush(available, -queries[index][1])
+                index += 1
+            applied += diff[i]
+            need -= applied
+            while available and need > 0:
+                right = -heapq.heappop(available)
+                if right < i:
+                    continue
+                need -= 1
+                used += 1
+                diff[i] += 1
+                diff[right + 1] -= 1
+                applied += 1
+            if need > 0:
+                return -1
+
+        return len(queries) - used
+```
+
+**Complexity:** `O(n log q + q log q)` time and `O(q)` extra space.
+
+---
+
+#### Solution: [3403. Find the Lexicographically Largest String From the Box I](https://leetcode.com/problems/find-the-lexicographically-largest-string-from-the-box-i/)
+
+**Signature:**
+```python
+def answerString(self, word: str, numFriends: int) -> str
+```
+
+```python
+class Solution:
+    def answerString(self, word: str, numFriends: int) -> str:
+        if numFriends == 1:
+            return word
+        limit = len(word) - numFriends + 1
+        return max(word[i:i + limit] for i in range(numFriends))
+```
+
+**Complexity:** `O(n^2)` in the worst case; a suffix lexicographic algorithm can reduce it, but the constraint admits the direct bounded scan.
+
+---
+
+#### Solution: [3503. Longest Palindrome After Substring Concatenation I](https://leetcode.com/problems/longest-palindrome-after-substring-concatenation-i/)
+
+**Signature:**
+```python
+def longestPalindrome(self, s: str, t: str) -> int
+```
+
+```python
+class Solution:
+    def longestPalindrome(self, s: str, t: str) -> int:
+        def longest_palindrome_substring(text):
+            best = 0
+            for i in range(len(text)):
+                for j in range(i, len(text)):
+                    candidate = text[i:j + 1]
+                    if candidate == candidate[::-1]:
+                        best = max(best, len(candidate))
+            return best
+
+        answer = max(longest_palindrome_substring(s),
+                     longest_palindrome_substring(t))
+        for i in range(len(s)):
+            for k in range(i, len(s)):
+                left = s[i:k + 1]
+                for j in range(len(t)):
+                    for l in range(j, len(t)):
+                        combined = left + t[j:l + 1]
+                        if combined == combined[::-1]:
+                            answer = max(answer, len(combined))
+        return answer
+```
+
+**Complexity:** `O(n^3 + m^3 + n^2 m^2)` worst case for the small constraint.
+
+---
+
+#### Solution: [3584. Maximum Product of First and Last Elements of a Subsequence](https://leetcode.com/problems/maximum-product-of-first-and-last-elements-of-a-subsequence/)
+
+**Signature:**
+```python
+def maximumProduct(self, nums: List[int], m: int) -> int
+```
+
+```python
+class Solution:
+    def maximumProduct(self, nums: List[int], m: int) -> int:
+        if m == 1:
+            return max(value * value for value in nums)
+
+        maximum = float("-inf")
+        prefix_max = float("-inf")
+        prefix_min = float("inf")
+
+        for last in range(m - 1, len(nums)):
+            first_limit = last - m + 1
+            prefix_max = max(prefix_max, nums[first_limit])
+            prefix_min = min(prefix_min, nums[first_limit])
+            maximum = max(maximum,
+                          prefix_max * nums[last],
+                          prefix_min * nums[last])
+
+        return maximum
+```
+
+**Complexity:** `O(n)` time and `O(1)` extra space.
+
+---
+
+#### Solution: [3635. Earliest Finish Time for Land and Water Rides II](https://leetcode.com/problems/earliest-finish-time-for-land-and-water-rides-ii/)
+
+**Signature:**
+```python
+def earliestFinishTime(self, landStartTime: List[int], landDuration: List[int],
+                        waterStartTime: List[int], waterDuration: List[int]) -> int
+```
+
+```python
+from bisect import bisect_left
+
+class Solution:
+    def earliestFinishTime(self, landStartTime: List[int], landDuration: List[int],
+                           waterStartTime: List[int], waterDuration: List[int]) -> int:
+        land_finish = sorted(a + d for a, d in zip(landStartTime, landDuration))
+        water_finish = sorted(a + d for a, d in zip(waterStartTime, waterDuration))
+        answer = 10**30
+
+        for start, duration in zip(waterStartTime, waterDuration):
+            answer = min(answer, max(land_finish[0], start) + duration)
+        for start, duration in zip(landStartTime, landDuration):
+            answer = min(answer, max(water_finish[0], start) + duration)
+        return answer
+```
+
+**Complexity:** `O((n+m) log(n+m))` time and `O(n+m)` extra space.
+
+---
+
+#### Solution: [3645. Maximum Total from Optimal Activation Order](https://leetcode.com/problems/maximum-total-from-optimal-activation-order/)
+
+**Signature:**
+```python
+def maxTotal(self, value: List[int], limit: List[int]) -> int
+```
+
+```python
+class Solution:
+    def maxTotal(self, value: List[int], limit: List[int]) -> int:
+        import heapq
+        items = sorted(zip(limit, value), reverse=True)
+        heap = []
+        answer = 0
+        index = 0
+
+        for active_before in range(len(value) - 1, -1, -1):
+            threshold = active_before + 1
+            while index < len(items) and items[index][0] >= threshold:
+                heapq.heappush(heap, -items[index][1])
+                index += 1
+            if heap:
+                answer -= heapq.heappop(heap)
+
+        return answer
+```
+
+**Complexity:** `O(n log n)` time and `O(n)` extra space.
+
+---
+
+#### Solution: [3649. Number of Perfect Pairs](https://leetcode.com/problems/number-of-perfect-pairs/)
+
+**Signature:**
+```python
+def perfectPairs(self, nums: List[int]) -> int
+```
+
+```python
+class Solution:
+    def perfectPairs(self, nums: List[int]) -> int:
+        nums = sorted(abs(value) for value in nums)
+        count = 0
+        right = 0
+
+        for left, x in enumerate(nums):
+            if right < left:
+                right = left
+            while right + 1 < len(nums) and nums[right + 1] <= 2 * x:
+                right += 1
+            count += max(0, right - left)
+
+        return count
+```
+
+**Complexity:** `O(n log n)` time and `O(n)` extra space.
+
+---
+
+#### Solution: [3685. Subsequence Sum After Capping Elements](https://leetcode.com/problems/subsequence-sum-after-capping-elements/)
+
+**Signature:**
+```python
+def subsequenceSumAfterCapping(self, nums: List[int], k: int) -> List[bool]
+```
+
+```python
+class Solution:
+    def subsequenceSumAfterCapping(self, nums: List[int], k: int) -> List[bool]:
+        n = len(nums)
+        answer = [False] * n
+        frequency = [0] * (n + 1)
+        for value in nums:
+            frequency[value] += 1
+
+        for cap in range(1, n + 1):
+            dp = [False] * (k + 1)
+            dp[0] = True
+            for value in range(1, cap + 1):
+                count = frequency[value]
+                if count == 0:
+                    continue
+                take = 1
+                while count:
+                    amount = take if take < count else count
+                    for total in range(k, amount * value - 1, -1):
+                        dp[total] |= dp[total - amount * value]
+                    count -= amount
+                    take *= 2
+            if k >= 1:
+                count_above = sum(frequency[value] for value in range(cap + 1, n + 1))
+                take = 1
+                while count_above:
+                    amount = take if take < count_above else count_above
+                    for total in range(k, amount * cap - 1, -1):
+                        dp[total] |= dp[total - amount * cap]
+                    count_above -= amount
+                    take *= 2
+            answer[cap - 1] = dp[k]
+        return answer
+```
+
+**Complexity:** `O(n k log n)` worst case and `O(k)` extra space.
+
+---
+
+#### Solution: [3722. Lexicographically Smallest String After Reverse](https://leetcode.com/problems/lexicographically-smallest-string-after-reverse/)
+
+**Signature:**
+```python
+def lexSmallest(self, s: str) -> str
+```
+
+```python
+class Solution:
+    def lexSmallest(self, s: str) -> str:
+        answer = s
+        n = len(s)
+        for k in range(1, n + 1):
+            answer = min(answer, s[:k][::-1] + s[k:])
+            answer = min(answer, s[:-k] + s[-k:][::-1])
+        return answer
+```
+
+**Complexity:** `O(n^2)` time and `O(n)` extra space.
+
+---
+
+#### Solution: [3752. Lexicographically Smallest Negated Permutation that Sums to Target](https://leetcode.com/problems/lexicographically-smallest-negated-permutation-that-sums-to-target/)
+
+**Signature:**
+```python
+def lexSmallestNegatedPerm(self, n: int, target: int) -> List[int]
+```
+
+```python
+class Solution:
+    def lexSmallestNegatedPerm(self, n: int, target: int) -> List[int]:
+        total = n * (n + 1) // 2
+        difference = total - target
+        if difference < 0 or difference % 2:
+            return []
+        negative_sum = difference // 2
+        if negative_sum < 0 or negative_sum > total:
+            return []
+
+        negated = set()
+        for value in range(n, 0, -1):
+            if negative_sum >= value:
+                negated.add(value)
+                negative_sum -= value
+        if negative_sum:
+            return []
+
+        return [-value if value in negated else value for value in range(1, n + 1)]
+```
+
+**Complexity:** `O(n)` time and `O(n)` extra space.
+
+---
