@@ -58,6 +58,19 @@ Input: `nums = [3, 3]`, `target = 6`
 | 0 | 3 | 3 | `{}` | 3 is absent; store `3: 0` |
 | 1 | 3 | 3 | `{3: 0}` | The earlier 3 is at index 0; return `[0, 1]` |
 
+## Dry run 3
+
+Input: `nums = [5, 1, 8, 3, 10, 4]`, `target = 14`
+
+| Index `i` | Value | Needed complement | Map before lookup | Action |
+|---:|---:|---:|---|---|
+| 0 | 5 | 9 | `{}` | 9 is absent; store `5: 0` |
+| 1 | 1 | 13 | `{5: 0}` | 13 is absent; store `1: 1` |
+| 2 | 8 | 6 | `{5: 0, 1: 1}` | 6 is absent; store `8: 2` |
+| 3 | 3 | 11 | `{5: 0, 1: 1, 8: 2}` | 11 is absent; store `3: 3` |
+| 4 | 10 | 4 | `{5: 0, 1: 1, 8: 2, 3: 3}` | 4 is absent; store `10: 4` |
+| 5 | 4 | 10 | `{5: 0, 1: 1, 8: 2, 3: 3, 10: 4}` | 10 is present at index 4; return `[4, 5]` |
+
 ## Time and space complexity
 
 - **Time:** `O(n)` average, with one hash-map lookup per element.
