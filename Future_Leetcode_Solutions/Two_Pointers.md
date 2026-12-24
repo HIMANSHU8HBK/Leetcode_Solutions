@@ -77,6 +77,24 @@ Input: `nums = [5, 1, 8, 3, 10, 4]`, `target = 14`
 
 For each value `x`, its partner must be `target - x`. A map lets us check in average `O(1)` time whether that complement appeared earlier. Looking up before inserting guarantees the two indices are distinct. Brute force checks every pair in `O(n^2)` time; this single pass reduces the time to `O(n)`.
 
+## Fully commented solution
+
+```python
+class Solution:
+    def twoSum(self, nums: list[int], target: int) -> list[int]:
+        # Map each value already scanned to its index so its complement can be found in O(1) average time.
+        seen = {}
+
+        for i, value in enumerate(nums):
+            need = target - value  # The value needed to complete the target with this entry.
+            if need in seen:
+                # Check before inserting so a value cannot pair with itself at the same index.
+                return [seen[need], i]
+            seen[value] = i
+
+        return []
+```
+
 # [167. Two Sum II - Input Array Is Sorted](https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/)
 
 **Difficulty:** Easy  |  **Pattern:** Two pointers on a sorted array
@@ -158,6 +176,27 @@ Input: `numbers = [1, 2, 4, 7, 11, 15, 20]`, `target = 18`
 ## Intuition
 
 Start with the smallest and largest remaining values. If `total` is too small, moving `left` right is the only way to increase the sum; if it is too large, moving `right` left is the only way to decrease it. Sorted order lets each comparison discard one pointer position without missing a valid pair, avoiding the `O(n^2)` brute-force search.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def twoSum(self, numbers: list[int], target: int) -> list[int]:
+        # Begin at both ends so sorted order tells which pointer can move toward the target.
+        left, right = 0, len(numbers) - 1
+
+        while left < right:
+            total = numbers[left] + numbers[right]  # Compare the current pair against the target.
+            if total == target:
+                # Convert the zero-based pointer positions to the required 1-based positions.
+                return [left + 1, right + 1]
+            if total < target:
+                left += 1
+            else:
+                right -= 1
+
+        return []
+```
 
 # [15. 3Sum](https://leetcode.com/problems/3sum/)
 
@@ -276,6 +315,41 @@ Result: `[[-4, -1, 5], [-4, 1, 3], [-2, -1, 3], [-2, 0, 2], [-1, 0, 1]]`
 
 Sort the array, fix `nums[i]`, then find a pair in the remaining suffix whose sum is `-nums[i]`. If `total < 0`, move `left` forward to increase the sum; if `total > 0`, move `right` backward to decrease it. Skip repeated anchor and pointer values so the result contains unique triplets. This reduces the brute-force `O(n^3)` search to `O(n^2)`.
 
+## Fully commented solution
+
+```python
+class Solution:
+    def threeSum(self, nums: list[int]) -> list[list[int]]:
+        nums.sort()  # Sorting groups duplicates and lets pointer movement control the sum.
+        # Collect each value-triplet once; sorting makes duplicate values adjacent.
+        result = []
+
+        for i in range(len(nums) - 2):
+            if i > 0 and nums[i] == nums[i - 1]:
+                continue
+
+            # Search the suffix for a pair that balances the fixed anchor to zero.
+            left, right = i + 1, len(nums) - 1
+            while left < right:
+                total = nums[i] + nums[left] + nums[right]
+                if total == 0:
+                    result.append([nums[i], nums[left], nums[right]])
+                    left += 1
+                    right -= 1
+
+                    # Skip equal values so the same triplet is not added again.
+                    while left < right and nums[left] == nums[left - 1]:
+                        left += 1
+                    while left < right and nums[right] == nums[right + 1]:
+                        right -= 1
+                elif total < 0:
+                    left += 1
+                else:
+                    right -= 1
+
+        return result
+```
+
 # [16. 3Sum Closest](https://leetcode.com/problems/3sum-closest/)
 
 **Difficulty:** Medium  |  **Pattern:** Sorting + two pointers + best-so-far
@@ -366,6 +440,31 @@ Result: `6`
 ## Intuition
 
 Sort the values and track the closest sum found in `best`. For each fixed `nums[i]`, move two pointers inward: when `total < target`, increase `left` to raise the sum; otherwise decrease `right` to lower it. Update `best` only when the new sum is closer, using `abs(total - target)`. This improves on checking all triplets in `O(n^3)` time.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def threeSumClosest(self, nums: list[int], target: int) -> int:
+        nums.sort()  # Sorted order lets each comparison move the sum toward the target.
+        # Start with a sentinel so the first examined triplet becomes the best candidate.
+        best = float('inf')
+
+        for i in range(len(nums) - 2):
+            # Pair the fixed value with every inward-moving pair in its suffix.
+            left, right = i + 1, len(nums) - 1
+            while left < right:
+                total = nums[i] + nums[left] + nums[right]  # Current candidate used for best-so-far and pointer movement.
+                if abs(total - target) < abs(best - target):
+                    best = total
+
+                if total < target:
+                    left += 1
+                else:
+                    right -= 1
+
+        return best
+```
 
 # [18. 4Sum](https://leetcode.com/problems/4sum/)
 
@@ -483,6 +582,46 @@ Result: `[[-5, 0, 1, 4]]`
 
 Sort the values, fix `nums[i]` and `nums[j]`, then use two pointers to find the remaining pair with sum `target - nums[i] - nums[j]`. A small total means `left` must move right; a large total means `right` must move left. Skipping repeated fixed values and pointer values prevents duplicate quadruplets. This reduces brute force from `O(n^4)` to `O(n^3)`.
 
+## Fully commented solution
+
+```python
+class Solution:
+    def fourSum(self, nums: list[int], target: int) -> list[list[int]]:
+        nums.sort()  # Sorting enables duplicate skipping and the inward two-pointer search.
+        n = len(nums)  # Keep the array boundary available to both fixed-index loops.
+        # Store only unique value-quadruplets; sorting exposes duplicates for skipping.
+        result = []
+
+        for i in range(n - 3):
+            if i > 0 and nums[i] == nums[i - 1]:
+                continue
+
+            for j in range(i + 1, n - 2):
+                if j > i + 1 and nums[j] == nums[j - 1]:
+                    continue
+
+                # The two fixed values leave a sorted suffix for the final pair search.
+                left, right = j + 1, n - 1
+                while left < right:
+                    total = nums[i] + nums[j] + nums[left] + nums[right]  # Candidate quadruplet sum for pointer decisions.
+                    if total == target:
+                        result.append([nums[i], nums[j], nums[left], nums[right]])
+                        left += 1
+                        right -= 1
+
+                        # Skip repeated endpoint values to keep the result unique.
+                        while left < right and nums[left] == nums[left - 1]:
+                            left += 1
+                        while left < right and nums[right] == nums[right + 1]:
+                            right -= 1
+                    elif total < target:
+                        left += 1
+                    else:
+                        right -= 1
+
+        return result
+```
+
 # [259. 3Sum Smaller](https://leetcode.com/problems/3sum-smaller/)
 
 **Difficulty:** Medium  |  **Pattern:** Sorting + two pointers + combinatorial counting
@@ -576,6 +715,30 @@ Result: `11`
 
 After sorting, fix `nums[i]`. If `nums[i] + nums[left] + nums[right] < target`, then every value between `left` and `right` also forms a valid triplet with `nums[i]` and `nums[left]`. Count all `right - left` such choices at once, then advance `left`. Otherwise, lower the sum by moving `right` left. This replaces brute-force `O(n^3)` enumeration with an `O(n^2)` scan.
 
+## Fully commented solution
+
+```python
+class Solution:
+    def threeSumSmaller(self, nums: list[int], target: int) -> int:
+        nums.sort()  # Sorting makes it possible to count a whole suffix of pairs at once.
+        # Accumulate the number of valid index triplets, including repeated values at distinct indices.
+        count = 0
+
+        for i in range(len(nums) - 2):
+            # For this anchor, all remaining candidate pairs lie in this suffix.
+            left, right = i + 1, len(nums) - 1
+            while left < right:
+                total = nums[i] + nums[left] + nums[right]  # Current sum decides whether pairs qualify.
+                if total < target:
+                    # Sorted order guarantees every index from left+1 through right also works.
+                    count += right - left
+                    left += 1
+                else:
+                    right -= 1
+
+        return count
+```
+
 # [219. Contains Duplicate II](https://leetcode.com/problems/contains-duplicate-ii/)
 
 **Difficulty:** Easy  |  **Pattern:** Hash map + index distance
@@ -657,6 +820,23 @@ Result: `False`
 ## Intuition
 
 Store the most recent index for each value. When a repeat appears, the latest previous index gives the smallest possible distance to the current index. If that distance is too large, update it so a later repeat can still qualify.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def containsNearbyDuplicate(self, nums: list[int], k: int) -> bool:
+        # Keep the latest index for each value to minimize the distance on a repeat.
+        seen = {}
+
+        for i, value in enumerate(nums):
+            if value in seen and i - seen[value] <= k:
+                return True
+            # Keep the latest index so future repeats are compared to the closest prior one.
+            seen[value] = i
+
+        return False
+```
 
 # [26. Remove Duplicates from Sorted Array](https://leetcode.com/problems/remove-duplicates-from-sorted-array/)
 
@@ -741,6 +921,24 @@ Result: return `5`; prefix is `[0, 1, 2, 3, 4]`.
 ## Intuition
 
 Because the array is sorted, any duplicate must be adjacent to the previous unique value. `write` marks the next slot for a new value, while `read` scans the input. Copy only when the current value differs from the last value kept.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def removeDuplicates(self, nums: list[int]) -> int:
+        if not nums:
+            return 0
+
+        # The first value is already unique, so new values start at index 1.
+        write = 1
+        for read in range(1, len(nums)):
+            if nums[read] != nums[write - 1]:
+                nums[write] = nums[read]
+                write += 1
+
+        return write
+```
 
 # [27. Remove Element](https://leetcode.com/problems/remove-element/)
 
@@ -829,6 +1027,20 @@ Result: return `5`; prefix is `[0, 1, 3, 0, 4]`.
 
 Scan each value once and copy only values that are not equal to `val` into the next write position. The write pointer never moves ahead of the scan, so overwriting cannot destroy an unread value.
 
+## Fully commented solution
+
+```python
+class Solution:
+    def removeElement(self, nums: list[int], val: int) -> int:
+        # `write` is the next slot for a value that should remain in the array.
+        write = 0
+        for value in nums:
+            if value != val:
+                nums[write] = value
+                write += 1
+        return write
+```
+
 # [80. Remove Duplicates from Sorted Array II](https://leetcode.com/problems/remove-duplicates-from-sorted-array-ii/)
 
 **Difficulty:** Medium  |  **Pattern:** Read/write pointers + bounded duplicates
@@ -913,6 +1125,24 @@ Result: return `7`; prefix is `[0, 0, 1, 1, 2, 3, 3]`.
 ## Intuition
 
 The sorted order puts equal values together. Before keeping `nums[i]`, compare it with `nums[write - 2]`, the value two kept positions behind. If they match, adding the current value would create a third copy; otherwise, it is safe to write.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def removeDuplicates(self, nums: list[int]) -> int:
+        if len(nums) <= 2:
+            return len(nums)
+
+        # The first two values are always allowed; later writes must respect that cap.
+        write = 2
+        for i in range(2, len(nums)):
+            if nums[i] != nums[write - 2]:
+                nums[write] = nums[i]
+                write += 1
+
+        return write
+```
 
 # [88. Merge Sorted Array](https://leetcode.com/problems/merge-sorted-array/)
 
@@ -1006,6 +1236,33 @@ Result: `nums1 = [1, 2, 3, 4, 5, 6]`
 ## Intuition
 
 Fill `nums1` from the last index backward, always writing the larger remaining value. This preserves the unread values in `nums1`; if `nums1` runs out first, copy the remaining `nums2` values. Any leftover `nums1` values are already in their correct positions.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def merge(self, nums1: list[int], m: int, nums2: list[int], n: int) -> None:
+        # `i` and `j` track the last unread values in each sorted input region.
+        i = m - 1
+        j = n - 1
+        # `k` marks the last open slot, so writes cannot overwrite unread nums1 values.
+        k = m + n - 1
+
+        while i >= 0 and j >= 0:
+            if nums1[i] > nums2[j]:
+                nums1[k] = nums1[i]
+                i -= 1
+            else:
+                nums1[k] = nums2[j]
+                j -= 1
+            k -= 1
+
+        # If nums1 is exhausted, copy nums2's remaining prefix; leftover nums1 is in place.
+        while j >= 0:
+            nums1[k] = nums2[j]
+            j -= 1
+            k -= 1
+```
 
 ## Backlog: needs parent solution review
 

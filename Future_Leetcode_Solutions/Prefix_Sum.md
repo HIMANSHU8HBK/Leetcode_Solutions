@@ -1016,3 +1016,588 @@ class Solution:
 
         return answer
 ```
+
+# [974. Subarray Sums Divisible by K](https://leetcode.com/problems/subarray-sums-divisible-by-k/)
+
+**Difficulty:** Medium  |  **Pattern:** Prefix remainder + frequency map
+
+## Problem statement
+
+Count the non-empty contiguous subarrays whose sums are divisible by `k`.
+
+## Examples
+
+1. `nums = [4, 5, 0, -2, -3, 1]`, `k = 5` → `7`.
+2. `nums = [5]`, `k = 9` → `0`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def subarraysDivByK(self, nums: List[int], k: int) -> int:
+```
+
+## Interview-grade solution
+
+```python
+from collections import defaultdict
+
+
+class Solution:
+    def subarraysDivByK(self, nums: list[int], k: int) -> int:
+        counts = defaultdict(int)
+        counts[0] = 1
+        remainder = 0
+        answer = 0
+
+        for value in nums:
+            remainder = (remainder + value) % k
+            answer += counts[remainder]
+            counts[remainder] += 1
+
+        return answer
+```
+
+## Dry run 1
+
+Input: `nums = [4, 5, 0, -2, -3, 1]`, `k = 5`
+
+| `value` | `remainder` | `counts[remainder]` before | `answer` after check | `counts` after iteration |
+|---:|---:|---:|---:|---|
+| - | 0 | - | 0 | Initialize `counts = {0: 1}` |
+| 4 | 4 | 0 | 0 | `{0: 1, 4: 1}` |
+| 5 | 4 | 1 | 1 | `{0: 1, 4: 2}` |
+| 0 | 4 | 2 | 3 | `{0: 1, 4: 3}` |
+| -2 | 2 | 0 | 3 | `{0: 1, 2: 1, 4: 3}` |
+| -3 | 4 | 3 | 6 | `{0: 1, 2: 1, 4: 4}` |
+| 1 | 0 | 1 | 7 | `{0: 2, 2: 1, 4: 4}` |
+
+## Dry run 2
+
+Input: `nums = [5]`, `k = 9`
+
+| `value` | `remainder` | `counts[remainder]` before | `answer` after check | `counts` after iteration |
+|---:|---:|---:|---:|---|
+| - | 0 | - | 0 | Initialize `counts = {0: 1}` |
+| 5 | 5 | 0 | 0 | `{0: 1, 5: 1}` |
+
+Result: `0`
+
+## Dry run 3
+
+Input: `nums = [-1, 2, 9]`, `k = 5`
+
+| `value` | `remainder` | `counts[remainder]` before | `answer` after check | `counts` after iteration |
+|---:|---:|---:|---:|---|
+| - | 0 | - | 0 | Initialize `counts = {0: 1}` |
+| -1 | 4 | 0 | 0 | `{0: 1, 4: 1}` |
+| 2 | 1 | 0 | 0 | `{0: 1, 4: 1, 1: 1}` |
+| 9 | 0 | 1 | 1 | `{0: 2, 4: 1, 1: 1}` |
+
+Result: `1`
+
+## Time and space complexity
+
+- **Time:** `O(n)` average; each value uses constant-time hash-map operations.
+- **Space:** `O(min(n, k))` distinct remainders, bounded by `O(n)`.
+
+## Intuition
+
+Two prefixes with the same remainder modulo `k` differ by a multiple of `k`. For each new remainder, add the number of earlier prefixes with that remainder; each one starts a valid subarray ending here.
+
+## Fully commented solution
+
+```python
+from collections import defaultdict
+
+
+class Solution:
+    def subarraysDivByK(self, nums: list[int], k: int) -> int:
+        counts = defaultdict(int)  # Frequencies of prefix remainders seen so far.
+        counts[0] = 1  # Empty prefix lets subarrays starting at index 0 count.
+        remainder = 0  # Prefix remainder before any values are processed.
+        answer = 0  # Number of divisible subarrays found so far.
+
+        for value in nums:
+            remainder = (remainder + value) % k
+            # Matching earlier remainders make the intervening sum divisible by k.
+            answer += counts[remainder]
+            counts[remainder] += 1  # Include this prefix for future subarrays.
+
+        return answer
+```
+
+# [1248. Count Number of Nice Subarrays](https://leetcode.com/problems/count-number-of-nice-subarrays/)
+
+**Difficulty:** Medium  |  **Pattern:** Prefix odd-count + frequency map
+
+## Problem statement
+
+Count the contiguous subarrays containing exactly `k` odd numbers.
+
+## Examples
+
+1. `nums = [1, 1, 2, 1, 1]`, `k = 3` → `2`.
+2. `nums = [2, 4, 6]`, `k = 1` → `0`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def numberOfSubarrays(self, nums: List[int], k: int) -> int:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def numberOfSubarrays(self, nums: list[int], k: int) -> int:
+        counts = {0: 1}
+        odd_count = 0
+        answer = 0
+
+        for value in nums:
+            odd_count += value % 2
+            answer += counts.get(odd_count - k, 0)
+            counts[odd_count] = counts.get(odd_count, 0) + 1
+
+        return answer
+```
+
+## Dry run 1
+
+Input: `nums = [1, 1, 2, 1, 1]`, `k = 3`
+
+| `value` | `odd_count` | `odd_count - k` | `counts[odd_count - k]` | `answer` after check | `counts` after iteration |
+|---:|---:|---:|---:|---:|---|
+| - | 0 | - | - | 0 | Initialize `counts = {0: 1}` |
+| 1 | 1 | -2 | 0 | 0 | `{0: 1, 1: 1}` |
+| 1 | 2 | -1 | 0 | 0 | `{0: 1, 1: 1, 2: 1}` |
+| 2 | 2 | -1 | 0 | 0 | `{0: 1, 1: 1, 2: 2}` |
+| 1 | 3 | 0 | 1 | 1 | `{0: 1, 1: 1, 2: 2, 3: 1}` |
+| 1 | 4 | 1 | 1 | 2 | `{0: 1, 1: 1, 2: 2, 3: 1, 4: 1}` |
+
+## Dry run 2
+
+Input: `nums = [2, 4, 6]`, `k = 1`
+
+| `value` | `odd_count` | `odd_count - k` | `counts[odd_count - k]` | `answer` after check | `counts` after iteration |
+|---:|---:|---:|---:|---:|---|
+| - | 0 | - | - | 0 | Initialize `counts = {0: 1}` |
+| 2 | 0 | -1 | 0 | 0 | `{0: 2}` |
+| 4 | 0 | -1 | 0 | 0 | `{0: 3}` |
+| 6 | 0 | -1 | 0 | 0 | `{0: 4}` |
+
+Result: `0`
+
+## Dry run 3
+
+Input: `nums = [2, 1, 4, 6, 3, 2]`, `k = 0`
+
+| `value` | `odd_count` | `odd_count - k` | `counts[odd_count - k]` | `answer` after check | `counts` after iteration |
+|---:|---:|---:|---:|---:|---|
+| - | 0 | - | - | 0 | Initialize `counts = {0: 1}` |
+| 2 | 0 | 0 | 1 | 1 | `{0: 2}` |
+| 1 | 1 | 1 | 0 | 1 | `{0: 2, 1: 1}` |
+| 4 | 1 | 1 | 1 | 2 | `{0: 2, 1: 2}` |
+| 6 | 1 | 1 | 2 | 4 | `{0: 2, 1: 3}` |
+| 3 | 2 | 2 | 0 | 4 | `{0: 2, 1: 3, 2: 1}` |
+| 2 | 2 | 2 | 1 | 5 | `{0: 2, 1: 3, 2: 2}` |
+
+Result: `5`
+
+## Time and space complexity
+
+- **Time:** `O(n)` average; one pass with hash-map frequency lookups.
+- **Space:** `O(n)` for the odd-count frequencies.
+
+## Intuition
+
+Track how many odd values have appeared in each prefix. A subarray contains exactly `k` odds when its ending prefix has `k` more odds than an earlier prefix; look up the frequency of `odd_count - k`.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def numberOfSubarrays(self, nums: list[int], k: int) -> int:
+        counts = {0: 1}  # Empty prefix supports subarrays starting at index 0.
+        odd_count = 0  # Number of odd values processed so far.
+        answer = 0  # Number of subarrays with exactly k odd values.
+
+        for value in nums:
+            odd_count += value % 2  # Add 1 for odd values and 0 for even ones.
+            # Earlier prefixes k odds behind start valid subarrays here.
+            answer += counts.get(odd_count - k, 0)
+            counts[odd_count] = counts.get(odd_count, 0) + 1
+
+        return answer
+```
+
+# [1590. Make Sum Divisible by P](https://leetcode.com/problems/make-sum-divisible-by-p/)
+
+**Difficulty:** Medium  |  **Pattern:** Prefix remainder + latest-index map
+
+## Problem statement
+
+Remove the shortest contiguous subarray so the remaining sum is divisible by `p`. Return its length, or `-1` if doing so would require removing the entire array.
+
+## Examples
+
+1. `nums = [3, 1, 4, 2]`, `p = 6` → `1`; remove `[4]`.
+2. `nums = [6, 3, 5, 2]`, `p = 9` → `2`; remove `[5, 2]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def minSubarray(self, nums: List[int], p: int) -> int:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def minSubarray(self, nums: list[int], p: int) -> int:
+        total_remainder = sum(nums) % p
+        if total_remainder == 0:
+            return 0
+
+        last_index = {0: -1}
+        remainder = 0
+        best = len(nums)
+
+        for index, value in enumerate(nums):
+            remainder = (remainder + value) % p
+            needed = (remainder - total_remainder) % p
+            if needed in last_index:
+                best = min(best, index - last_index[needed])
+            last_index[remainder] = index
+
+        return -1 if best == len(nums) else best
+```
+
+## Dry run 1
+
+Input: `nums = [3, 1, 4, 2]`, `p = 6`, `total_remainder = 4`
+
+| `index` | `value` | `remainder` | `needed` | `last_index[needed]` | `best` after check | `last_index` after iteration |
+|---:|---:|---:|---:|---:|---:|---|
+| - | - | 0 | - | - | 4 | Initialize `last_index = {0: -1}` |
+| 0 | 3 | 3 | 5 | - | 4 | `{0: -1, 3: 0}` |
+| 1 | 1 | 4 | 0 | -1 | 2 | `{0: -1, 3: 0, 4: 1}` |
+| 2 | 4 | 2 | 4 | 1 | 1 | `{0: -1, 3: 0, 4: 1, 2: 2}` |
+| 3 | 2 | 4 | 0 | -1 | 1 | `{0: -1, 3: 0, 4: 3, 2: 2}` |
+
+Result: `1`
+
+## Dry run 2
+
+Input: `nums = [6, 3, 5, 2]`, `p = 9`, `total_remainder = 7`
+
+| `index` | `value` | `remainder` | `needed` | `last_index[needed]` | `best` after check | `last_index` after iteration |
+|---:|---:|---:|---:|---:|---:|---|
+| - | - | 0 | - | - | 4 | Initialize `last_index = {0: -1}` |
+| 0 | 6 | 6 | 8 | - | 4 | `{0: -1, 6: 0}` |
+| 1 | 3 | 0 | 2 | - | 4 | `{0: 1, 6: 0}` |
+| 2 | 5 | 5 | 7 | - | 4 | `{0: 1, 6: 0, 5: 2}` |
+| 3 | 2 | 7 | 0 | 1 | 2 | `{0: 1, 6: 0, 5: 2, 7: 3}` |
+
+Result: `2`
+
+## Dry run 3
+
+Input: `nums = [1, 2, 3]`, `p = 7`, `total_remainder = 6`
+
+| `index` | `value` | `remainder` | `needed` | `last_index[needed]` | `best` after check | `last_index` after iteration |
+|---:|---:|---:|---:|---:|---:|---|
+| - | - | 0 | - | - | 3 | Initialize `last_index = {0: -1}` |
+| 0 | 1 | 1 | 2 | - | 3 | `{0: -1, 1: 0}` |
+| 1 | 2 | 3 | 4 | - | 3 | `{0: -1, 1: 0, 3: 1}` |
+| 2 | 3 | 6 | 0 | -1 | 3 | `{0: -1, 1: 0, 3: 1, 6: 2}` |
+
+The only matching removal is the entire array, so return `-1`.
+
+## Time and space complexity
+
+- **Time:** `O(n)` average; each prefix remainder is processed once.
+- **Space:** `O(n)` for the latest index of each remainder.
+
+## Intuition
+
+Let `total_remainder` be the amount that must be removed modulo `p`. For a subarray ending at the current index, its prefix remainder must differ from the current remainder by `total_remainder`. Store the latest index for each remainder to find the shortest such interval.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def minSubarray(self, nums: list[int], p: int) -> int:
+        total_remainder = sum(nums) % p  # Remainder that the removed range must match.
+        if total_remainder == 0:
+            return 0  # The full sum already satisfies divisibility.
+
+        last_index = {0: -1}  # Virtual prefix allows a removal starting at index 0.
+        remainder = 0  # Prefix remainder before processing values.
+        best = len(nums)  # Start with the invalid option of removing everything.
+
+        for index, value in enumerate(nums):
+            remainder = (remainder + value) % p
+            needed = (remainder - total_remainder) % p
+            if needed in last_index:
+                # The latest matching prefix gives the shortest removal ending here.
+                best = min(best, index - last_index[needed])
+            # Keep the latest index because this problem minimizes interval length.
+            last_index[remainder] = index
+
+        # Removing the entire array is not allowed.
+        return -1 if best == len(nums) else best
+```
+
+# [1124. Longest Well-Performing Interval](https://leetcode.com/problems/longest-well-performing-interval/)
+
+**Difficulty:** Medium  |  **Pattern:** Transformed prefix score + earliest index
+
+## Problem statement
+
+Return the longest interval where the number of days with more than 8 hours worked exceeds the number of days with 8 hours or less.
+
+## Examples
+
+1. `hours = [9, 9, 6, 0, 6, 6, 9]` → `3`.
+2. `hours = [6, 6, 6]` → `0`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def longestWPI(self, hours: List[int]) -> int:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def longestWPI(self, hours: list[int]) -> int:
+        first_index = {0: -1}
+        score = 0
+        best = 0
+
+        for index, hour in enumerate(hours):
+            score += 1 if hour > 8 else -1
+            if score > 0:
+                best = index + 1
+            else:
+                if score not in first_index:
+                    first_index[score] = index
+                if score - 1 in first_index:
+                    best = max(best, index - first_index[score - 1])
+
+        return best
+```
+
+## Dry run 1
+
+Input: `hours = [9, 9, 6, 0, 6, 6, 9]`
+
+| `index` | `hour` | `score` after | `best` after | `first_index` after iteration | Action |
+|---:|---:|---:|---:|---|---|
+| - | - | 0 | 0 | `{0: -1}` | Initialize |
+| 0 | 9 | 1 | 1 | `{0: -1}` | Positive score; interval from start |
+| 1 | 9 | 2 | 2 | `{0: -1}` | Positive score; interval from start |
+| 2 | 6 | 1 | 3 | `{0: -1}` | Positive score; interval from start |
+| 3 | 0 | 0 | 3 | `{0: -1}` | No new score; `score - 1` absent |
+| 4 | 6 | -1 | 3 | `{0: -1, -1: 4}` | Store first index for score `-1` |
+| 5 | 6 | -2 | 3 | `{0: -1, -1: 4, -2: 5}` | Store first index for score `-2` |
+| 6 | 9 | -1 | 3 | `{0: -1, -1: 4, -2: 5}` | `score - 1` first seen at 5; candidate length 1 |
+
+## Dry run 2
+
+Input: `hours = [6, 6, 6]`
+
+| `index` | `hour` | `score` after | `best` after | `first_index` after iteration | Action |
+|---:|---:|---:|---:|---|---|
+| - | - | 0 | 0 | `{0: -1}` | Initialize |
+| 0 | 6 | -1 | 0 | `{0: -1, -1: 0}` | Store first index for score `-1` |
+| 1 | 6 | -2 | 0 | `{0: -1, -1: 0, -2: 1}` | Store first index for score `-2` |
+| 2 | 6 | -3 | 0 | `{0: -1, -1: 0, -2: 1, -3: 2}` | Store first index for score `-3` |
+
+Result: `0`
+
+## Dry run 3
+
+Input: `hours = [6, 9, 6, 9, 6, 9]`
+
+| `index` | `hour` | `score` after | `best` after | `first_index` after iteration | Action |
+|---:|---:|---:|---:|---|---|
+| - | - | 0 | 0 | `{0: -1}` | Initialize |
+| 0 | 6 | -1 | 0 | `{0: -1, -1: 0}` | Store first index for score `-1` |
+| 1 | 9 | 0 | 1 | `{0: -1, -1: 0}` | `score - 1` first seen at 0; candidate length 1 |
+| 2 | 6 | -1 | 1 | `{0: -1, -1: 0}` | Score already stored; no longer interval found |
+| 3 | 9 | 0 | 3 | `{0: -1, -1: 0}` | `score - 1` first seen at 0; candidate length 3 |
+| 4 | 6 | -1 | 3 | `{0: -1, -1: 0}` | Score already stored; no longer interval found |
+| 5 | 9 | 0 | 5 | `{0: -1, -1: 0}` | `score - 1` first seen at 0; candidate length 5 |
+
+Result: `5`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; one pass over the hours.
+- **Space:** `O(n)` for the first index of each non-positive score.
+
+## Intuition
+
+Convert each tiring day (`hour > 8`) to `+1` and each other day to `-1`. A well-performing interval has a positive score. Positive prefixes give valid intervals from index zero; otherwise, an earlier prefix one point lower identifies a positive-sum interval ending here.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def longestWPI(self, hours: list[int]) -> int:
+        first_index = {0: -1}  # Virtual score before index 0 supports full-prefix intervals.
+        score = 0  # Running tiring-minus-non-tiring balance.
+        best = 0  # Longest well-performing interval found so far.
+
+        for index, hour in enumerate(hours):
+            # A tiring day raises the score; every other day lowers it.
+            score += 1 if hour > 8 else -1
+            if score > 0:
+                # The entire prefix has more tiring days than non-tiring days.
+                best = index + 1
+            else:
+                if score not in first_index:
+                    # Preserve the earliest occurrence for the longest span.
+                    first_index[score] = index
+                if score - 1 in first_index:
+                    # A prefix one point lower makes the intervening score positive.
+                    best = max(best, index - first_index[score - 1])
+
+        return best
+```
+
+# [1442. Count Triplets That Can Form Two Arrays of Equal XOR](https://leetcode.com/problems/count-triplets-that-can-form-two-arrays-of-equal-xor/)
+
+**Difficulty:** Medium  |  **Pattern:** Prefix XOR + equal-state counting
+
+## Problem statement
+
+Count index triplets `i < j <= k` where the XOR of `arr[i:j]` equals the XOR of `arr[j:k + 1]`.
+
+## Examples
+
+1. `arr = [2, 3, 1, 6, 7]` → `4`.
+2. `arr = [1, 1, 1, 1, 1]` → `10`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def countTriplets(self, arr: List[int]) -> int:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def countTriplets(self, arr: list[int]) -> int:
+        prefix = [0]
+        for value in arr:
+            prefix.append(prefix[-1] ^ value)
+
+        answer = 0
+        for i in range(len(arr)):
+            for k in range(i + 1, len(arr)):
+                if prefix[i] == prefix[k + 1]:
+                    answer += k - i
+
+        return answer
+```
+
+## Dry run 1
+
+Input: `arr = [2, 3, 1, 6, 7]`
+
+| `value` | `prefix` before | `prefix` after |
+|---:|---|---|
+| - | `[0]` | Initialize |
+| 2 | `[0]` | `[0, 2]` |
+| 3 | `[0, 2]` | `[0, 2, 1]` |
+| 1 | `[0, 2, 1]` | `[0, 2, 1, 0]` |
+| 6 | `[0, 2, 1, 0]` | `[0, 2, 1, 0, 6]` |
+| 7 | `[0, 2, 1, 0, 6]` | `[0, 2, 1, 0, 6, 1]` |
+
+| `i` | `k` | `prefix[i]` | `prefix[k + 1]` | Triplets added (`k - i`) | `answer` |
+|---:|---:|---:|---:|---:|---:|
+| - | - | - | - | 0 | Initialize `answer = 0` |
+| 0 | 1 | 0 | 1 | 0 | 0 |
+| 0 | 2 | 0 | 0 | 2 | 2 |
+| 0 | 3 | 0 | 6 | 0 | 2 |
+| 0 | 4 | 0 | 1 | 0 | 2 |
+| 1 | 2 | 2 | 0 | 0 | 2 |
+| 1 | 3 | 2 | 6 | 0 | 2 |
+| 1 | 4 | 2 | 1 | 0 | 2 |
+| 2 | 3 | 1 | 6 | 0 | 2 |
+| 2 | 4 | 1 | 1 | 2 | 4 |
+| 3 | 4 | 0 | 1 | 0 | 4 |
+
+## Dry run 2
+
+Input: `arr = [1, 1, 1, 1, 1]`
+
+Prefix XOR: `[0, 1, 0, 1, 0, 1]`
+
+| `i` | `k` | `prefix[i]` | `prefix[k + 1]` | Triplets added (`k - i`) | `answer` |
+|---:|---:|---:|---:|---:|---:|
+| - | - | - | - | 0 | Initialize `answer = 0` |
+| 0 | 1 | 0 | 0 | 1 | 1 |
+| 0 | 2 | 0 | 1 | 0 | 1 |
+| 0 | 3 | 0 | 0 | 3 | 4 |
+| 0 | 4 | 0 | 1 | 0 | 4 |
+| 1 | 2 | 1 | 1 | 1 | 5 |
+| 1 | 3 | 1 | 0 | 0 | 5 |
+| 1 | 4 | 1 | 1 | 3 | 8 |
+| 2 | 3 | 0 | 0 | 1 | 9 |
+| 2 | 4 | 0 | 1 | 0 | 9 |
+| 3 | 4 | 1 | 1 | 1 | 10 |
+
+## Dry run 3
+
+Input: `arr = [1, 2, 3]`
+
+Prefix XOR: `[0, 1, 3, 0]`
+
+| `i` | `k` | `prefix[i]` | `prefix[k + 1]` | Triplets added (`k - i`) | `answer` |
+|---:|---:|---:|---:|---:|---:|
+| - | - | - | - | 0 | Initialize `answer = 0` |
+| 0 | 1 | 0 | 3 | 0 | 0 |
+| 0 | 2 | 0 | 0 | 2 | 2 |
+| 1 | 2 | 1 | 0 | 0 | 2 |
+
+Result: `2`
+
+## Time and space complexity
+
+- **Time:** `O(n^2)` for the two index loops, plus `O(n)` to build prefix XOR.
+- **Space:** `O(n)` for the prefix XOR array.
+
+## Intuition
+
+If `prefix[i] == prefix[k + 1]`, the XOR from `i` through `k` is zero. XOR can then be split at any `j` with `i < j <= k` into two equal parts, giving `k - i` valid triplets for that pair `(i, k)`.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def countTriplets(self, arr: list[int]) -> int:
+        prefix = [0]  # Prefix XOR before index 0 is the identity value.
+        for value in arr:
+            prefix.append(prefix[-1] ^ value)
+
+        answer = 0  # Number of valid index triplets found so far.
+        for i in range(len(arr)):
+            for k in range(i + 1, len(arr)):
+                # Equal outer prefixes mean XOR of arr[i:k+1] is zero.
+                if prefix[i] == prefix[k + 1]:
+                    # Any split j with i < j <= k gives equal XOR parts.
+                    answer += k - i
+
+        return answer
+```
