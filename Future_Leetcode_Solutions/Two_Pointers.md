@@ -5310,6 +5310,1199 @@ class Solution:
         return mat
 ```
 
+# [986. Interval List Intersections](https://leetcode.com/problems/interval-list-intersections/)
+
+**Difficulty:** Medium  |  **Pattern:** Two-pointer sweep / interval overlap
+
+## Problem statement
+
+Given two lists of closed intervals, each sorted by start and non-overlapping within its own list, return all intersections in sorted order. A shared endpoint counts as an intersection.
+
+## Examples
+
+1. `firstList = [[0, 2], [5, 10]]`, `secondList = [[1, 5], [8, 12]]` → `[[1, 2], [5, 5], [8, 10]]`.
+2. `firstList = [[1, 2]]`, `secondList = [[4, 5]]` → `[]`.
+3. `firstList = []`, `secondList = [[1, 3]]` → `[]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def intervalIntersection(self, firstList: List[List[int]], secondList: List[List[int]]) -> List[List[int]]:
+```
+
+## Interview-grade solution
+
+```python
+from typing import List
+
+class Solution:
+    def intervalIntersection(self, firstList: List[List[int]], secondList: List[List[int]]) -> List[List[int]]:
+        i = j = 0
+        result = []
+
+        while i < len(firstList) and j < len(secondList):
+            lo = max(firstList[i][0], secondList[j][0])
+            hi = min(firstList[i][1], secondList[j][1])
+
+            if lo <= hi:
+                result.append([lo, hi])
+
+            if firstList[i][1] < secondList[j][1]:
+                i += 1
+            else:
+                j += 1
+
+        return result
+```
+
+## Dry run 1
+
+Input: `firstList = [[0, 2], [5, 10]]`, `secondList = [[1, 5], [8, 12]]`
+
+| `i` | `j` | Interval pair | `lo` | `hi` | `result` | Pointer move |
+|---:|---:|---|---:|---:|---|---|
+| - | - | - | - | - | `[]` | Initialize |
+| 0 | 0 | `[0, 2]`, `[1, 5]` | 1 | 2 | `[[1, 2]]` | First ends earlier; `i += 1` |
+| 1 | 0 | `[5, 10]`, `[1, 5]` | 5 | 5 | `[[1, 2], [5, 5]]` | Second ends earlier; `j += 1` |
+| 1 | 1 | `[5, 10]`, `[8, 12]` | 8 | 10 | `[[1, 2], [5, 5], [8, 10]]` | First ends earlier; `i += 1` |
+
+Result: `[[1, 2], [5, 5], [8, 10]]`
+
+## Dry run 2
+
+Input: `firstList = [[1, 2]]`, `secondList = [[4, 5]]`
+
+| `i` | `j` | `lo` | `hi` | Action |
+|---:|---:|---:|---:|---|
+| 0 | 0 | 4 | 2 | No overlap; advance the interval ending at 2 |
+
+Result: `[]`
+
+## Dry run 3
+
+Input: `firstList = []`, `secondList = [[1, 3]]`
+
+| Stage | `i` | `j` | Action |
+|---|---:|---:|---|
+| Initialize | 0 | 0 | The loop is skipped because the first list is empty |
+
+Result: `[]`
+
+## Time and space complexity
+
+- **Time:** `O(m + n)`; each pointer advances through its interval list at most once.
+- **Space:** `O(1)` auxiliary space, excluding the `O(m + n)` output in the worst case.
+
+## Intuition
+
+The intersection of two closed intervals is `[max(starts), min(ends)]` when the lower bound is no greater than the upper bound. After checking a pair, advance the interval that ends first because it cannot intersect any later interval in the other sorted list.
+
+## Fully commented solution
+
+```python
+from typing import List
+
+class Solution:
+    def intervalIntersection(self, firstList: List[List[int]], secondList: List[List[int]]) -> List[List[int]]:
+        # i and j identify the earliest intervals not yet fully processed.
+        i = j = 0
+        result = []
+
+        while i < len(firstList) and j < len(secondList):
+            # The overlap begins at the later start and ends at the earlier finish.
+            lo = max(firstList[i][0], secondList[j][0])
+            hi = min(firstList[i][1], secondList[j][1])
+
+            if lo <= hi:
+                result.append([lo, hi])
+
+            # The interval ending first cannot overlap any later interval in the other list.
+            if firstList[i][1] < secondList[j][1]:
+                i += 1
+            else:
+                j += 1
+
+        return result
+```
+
+# [228. Summary Ranges](https://leetcode.com/problems/summary-ranges/)
+
+**Difficulty:** Easy  |  **Pattern:** Consecutive-run scan
+
+## Problem statement
+
+Given a sorted array of unique integers, summarize each maximal consecutive run as either one number or a `"start->end"` string. Return the summaries in order.
+
+## Examples
+
+1. `nums = [0, 1, 2, 4, 5, 7]` → `["0->2", "4->5", "7"]`.
+2. `nums = []` → `[]`.
+3. `nums = [1]` → `["1"]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def summaryRanges(self, nums: List[int]) -> List[str]:
+```
+
+## Interview-grade solution
+
+```python
+from typing import List
+
+class Solution:
+    def summaryRanges(self, nums: List[int]) -> List[str]:
+        if not nums:
+            return []
+
+        result = []
+        start = prev = nums[0]
+
+        for value in nums[1:]:
+            if value == prev + 1:
+                prev = value
+            else:
+                if start == prev:
+                    result.append(str(start))
+                else:
+                    result.append(f"{start}->{prev}")
+                start = prev = value
+
+        if start == prev:
+            result.append(str(start))
+        else:
+            result.append(f"{start}->{prev}")
+
+        return result
+```
+
+## Dry run 1
+
+Input: `nums = [0, 1, 2, 4, 5, 7]`
+
+| `value` | `start` | `prev` after update | `result` | Action |
+|---:|---:|---:|---|---|
+| - | 0 | 0 | `[]` | Initialize the first run |
+| 1 | 0 | 1 | `[]` | Consecutive; extend the run |
+| 2 | 0 | 2 | `[]` | Consecutive; extend the run |
+| 4 | 4 | 4 | `["0->2"]` | Gap; emit prior run and start a new one |
+| 5 | 4 | 5 | `["0->2"]` | Consecutive; extend the run |
+| 7 | 7 | 7 | `["0->2", "4->5"]` | Gap; emit prior run and start a new one |
+| Finish | 7 | 7 | `["0->2", "4->5", "7"]` | Emit the final run |
+
+Result: `["0->2", "4->5", "7"]`
+
+## Dry run 2
+
+Input: `nums = []`
+
+| Stage | `result` | Action |
+|---|---|---|
+| Initialize | `[]` | Empty input returns immediately |
+
+Result: `[]`
+
+## Dry run 3
+
+Input: `nums = [1]`
+
+| Stage | `start` | `prev` | `result` |
+|---|---:|---:|---|
+| Initialize | 1 | 1 | `[]` |
+| Finish | 1 | 1 | `["1"]` |
+
+Result: `["1"]`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; inspect each number once.
+- **Space:** `O(n)` for the output and the `nums[1:]` slice used by the parent implementation.
+
+## Intuition
+
+Track the first and most recent values of the current consecutive run. Extend it when the next value is exactly one larger; otherwise emit the completed run and begin a new one. Flush the last run after the scan.
+
+## Fully commented solution
+
+```python
+from typing import List
+
+class Solution:
+    def summaryRanges(self, nums: List[int]) -> List[str]:
+        if not nums:
+            return []
+
+        # Keep the bounds of the consecutive run currently being assembled.
+        result = []
+        start = prev = nums[0]
+
+        for value in nums[1:]:
+            if value == prev + 1:
+                prev = value
+            else:
+                # Emit a singleton without an arrow; longer runs show both endpoints.
+                if start == prev:
+                    result.append(str(start))
+                else:
+                    result.append(f"{start}->{prev}")
+                start = prev = value
+
+        # The loop only emits runs when a gap occurs, so flush the final one here.
+        if start == prev:
+            result.append(str(start))
+        else:
+            result.append(f"{start}->{prev}")
+
+        return result
+```
+
+# [53. Maximum Subarray](https://leetcode.com/problems/maximum-subarray/)
+
+**Difficulty:** Easy  |  **Pattern:** Kadane's algorithm / best ending here
+
+## Problem statement
+
+Given a non-empty integer array, find the contiguous subarray with the largest sum and return that sum. The subarray must contain at least one element.
+
+## Examples
+
+1. `nums = [-2, 1, -3, 4, -1, 2, 1, -5, 4]` → `6`.
+2. `nums = [-3, -2, -5]` → `-2`.
+3. `nums = [5]` → `5`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def maxSubArray(self, nums: List[int]) -> int:
+```
+
+## Interview-grade solution
+
+```python
+from typing import List
+
+class Solution:
+    def maxSubArray(self, nums: List[int]) -> int:
+        best = nums[0]
+        current = nums[0]
+
+        for value in nums[1:]:
+            current = max(value, current + value)
+            best = max(best, current)
+
+        return best
+```
+
+## Dry run 1
+
+Input: `nums = [-2, 1, -3, 4, -1, 2, 1, -5, 4]`
+
+| `value` | `current` after update | `best` | Choice |
+|---:|---:|---:|---|
+| -2 | -2 | -2 | Initialize from the first value |
+| 1 | 1 | 1 | Start fresh rather than extend -2 |
+| -3 | -2 | 1 | Extend the subarray ending at 1 |
+| 4 | 4 | 4 | Start fresh rather than extend -2 |
+| -1 | 3 | 4 | Extend the current subarray |
+| 2 | 5 | 5 | Extend the current subarray |
+| 1 | 6 | 6 | Extend; this is the best sum so far |
+| -5 | 1 | 6 | Extend but reduce the ending sum |
+| 4 | 5 | 6 | Start fresh or extend; best remains 6 |
+
+Result: `6`
+
+## Dry run 2
+
+Input: `nums = [-3, -2, -5]`
+
+| `value` | `current` | `best` | Choice |
+|---:|---:|---:|---|
+| -3 | -3 | -3 | Initialize |
+| -2 | -2 | -2 | Start a new subarray |
+| -5 | -5 | -2 | Start a new subarray; keep prior best |
+
+Result: `-2`
+
+## Dry run 3
+
+Input: `nums = [5]`
+
+| Stage | `current` | `best` |
+|---|---:|---:|
+| Initialize | 5 | 5 |
+| Scan remainder | 5 | 5 |
+
+Result: `5`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; process each value once.
+- **Space:** `O(n)` for the `nums[1:]` slice in this parent implementation.
+
+## Intuition
+
+At each index, the best subarray ending there either starts at that value or extends the best subarray ending at the previous index. Keep that local best in `current` and the largest value seen in `best`; initializing both from the first element handles all-negative input.
+
+## Fully commented solution
+
+```python
+from typing import List
+
+class Solution:
+    def maxSubArray(self, nums: List[int]) -> int:
+        # A non-empty subarray is required, so the first value is the initial candidate.
+        best = nums[0]
+        current = nums[0]
+
+        for value in nums[1:]:
+            # Discard a negative prefix when starting at this value is better.
+            current = max(value, current + value)
+            best = max(best, current)
+
+        return best
+```
+
+# [152. Maximum Product Subarray](https://leetcode.com/problems/maximum-product-subarray/)
+
+**Difficulty:** Medium  |  **Pattern:** Dynamic scan / maximum and minimum products
+
+## Problem statement
+
+Given a non-empty integer array, return the largest product obtainable from any contiguous, non-empty subarray.
+
+## Examples
+
+1. `nums = [2, 3, -2, 4]` → `6`.
+2. `nums = [-2, 0, -1]` → `0`.
+3. `nums = [-2, 3, -4]` → `24`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def maxProduct(self, nums: List[int]) -> int:
+```
+
+## Interview-grade solution
+
+```python
+from typing import List
+
+class Solution:
+    def maxProduct(self, nums: List[int]) -> int:
+        best = nums[0]
+        curr_max = nums[0]
+        curr_min = nums[0]
+
+        for value in nums[1:]:
+            prev_max, prev_min = curr_max, curr_min
+            curr_max = max(value, prev_max * value, prev_min * value)
+            curr_min = min(value, prev_max * value, prev_min * value)
+            best = max(best, curr_max)
+
+        return best
+```
+
+## Dry run 1
+
+Input: `nums = [2, 3, -2, 4]`
+
+| `value` | Previous max/min | `curr_max` | `curr_min` | `best` |
+|---:|---|---:|---:|---:|
+| 2 | - | 2 | 2 | 2 |
+| 3 | 2, 2 | 6 | 3 | 6 |
+| -2 | 6, 3 | -2 | -12 | 6 |
+| 4 | -2, -12 | 4 | -48 | 6 |
+
+Result: `6`
+
+## Dry run 2
+
+Input: `nums = [-2, 0, -1]`
+
+| `value` | `curr_max` | `curr_min` | `best` |
+|---:|---:|---:|---:|
+| -2 | -2 | -2 | -2 |
+| 0 | 0 | 0 | 0 |
+| -1 | 0 | -1 | 0 |
+
+Result: `0`
+
+## Dry run 3
+
+Input: `nums = [-2, 3, -4]`
+
+| `value` | `curr_max` | `curr_min` | `best` |
+|---:|---:|---:|---:|
+| -2 | -2 | -2 | -2 |
+| 3 | 3 | -6 | 3 |
+| -4 | 24 | -12 | 24 |
+
+Result: `24`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; update the ending products once per value.
+- **Space:** `O(n)` for the `nums[1:]` slice in this parent implementation.
+
+## Intuition
+
+A negative number can turn a large negative product into the next maximum, so track both the largest and smallest products ending at the current index. Compute both from the previous pair before overwriting either state.
+
+## Fully commented solution
+
+```python
+from typing import List
+
+class Solution:
+    def maxProduct(self, nums: List[int]) -> int:
+        # The first value is required because the best subarray cannot be empty.
+        best = nums[0]
+        curr_max = nums[0]
+        curr_min = nums[0]
+
+        for value in nums[1:]:
+            # Preserve both prior states because a negative value can swap their roles.
+            prev_max, prev_min = curr_max, curr_min
+            curr_max = max(value, prev_max * value, prev_min * value)
+            curr_min = min(value, prev_max * value, prev_min * value)
+            best = max(best, curr_max)
+
+        return best
+```
+
+# [31. Next Permutation](https://leetcode.com/problems/next-permutation/)
+
+**Difficulty:** Medium  |  **Pattern:** Lexicographic pivot / suffix reversal
+
+## Problem statement
+
+Rearrange the numbers in place into the next lexicographically greater permutation. If no greater permutation exists, rearrange them into the smallest ascending order. Do not return a value.
+
+## Examples
+
+1. `nums = [1, 2, 3]` → `[1, 3, 2]`.
+2. `nums = [3, 2, 1]` → `[1, 2, 3]`.
+3. `nums = [1, 1, 5]` → `[1, 5, 1]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def nextPermutation(self, nums: List[int]) -> None:
+```
+
+## Interview-grade solution
+
+```python
+from typing import List
+
+class Solution:
+    def nextPermutation(self, nums: List[int]) -> None:
+        n = len(nums)
+        i = n - 2
+
+        while i >= 0 and nums[i] >= nums[i + 1]:
+            i -= 1
+
+        if i >= 0:
+            j = n - 1
+            while nums[j] <= nums[i]:
+                j -= 1
+            nums[i], nums[j] = nums[j], nums[i]
+
+        left, right = i + 1, n - 1
+        while left < right:
+            nums[left], nums[right] = nums[right], nums[left]
+            left += 1
+            right -= 1
+```
+
+## Dry run 1
+
+Input: `nums = [1, 2, 3]`
+
+| Stage | `i` | `j` | `left`, `right` | `nums` | Action |
+|---|---:|---:|---|---|---|
+| Initialize | 1 | - | - | `[1, 2, 3]` | Begin at the rightmost possible pivot |
+| Find pivot | 1 | - | - | `[1, 2, 3]` | `2 < 3`, so pivot is index 1 |
+| Find successor | 1 | 2 | - | `[1, 2, 3]` | 3 is the rightmost value greater than 2 |
+| Swap | 1 | 2 | - | `[1, 3, 2]` | Exchange pivot and successor |
+| Reverse suffix | 1 | 2 | 2, 2 | `[1, 3, 2]` | Suffix has one value; no further swap |
+
+Result: `[1, 3, 2]`
+
+## Dry run 2
+
+Input: `nums = [3, 2, 1]`
+
+| Stage | `i` | `left`, `right` | `nums` | Action |
+|---|---:|---|---|---|
+| Initialize | 1 | - | `[3, 2, 1]` | Scan for a rising adjacent pair from the right |
+| Find pivot | -1 | - | `[3, 2, 1]` | Entire sequence is non-increasing |
+| Reverse suffix | -1 | 0, 2 | `[1, 2, 3]` | Reverse the whole sequence to its minimum order |
+
+Result: `[1, 2, 3]`
+
+## Dry run 3
+
+Input: `nums = [1, 1, 5]`
+
+| Stage | `i` | `j` | `nums` | Action |
+|---|---:|---:|---|---|
+| Initialize | 1 | - | `[1, 1, 5]` | Start at index 1 |
+| Find pivot | 1 | - | `[1, 1, 5]` | 1 is smaller than its successor 5 |
+| Find successor | 1 | 2 | `[1, 1, 5]` | Choose 5 |
+| Swap | 1 | 2 | `[1, 5, 1]` | Swap pivot and successor |
+| Reverse suffix | 1 | - | `[1, 5, 1]` | One-item suffix is unchanged |
+
+Result: `[1, 5, 1]`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; scan and reverse portions of the array at most once.
+- **Space:** `O(1)` extra space.
+
+## Intuition
+
+The rightmost ascending pair identifies the smallest suffix that can be changed. Increase its left value by swapping with the smallest greater value to its right, then reverse the suffix, which is in descending order, to make the remainder as small as possible.
+
+## Fully commented solution
+
+```python
+from typing import List
+
+class Solution:
+    def nextPermutation(self, nums: List[int]) -> None:
+        n = len(nums)
+        # The pivot is the rightmost position that can be increased.
+        i = n - 2
+
+        # A non-increasing suffix is already the largest permutation of its values.
+        while i >= 0 and nums[i] >= nums[i + 1]:
+            i -= 1
+
+        if i >= 0:
+            # The rightmost value larger than the pivot is its smallest valid successor.
+            j = n - 1
+            while nums[j] <= nums[i]:
+                j -= 1
+            nums[i], nums[j] = nums[j], nums[i]
+
+        # Reversing the suffix makes it the smallest order after the pivot.
+        left, right = i + 1, n - 1
+        while left < right:
+            nums[left], nums[right] = nums[right], nums[left]
+            left += 1
+            right -= 1
+```
+
+# [5. Longest Palindromic Substring](https://leetcode.com/problems/longest-palindromic-substring/)
+
+**Difficulty:** Medium  |  **Pattern:** Expand around center
+
+## Problem statement
+
+Given a string, return its longest palindromic substring. If multiple answers have the same maximum length, returning any one of them is acceptable.
+
+## Examples
+
+1. `s = "babad"` → `"bab"` ( `"aba"` is also valid).
+2. `s = "cbbd"` → `"bb"`.
+3. `s = ""` → `""`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def longestPalindrome(self, s: str) -> str:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def longestPalindrome(self, s: str) -> str:
+        best_start = 0
+        best_length = 1 if s else 0
+
+        def expand(left, right):
+            while left >= 0 and right < len(s) and s[left] == s[right]:
+                left -= 1
+                right += 1
+            return left + 1, right - left - 1
+
+        for center in range(len(s)):
+            odd_start, odd_length = expand(center, center)
+            even_start, even_length = expand(center, center + 1)
+
+            if odd_length > best_length:
+                best_start, best_length = odd_start, odd_length
+            if even_length > best_length:
+                best_start, best_length = even_start, even_length
+
+        return s[best_start:best_start + best_length]
+```
+
+## Dry run 1
+
+Input: `s = "babad"`
+
+| `center` | Odd palindrome | Even palindrome | `best_start` | `best_length` |
+|---:|---|---|---:|---:|
+| - | - | - | 0 | 1 |
+| 0 | `"b"` | `""` | 0 | 1 |
+| 1 | `"bab"` | `""` | 0 | 3 |
+| 2 | `"aba"` | `""` | 0 | 3 |
+| 3 | `"a"` | `""` | 0 | 3 |
+| 4 | `"d"` | `""` | 0 | 3 |
+
+Result: `"bab"`
+
+## Dry run 2
+
+Input: `s = "cbbd"`
+
+| `center` | Odd palindrome | Even palindrome | `best_start` | `best_length` |
+|---:|---|---|---:|---:|
+| - | - | - | 0 | 1 |
+| 0 | `"c"` | `""` | 0 | 1 |
+| 1 | `"b"` | `"bb"` | 1 | 2 |
+| 2 | `"b"` | `""` | 1 | 2 |
+| 3 | `"d"` | `""` | 1 | 2 |
+
+Result: `"bb"`
+
+## Dry run 3
+
+Input: `s = ""`
+
+| Stage | `best_start` | `best_length` | Action |
+|---|---:|---:|---|
+| Initialize | 0 | 0 | Empty input initializes an empty best substring |
+| Scan | 0 | 0 | No centers exist |
+
+Result: `""`
+
+## Time and space complexity
+
+- **Time:** `O(n^2)`; each of the `2n` possible centers can expand across the string.
+- **Space:** `O(1)` extra space, excluding the returned substring.
+
+## Intuition
+
+Every palindrome is centered either on one character or on the gap between two characters. Expand outward from both center types and keep the longest bounds found.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def longestPalindrome(self, s: str) -> str:
+        # Preserve an empty result for empty input; otherwise a single character is a palindrome.
+        best_start = 0
+        best_length = 1 if s else 0
+
+        def expand(left, right):
+            # Continue while the current pair matches and stays within the string.
+            while left >= 0 and right < len(s) and s[left] == s[right]:
+                left -= 1
+                right += 1
+            # The loop stops one step beyond the palindrome on both sides.
+            return left + 1, right - left - 1
+
+        for center in range(len(s)):
+            # Odd palindromes center on a character; even ones center on a gap.
+            odd_start, odd_length = expand(center, center)
+            even_start, even_length = expand(center, center + 1)
+
+            if odd_length > best_length:
+                best_start, best_length = odd_start, odd_length
+            if even_length > best_length:
+                best_start, best_length = even_start, even_length
+
+        return s[best_start:best_start + best_length]
+```
+
+# [28. Find the Index of the First Occurrence in a String](https://leetcode.com/problems/find-the-index-of-the-first-occurrence-in-a-string/)
+
+**Difficulty:** Easy  |  **Pattern:** Fixed-window substring scan
+
+## Problem statement
+
+Return the first index where `needle` occurs as a contiguous substring of `haystack`. Return `-1` if it does not occur; an empty `needle` returns `0`.
+
+## Examples
+
+1. `haystack = "sadbutsad"`, `needle = "sad"` → `0`.
+2. `haystack = "leetcode"`, `needle = "leeto"` → `-1`.
+3. `haystack = "a"`, `needle = ""` → `0`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def strStr(self, haystack: str, needle: str) -> int:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def strStr(self, haystack: str, needle: str) -> int:
+        if not needle:
+            return 0
+
+        for start in range(len(haystack) - len(needle) + 1):
+            if haystack[start:start + len(needle)] == needle:
+                return start
+
+        return -1
+```
+
+## Dry run 1
+
+Input: `haystack = "hello"`, `needle = "ll"`
+
+| `start` | Candidate substring | Match? | Action |
+|---:|---|---|---|
+| - | - | - | Initialize search |
+| 0 | `"he"` | No | Try next start |
+| 1 | `"el"` | No | Try next start |
+| 2 | `"ll"` | Yes | Return 2 |
+
+Result: `2`
+
+## Dry run 2
+
+Input: `haystack = "aaaaa"`, `needle = "bba"`
+
+| `start` | Candidate substring | Match? |
+|---:|---|---|
+| 0 | `"aaa"` | No |
+| 1 | `"aaa"` | No |
+| 2 | `"aaa"` | No |
+| 3 | - | No more valid start positions |
+
+Result: `-1`
+
+## Dry run 3
+
+Input: `haystack = "a"`, `needle = ""`
+
+| Stage | Action |
+|---|---|
+| Initialize | Empty `needle` returns index 0 immediately |
+
+Result: `0`
+
+## Time and space complexity
+
+- **Time:** `O((n - m + 1)m)` worst case, where `n = len(haystack)` and `m = len(needle)`.
+- **Space:** `O(m)` temporary space for each candidate slice.
+
+## Intuition
+
+Every valid match must begin at an index from `0` through `n - m`. Compare the length-`m` slice at each possible start and return the first match; the empty pattern is defined to match at index zero.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def strStr(self, haystack: str, needle: str) -> int:
+        # The empty pattern is defined to occur before the first character.
+        if not needle:
+            return 0
+
+        # Stop where there are no longer enough characters for a full candidate.
+        for start in range(len(haystack) - len(needle) + 1):
+            if haystack[start:start + len(needle)] == needle:
+                return start
+
+        return -1
+```
+
+# [61. Rotate List](https://leetcode.com/problems/rotate-list/)
+
+**Difficulty:** Medium  |  **Pattern:** Linked-list cycle / cut at new tail
+
+## Problem statement
+
+Rotate a singly linked list to the right by `k` positions and return its new head. The list may be empty, and `k` may exceed its length.
+
+## Examples
+
+1. `head = [1, 2, 3, 4, 5]`, `k = 2` → `[4, 5, 1, 2, 3]`.
+2. `head = [0, 1, 2]`, `k = 4` → `[2, 0, 1]`.
+3. `head = []`, `k = 0` → `[]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def rotateRight(self, head: Optional[ListNode], k: int) -> Optional[ListNode]:
+```
+
+## Interview-grade solution
+
+```python
+from typing import Optional
+
+class Solution:
+    def rotateRight(self, head: Optional[ListNode], k: int) -> Optional[ListNode]:
+        if not head or not head.next or k == 0:
+            return head
+
+        length = 1
+        tail = head
+        while tail.next:
+            tail = tail.next
+            length += 1
+
+        k %= length
+        if k == 0:
+            return head
+
+        tail.next = head
+        steps_to_new_tail = length - k
+        new_tail = tail
+        for _ in range(steps_to_new_tail):
+            new_tail = new_tail.next
+
+        new_head = new_tail.next
+        new_tail.next = None
+        return new_head
+```
+
+## Dry run 1
+
+Input: `head = [1, 2, 3, 4, 5]`, `k = 2`
+
+| Stage | `length` | `k` | `new_tail` | List / action |
+|---|---:|---:|---:|---|
+| Initialize | 5 | 2 | - | Find tail node 5 |
+| Normalize | 5 | 2 | - | `k %= length`; connect `5.next` to head 1 |
+| Step 1 | 5 | 2 | 1 | Advance from tail to node 1 |
+| Step 2 | 5 | 2 | 2 | Advance to node 2 |
+| Step 3 | 5 | 2 | 3 | Advance to node 3; its successor 4 is the new head |
+| Cut | 5 | 2 | 3 | Set `3.next = None`; result `4 -> 5 -> 1 -> 2 -> 3` |
+
+Result: `[4, 5, 1, 2, 3]`
+
+## Dry run 2
+
+Input: `head = [0, 1, 2]`, `k = 4`
+
+| Stage | `length` | `k` after normalization | Action |
+|---|---:|---:|---|
+| Initialize | 3 | 4 | Find tail node 2 |
+| Normalize | 3 | 1 | Connect the tail to the head |
+| Find new tail | 3 | 1 | `length - k = 2` steps reach node 1 |
+| Cut | 3 | 1 | New head is 2; break after node 1 |
+
+Result: `[2, 0, 1]`
+
+## Dry run 3
+
+Input: `head = []`, `k = 0`
+
+| Stage | `head` | Action |
+|---|---|---|
+| Initialize | `None` | Guard returns before traversing or linking nodes |
+
+Result: `[]`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; find the length and locate the new tail with linear traversals.
+- **Space:** `O(1)` extra space.
+
+## Intuition
+
+After reducing `k` modulo the list length, the rotation boundary is `length - k` links from the old tail. Temporarily connect tail to head to form a ring, then cut it just after the new tail.
+
+## Fully commented solution
+
+```python
+from typing import Optional
+
+class Solution:
+    def rotateRight(self, head: Optional[ListNode], k: int) -> Optional[ListNode]:
+        # These cases need no link changes.
+        if not head or not head.next or k == 0:
+            return head
+
+        # Find both the list length and its tail in one traversal.
+        length = 1
+        tail = head
+        while tail.next:
+            tail = tail.next
+            length += 1
+
+        # Rotating by a whole number of list lengths leaves the list unchanged.
+        k %= length
+        if k == 0:
+            return head
+
+        # A temporary ring makes the right rotation a single cut operation.
+        tail.next = head
+        steps_to_new_tail = length - k
+        new_tail = tail
+        for _ in range(steps_to_new_tail):
+            new_tail = new_tail.next
+
+        new_head = new_tail.next
+        new_tail.next = None
+        return new_head
+```
+
+# [82. Remove Duplicates from Sorted List II](https://leetcode.com/problems/remove-duplicates-from-sorted-list-ii/)
+
+**Difficulty:** Medium  |  **Pattern:** Linked-list run skipping / dummy predecessor
+
+## Problem statement
+
+Given a sorted linked list, remove every value that occurs more than once. Return only nodes whose values appeared exactly once, preserving their order.
+
+## Examples
+
+1. `head = [1, 2, 3, 3, 4, 4, 5]` → `[1, 2, 5]`.
+2. `head = [1, 1, 1, 2, 3]` → `[2, 3]`.
+3. `head = []` → `[]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def deleteDuplicates(self, head: Optional[ListNode]) -> Optional[ListNode]:
+```
+
+## Interview-grade solution
+
+```python
+from typing import Optional
+
+class Solution:
+    def deleteDuplicates(self, head: Optional[ListNode]) -> Optional[ListNode]:
+        dummy = ListNode(0)
+        dummy.next = head
+        prev = dummy
+
+        while head:
+            if head.next and head.val == head.next.val:
+                duplicate = head.val
+                while head and head.val == duplicate:
+                    head = head.next
+                prev.next = head
+            else:
+                prev = head
+                head = head.next
+
+        return dummy.next
+```
+
+## Dry run 1
+
+Input: `head = [1, 2, 3, 3, 4, 4, 5]`
+
+| Stage | `prev` | `head` | Action / retained chain |
+|---|---:|---:|---|
+| Initialize | dummy | 1 | `dummy.next` points to the original head |
+| Visit 1 | 1 | 2 | 1 is unique so far; keep it |
+| Visit 2 | 2 | 3 | 2 is unique so far; keep it |
+| Skip run 3 | 2 | 4 | Skip both 3s; connect 2 directly to 4 |
+| Skip run 4 | 2 | 5 | Skip both 4s; connect 2 directly to 5 |
+| Visit 5 | 5 | `None` | Keep 5; return `1 -> 2 -> 5` |
+
+Result: `[1, 2, 5]`
+
+## Dry run 2
+
+Input: `head = [1, 1, 1, 2, 3]`
+
+| Stage | `prev` | `head` | Action |
+|---|---:|---:|---|
+| Initialize | dummy | 1 | No values have been retained |
+| Skip run 1 | dummy | 2 | Skip all 1s; `dummy.next` becomes 2 |
+| Visit 2 | 2 | 3 | Keep 2 |
+| Visit 3 | 3 | `None` | Keep 3 |
+
+Result: `[2, 3]`
+
+## Dry run 3
+
+Input: `head = []`
+
+| Stage | `prev` | `head` | Action |
+|---|---|---|---|
+| Initialize | dummy | `None` | Skip the loop; `dummy.next` is `None` |
+
+Result: `[]`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each node is visited once.
+- **Space:** `O(1)` extra space.
+
+## Intuition
+
+The dummy node gives the retained list a predecessor even when the first run is duplicated. Keep `prev` at the last confirmed unique node; when a repeated value is found, advance `head` past its entire run and connect `prev` directly to the next candidate.
+
+## Fully commented solution
+
+```python
+from typing import Optional
+
+class Solution:
+    def deleteDuplicates(self, head: Optional[ListNode]) -> Optional[ListNode]:
+        # The dummy predecessor allows the original head run to be removed uniformly.
+        dummy = ListNode(0)
+        dummy.next = head
+        prev = dummy
+
+        while head:
+            if head.next and head.val == head.next.val:
+                # Sorted order makes every copy of this duplicate value contiguous.
+                duplicate = head.val
+                while head and head.val == duplicate:
+                    head = head.next
+                # Bypass the entire run so none of its nodes remain in the result.
+                prev.next = head
+            else:
+                # This value is unique, so advance both the retained tail and scan pointer.
+                prev = head
+                head = head.next
+
+        return dummy.next
+```
+
+# [86. Partition List](https://leetcode.com/problems/partition-list/)
+
+**Difficulty:** Medium  |  **Pattern:** Stable linked-list partition
+
+## Problem statement
+
+Reorder a linked list so nodes with values less than `x` come before nodes with values greater than or equal to `x`. Preserve the original relative order within both groups and return the partitioned head.
+
+## Examples
+
+1. `head = [1, 4, 3, 2, 5, 2]`, `x = 3` → `[1, 2, 2, 4, 3, 5]`.
+2. `head = [2, 1]`, `x = 2` → `[1, 2]`.
+3. `head = []`, `x = 0` → `[]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def partition(self, head: Optional[ListNode], x: int) -> Optional[ListNode]:
+```
+
+## Interview-grade solution
+
+```python
+from typing import Optional
+
+class Solution:
+    def partition(self, head: Optional[ListNode], x: int) -> Optional[ListNode]:
+        before = ListNode(0)
+        after = ListNode(0)
+        before_tail = before
+        after_tail = after
+
+        while head:
+            if head.val < x:
+                before_tail.next = head
+                before_tail = before_tail.next
+            else:
+                after_tail.next = head
+                after_tail = after_tail.next
+            head = head.next
+
+        after_tail.next = None
+        before_tail.next = after.next
+        return before.next
+```
+
+## Dry run 1
+
+Input: `head = [1, 4, 3, 2, 5, 2]`, `x = 3`
+
+| Node read | `before` chain | `after` chain | Action |
+|---:|---|---|---|
+| - | `[]` | `[]` | Initialize both dummy-headed chains |
+| 1 | `[1]` | `[]` | Append 1 to the `< x` chain |
+| 4 | `[1]` | `[4]` | Append 4 to the `>= x` chain |
+| 3 | `[1]` | `[4, 3]` | Append 3 after 4 |
+| 2 | `[1, 2]` | `[4, 3]` | Append 2 after 1 |
+| 5 | `[1, 2]` | `[4, 3, 5]` | Append 5 after 3 |
+| 2 | `[1, 2, 2]` | `[4, 3, 5]` | Append 2 after the prior smaller node |
+| Join | `[1, 2, 2]` | `[4, 3, 5]` | Terminate the after chain, then connect it; result `[1, 2, 2, 4, 3, 5]` |
+
+Result: `[1, 2, 2, 4, 3, 5]`
+
+## Dry run 2
+
+Input: `head = [2, 1]`, `x = 2`
+
+| Node read | `before` chain | `after` chain | Action |
+|---:|---|---|---|
+| - | `[]` | `[]` | Initialize |
+| 2 | `[]` | `[2]` | 2 belongs in the `>= x` chain |
+| 1 | `[1]` | `[2]` | 1 belongs in the `< x` chain |
+| Join | `[1]` | `[2]` | Connect the smaller chain before the after chain |
+
+Result: `[1, 2]`
+
+## Dry run 3
+
+Input: `head = []`, `x = 0`
+
+| Stage | `before` chain | `after` chain | Action |
+|---|---|---|---|
+| Initialize | `[]` | `[]` | No nodes to classify |
+| Join | `[]` | `[]` | Return `before.next`, which is `None` |
+
+Result: `[]`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each node is assigned to one chain once.
+- **Space:** `O(1)` extra space, reusing the input nodes.
+
+## Intuition
+
+Build two stable chains while scanning: one for values below `x`, and one for the rest. Terminate the second chain to avoid stale links, then append it to the first chain.
+
+## Fully commented solution
+
+```python
+from typing import Optional
+
+class Solution:
+    def partition(self, head: Optional[ListNode], x: int) -> Optional[ListNode]:
+        # Separate dummy heads make the first node in either group easy to attach.
+        before = ListNode(0)
+        after = ListNode(0)
+        before_tail = before
+        after_tail = after
+
+        while head:
+            if head.val < x:
+                before_tail.next = head
+                before_tail = before_tail.next
+            else:
+                after_tail.next = head
+                after_tail = after_tail.next
+            head = head.next
+
+        # Cut stale links from the original list before joining the stable groups.
+        after_tail.next = None
+        before_tail.next = after.next
+        return before.next
+```
+
 ## Backlog: needs parent solution review
 
 - [611. Valid Triangle Number](https://leetcode.com/problems/valid-triangle-number/) - The parent implementation appears to undercount. For `[2, 2, 3, 4]`, it counts `2`, but there are `3` valid index triplets. Holding off on copying this solution until the parent source is reviewed.
