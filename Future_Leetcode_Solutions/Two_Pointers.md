@@ -6503,6 +6503,1178 @@ class Solution:
         return before.next
 ```
 
+# [143. Reorder List](https://leetcode.com/problems/reorder-list/)
+
+**Difficulty:** Medium  |  **Pattern:** Find middle / reverse / interleave
+
+## Problem statement
+
+Reorder a linked list in place from `L0 -> L1 -> ... -> Ln` to `L0 -> Ln -> L1 -> Ln-1 -> ...`. Modify links without changing node values and return no value.
+
+## Examples
+
+1. `head = [1, 2, 3, 4]` → `[1, 4, 2, 3]`.
+2. `head = [1, 2, 3, 4, 5]` → `[1, 5, 2, 4, 3]`.
+3. `head = [1]` → `[1]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def reorderList(self, head: Optional[ListNode]) -> None:
+```
+
+## Interview-grade solution
+
+```python
+from typing import Optional
+
+class Solution:
+    def reorderList(self, head: Optional[ListNode]) -> None:
+        if not head or not head.next:
+            return
+
+        slow = fast = head
+        while fast.next and fast.next.next:
+            slow = slow.next
+            fast = fast.next.next
+
+        second = slow.next
+        slow.next = None
+        previous = None
+        while second:
+            next_node = second.next
+            second.next = previous
+            previous = second
+            second = next_node
+
+        first = head
+        second = previous
+        while second:
+            first_next = first.next
+            second_next = second.next
+            first.next = second
+            second.next = first_next
+            first = first_next
+            second = second_next
+```
+
+## Dry run 1
+
+Input: `head = [1, 2, 3, 4, 5]`
+
+| Stage | `slow` | `fast` | `first` | `second` | List / action |
+|---|---:|---:|---:|---:|---|
+| Initialize | 1 | 1 | - | - | `1 -> 2 -> 3 -> 4 -> 5` |
+| Find midpoint | 3 | 5 | - | - | `slow` stops at 3 |
+| Split and reverse | 3 | 5 | 1 | 5 | First half `1 -> 2 -> 3`; reversed second half `5 -> 4` |
+| Weave 1 | 3 | 5 | 2 | 4 | `1 -> 5 -> 2 -> 3` |
+| Weave 2 | 3 | 5 | 3 | `None` | `1 -> 5 -> 2 -> 4 -> 3` |
+
+Result: `[1, 5, 2, 4, 3]`
+
+## Dry run 2
+
+Input: `head = [1, 2, 3, 4]`
+
+| Stage | First chain | Reversed second chain | Action |
+|---|---|---|---|
+| Split | `1 -> 2` | `4 -> 3` | Cut after node 2, reverse nodes 3 and 4 |
+| Weave 1 | `1 -> 4 -> 2` | `3` | Insert 4 after 1 |
+| Weave 2 | `1 -> 4 -> 2 -> 3` | `None` | Insert 3 after 2 |
+
+Result: `[1, 4, 2, 3]`
+
+## Dry run 3
+
+Input: `head = [1]`
+
+| Stage | `head` | Action |
+|---|---:|---|
+| Initialize | 1 | The guard returns; no links need changing |
+
+Result: `[1]`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; find the midpoint, reverse half the nodes, and weave once.
+- **Space:** `O(1)` extra space.
+
+## Intuition
+
+The target order alternates from the front and back. Split near the middle, reverse the second half so its tail is available first, then weave the two halves together.
+
+## Fully commented solution
+
+```python
+from typing import Optional
+
+class Solution:
+    def reorderList(self, head: Optional[ListNode]) -> None:
+        # Lists with fewer than two nodes already have the required order.
+        if not head or not head.next:
+            return
+
+        # Find the end of the first half; for odd lengths it includes the middle node.
+        slow = fast = head
+        while fast.next and fast.next.next:
+            slow = slow.next
+            fast = fast.next.next
+
+        # Separate the halves so reversing the second cannot affect the first.
+        second = slow.next
+        slow.next = None
+        previous = None
+        while second:
+            # Save the unprocessed suffix before turning this link backward.
+            next_node = second.next
+            second.next = previous
+            previous = second
+            second = next_node
+
+        # Interleave one node from each half, starting from the outside.
+        first = head
+        second = previous
+        while second:
+            first_next = first.next
+            second_next = second.next
+            first.next = second
+            second.next = first_next
+            first = first_next
+            second = second_next
+```
+
+# [148. Sort List](https://leetcode.com/problems/sort-list/)
+
+**Difficulty:** Medium  |  **Pattern:** Linked-list merge sort
+
+## Problem statement
+
+Sort a singly linked list in ascending order and return its head. The required time complexity is `O(n log n)`; the merge sort reuses the list nodes.
+
+## Examples
+
+1. `head = [4, 2, 1, 3]` → `[1, 2, 3, 4]`.
+2. `head = [-1, 5, 3, 4, 0]` → `[-1, 0, 3, 4, 5]`.
+3. `head = []` → `[]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def sortList(self, head: Optional[ListNode]) -> Optional[ListNode]:
+```
+
+## Interview-grade solution
+
+```python
+from typing import Optional
+
+class Solution:
+    def sortList(self, head: Optional[ListNode]) -> Optional[ListNode]:
+        if not head or not head.next:
+            return head
+
+        slow = head
+        fast = head.next
+        while fast and fast.next:
+            slow = slow.next
+            fast = fast.next.next
+
+        second = slow.next
+        slow.next = None
+        left = self.sortList(head)
+        right = self.sortList(second)
+        return self.merge(left, right)
+
+    def merge(self, left: Optional[ListNode], right: Optional[ListNode]) -> Optional[ListNode]:
+        dummy = ListNode(0)
+        tail = dummy
+        while left and right:
+            if left.val <= right.val:
+                tail.next = left
+                left = left.next
+            else:
+                tail.next = right
+                right = right.next
+            tail = tail.next
+        tail.next = left if left else right
+        return dummy.next
+```
+
+## Dry run 1
+
+Input: `head = [4, 2, 1, 3]`
+
+| Stage | Left part | Right part | Result / action |
+|---|---|---|---|
+| Split | `[4, 2]` | `[1, 3]` | Cut the list into halves |
+| Sort left | `[2]`, `[4]` | - | Merge to `[2, 4]` |
+| Sort right | `[1]`, `[3]` | - | Merge to `[1, 3]` |
+| Final merge | `[2, 4]` | `[1, 3]` | Choose 1, 2, 3, 4 in order |
+
+Result: `[1, 2, 3, 4]`
+
+## Dry run 2
+
+Input: `head = [5, 1]`
+
+| Stage | Left part | Right part | Action |
+|---|---|---|---|
+| Split | `[5]` | `[1]` | Each one-node list is already sorted |
+| Merge | `[5]` | `[1]` | Append 1, then attach remaining 5 |
+
+Result: `[1, 5]`
+
+## Dry run 3
+
+Input: `head = []`
+
+| Stage | `head` | Action |
+|---|---|---|
+| Initialize | `None` | Base case returns the empty list |
+
+Result: `[]`
+
+## Time and space complexity
+
+- **Time:** `O(n log n)`; each recursion level merges all nodes once, with `O(log n)` levels.
+- **Space:** `O(log n)` recursion stack; merge reuses existing nodes.
+
+## Intuition
+
+Split the list into nearly equal halves, recursively sort each half, and merge the two sorted chains. Slow/fast pointers find the split without converting the list to an array.
+
+## Fully commented solution
+
+```python
+from typing import Optional
+
+class Solution:
+    def sortList(self, head: Optional[ListNode]) -> Optional[ListNode]:
+        # A list of zero or one node is already sorted.
+        if not head or not head.next:
+            return head
+
+        # Find the midpoint while keeping fast one step ahead for an even split.
+        slow = head
+        fast = head.next
+        while fast and fast.next:
+            slow = slow.next
+            fast = fast.next.next
+
+        # Detach the halves so the recursive calls receive independent lists.
+        second = slow.next
+        slow.next = None
+        left = self.sortList(head)
+        right = self.sortList(second)
+        return self.merge(left, right)
+
+    def merge(self, left: Optional[ListNode], right: Optional[ListNode]) -> Optional[ListNode]:
+        # A dummy node keeps the first merge attachment uniform.
+        dummy = ListNode(0)
+        tail = dummy
+        while left and right:
+            if left.val <= right.val:
+                tail.next = left
+                left = left.next
+            else:
+                tail.next = right
+                right = right.next
+            tail = tail.next
+        # The remaining sorted suffix can be appended without further comparisons.
+        tail.next = left if left else right
+        return dummy.next
+```
+
+# [151. Reverse Words in a String](https://leetcode.com/problems/reverse-words-in-a-string/)
+
+**Difficulty:** Medium  |  **Pattern:** Split / two-pointer word reversal
+
+## Problem statement
+
+Reverse the order of words in a string. Words are separated by spaces; remove leading and trailing spaces and reduce multiple spaces between words to one in the returned string.
+
+## Examples
+
+1. `s = "the sky is blue"` → `"blue is sky the"`.
+2. `s = "  hello world  "` → `"world hello"`.
+3. `s = "a good   example"` → `"example good a"`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def reverseWords(self, s: str) -> str:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def reverseWords(self, s: str) -> str:
+        words = s.split()
+        left, right = 0, len(words) - 1
+        while left < right:
+            words[left], words[right] = words[right], words[left]
+            left += 1
+            right -= 1
+        return ' '.join(words)
+```
+
+## Dry run 1
+
+Input: `s = "the sky is blue"`
+
+| Stage | `left` | `right` | `words` |
+|---|---:|---:|---|
+| Initialize | 0 | 3 | `["the", "sky", "is", "blue"]` |
+| Swap 1 | 1 | 2 | `["blue", "sky", "is", "the"]` |
+| Swap 2 | 2 | 1 | `["blue", "is", "sky", "the"]` |
+| Finish | 2 | 1 | Join words with one space |
+
+Result: `"blue is sky the"`
+
+## Dry run 2
+
+Input: `s = "  hello world  "`
+
+| Stage | `words` | Action |
+|---|---|---|
+| Split | `["hello", "world"]` | `split()` removes surrounding and repeated spaces |
+| Reverse | `["world", "hello"]` | Swap the two words |
+| Join | `["world", "hello"]` | Join with one space |
+
+Result: `"world hello"`
+
+## Dry run 3
+
+Input: `s = ""`
+
+| Stage | `words` | Result |
+|---|---|---|
+| Split | `[]` | No words |
+| Reverse | `[]` | No swaps |
+| Join | `[]` | Empty string |
+
+Result: `""`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; splitting, reversing, and joining scan the characters/words linearly.
+- **Space:** `O(n)` for the word list and returned string.
+
+## Intuition
+
+`split()` produces the words while normalizing whitespace. Reverse that list with opposing pointers, then join once using a single space to form the required output.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def reverseWords(self, s: str) -> str:
+        # Splitting on whitespace also drops leading/trailing spaces and repeated separators.
+        words = s.split()
+        left, right = 0, len(words) - 1
+        while left < right:
+            words[left], words[right] = words[right], words[left]
+            left += 1
+            right -= 1
+        # Joining once creates exactly one space between consecutive words.
+        return ' '.join(words)
+```
+
+# [160. Intersection of Two Linked Lists](https://leetcode.com/problems/intersection-of-two-linked-lists/)
+
+**Difficulty:** Easy  |  **Pattern:** Two-list pointer switching
+
+## Problem statement
+
+Given the heads of two singly linked lists, return the node where they physically intersect, or `None` if they do not intersect. Equal values alone do not imply an intersection.
+
+## Examples
+
+1. A list with prefix `[4, 1]` and one with prefix `[5, 6, 1]` then share the node with value `8` → return that shared node.
+2. Lists `[2, 6, 4]` and `[1, 5]` → `None`.
+3. Both lists are empty → `None`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def getIntersectionNode(self, headA: Optional[ListNode], headB: Optional[ListNode]) -> Optional[ListNode]:
+```
+
+## Interview-grade solution
+
+```python
+from typing import Optional
+
+class Solution:
+    def getIntersectionNode(self, headA: Optional[ListNode], headB: Optional[ListNode]) -> Optional[ListNode]:
+        pointer_a = headA
+        pointer_b = headB
+
+        while pointer_a != pointer_b:
+            pointer_a = pointer_a.next if pointer_a else headB
+            pointer_b = pointer_b.next if pointer_b else headA
+
+        return pointer_a
+```
+
+## Dry run 1
+
+Input: A is `4 -> 1 -> X(8) -> 4 -> 5`; B is `5 -> 6 -> 1 -> X(8) -> 4 -> 5`
+
+| Step | `pointer_a` | `pointer_b` | Action |
+|---:|---|---|---|
+| Initialize | A:4 | B:5 | Begin at each list head |
+| 1 | A:1 | B:6 | Advance both |
+| 2 | X:8 | B:1 | A reaches the shared tail |
+| 3 | X:4 | X:8 | Continue through each current path |
+| 4 | X:5 | X:4 | Advance |
+| 5 | `None` | X:5 | A reaches the end |
+| 6 | B:5 | `None` | A switches to B; B reaches the end |
+| 7 | B:6 | A:4 | Continue through the other list |
+| 8 | B:1 | A:1 | Continue |
+| 9 | X:8 | X:8 | Both pointers reach the shared node |
+
+Result: the shared node `X(8)`.
+
+## Dry run 2
+
+Input: A is `2 -> 6 -> 4`; B is `1 -> 5`
+
+| Step | `pointer_a` | `pointer_b` | Action |
+|---:|---|---|---|
+| Initialize | A:2 | B:1 | Begin at each head |
+| 1 | A:6 | B:5 | Advance |
+| 2 | A:4 | `None` | B reaches the end |
+| 3 | `None` | A:2 | A reaches the end; B switches to A |
+| 4 | B:1 | A:6 | Continue through the other list |
+| 5 | B:5 | A:4 | Advance both |
+| 6 | `None` | `None` | Both finish; return `None` |
+
+Result: `None`
+
+## Dry run 3
+
+Input: `headA = None`, `headB = None`
+
+| Stage | `pointer_a` | `pointer_b` | Action |
+|---|---|---|---|
+| Initialize | `None` | `None` | Pointers already match; return immediately |
+
+Result: `None`
+
+## Time and space complexity
+
+- **Time:** `O(m + n)`; each pointer traverses at most both lists once.
+- **Space:** `O(1)` extra space.
+
+## Intuition
+
+The pointer switches make both traversals cover the same total length: A then B, and B then A. Their length difference cancels, so they meet at the shared node or at `None`.
+
+## Fully commented solution
+
+```python
+from typing import Optional
+
+class Solution:
+    def getIntersectionNode(self, headA: Optional[ListNode], headB: Optional[ListNode]) -> Optional[ListNode]:
+        # Each pointer will traverse both lists, neutralizing any length difference.
+        pointer_a = headA
+        pointer_b = headB
+
+        while pointer_a != pointer_b:
+            pointer_a = pointer_a.next if pointer_a else headB
+            pointer_b = pointer_b.next if pointer_b else headA
+
+        return pointer_a
+```
+
+# [161. One Edit Distance](https://leetcode.com/problems/one-edit-distance/)
+
+**Difficulty:** Medium  |  **Pattern:** Two-pointer mismatch / suffix alignment
+
+## Problem statement
+
+Return `True` only if two strings are exactly one edit apart, where one edit is an insertion, deletion, or replacement of a single character. Identical strings are not one edit apart.
+
+## Examples
+
+1. `s = "ab"`, `t = "acb"` → `True`.
+2. `s = "1203"`, `t = "1213"` → `True`.
+3. `s = "ab"`, `t = "ab"` → `False`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def isOneEditDistance(self, s: str, t: str) -> bool:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def isOneEditDistance(self, s: str, t: str) -> bool:
+        if abs(len(s) - len(t)) > 1:
+            return False
+        if len(s) > len(t):
+            s, t = t, s
+
+        for i in range(len(s)):
+            if s[i] != t[i]:
+                if len(s) == len(t):
+                    return s[i + 1:] == t[i + 1:]
+                return s[i:] == t[i + 1:]
+
+        return len(t) == len(s) + 1
+```
+
+## Dry run 1
+
+Input: `s = "ab"`, `t = "acb"`
+
+| `i` | `s[i]` | `t[i]` | Action |
+|---:|---|---|---|
+| - | - | - | `s` is shorter by one |
+| 0 | `a` | `a` | Match; continue |
+| 1 | `b` | `c` | Compare `s[1:] = "b"` with `t[2:] = "b"`; insertion fits |
+
+Result: `True`
+
+## Dry run 2
+
+Input: `s = "1203"`, `t = "1213"`
+
+| `i` | `s[i]` | `t[i]` | Action |
+|---:|---|---|---|
+| 0 | `1` | `1` | Match |
+| 1 | `2` | `2` | Match |
+| 2 | `0` | `1` | Equal lengths; suffixes `s[3:]` and `t[3:]` both equal `"3"` |
+
+Result: `True`
+
+## Dry run 3
+
+Input: `s = "ab"`, `t = "ab"`
+
+| Stage | `i` | Action |
+|---|---:|---|
+| Compare | 0 | Characters match |
+| Compare | 1 | Characters match |
+| Finish | 2 | No mismatch and lengths are equal; return `False` |
+
+Result: `False`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; scan the common prefix and compare a suffix once.
+- **Space:** `O(n)` temporarily when creating suffix slices.
+
+## Intuition
+
+Strings more than one character apart in length cannot be one edit away. After aligning the shorter string, the first mismatch determines the only possible edit: skip one character in the longer string for insertion/deletion, or skip one in both for replacement. The remaining suffixes must match exactly.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def isOneEditDistance(self, s: str, t: str) -> bool:
+        # A single insertion or deletion changes length by at most one.
+        if abs(len(s) - len(t)) > 1:
+            return False
+        # Keep s as the shorter (or equal-length) string for suffix comparisons.
+        if len(s) > len(t):
+            s, t = t, s
+
+        for i in range(len(s)):
+            if s[i] != t[i]:
+                if len(s) == len(t):
+                    # Equal lengths require replacing this character and matching the rest.
+                    return s[i + 1:] == t[i + 1:]
+                # With unequal lengths, skip the mismatching character only in longer t.
+                return s[i:] == t[i + 1:]
+
+        # If the common prefix consumed s, exactly one extra character must remain in t.
+        return len(t) == len(s) + 1
+```
+
+# [165. Compare Version Numbers](https://leetcode.com/problems/compare-version-numbers/)
+
+**Difficulty:** Medium  |  **Pattern:** Two-pointer component comparison
+
+## Problem statement
+
+Compare two dot-separated version strings by their numeric revision values. Ignore leading zeros within a revision and treat missing trailing revisions as zero. Return `-1`, `1`, or `0` according to their ordering.
+
+## Examples
+
+1. `version1 = "1.01"`, `version2 = "1.001"` → `0`.
+2. `version1 = "1.0"`, `version2 = "1.0.0"` → `0`.
+3. `version1 = "0.1"`, `version2 = "1.1"` → `-1`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def compareVersion(self, version1: str, version2: str) -> int:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def compareVersion(self, version1: str, version2: str) -> int:
+        parts1 = version1.split('.')
+        parts2 = version2.split('.')
+        length = max(len(parts1), len(parts2))
+
+        for i in range(length):
+            value1 = int(parts1[i]) if i < len(parts1) else 0
+            value2 = int(parts2[i]) if i < len(parts2) else 0
+            if value1 < value2:
+                return -1
+            if value1 > value2:
+                return 1
+
+        return 0
+```
+
+## Dry run 1
+
+Input: `version1 = "1.01"`, `version2 = "1.001"`
+
+| `i` | `value1` | `value2` | Comparison | Decision |
+|---:|---:|---:|---|---|
+| - | - | - | Split into `["1", "01"]` and `["1", "001"]` | Initialize |
+| 0 | 1 | 1 | Equal | Continue |
+| 1 | 1 | 1 | Equal after integer conversion | Return 0 |
+
+Result: `0`
+
+## Dry run 2
+
+Input: `version1 = "1.0"`, `version2 = "1.0.0"`
+
+| `i` | `value1` | `value2` | Decision |
+|---:|---:|---:|---|
+| 0 | 1 | 1 | Equal; continue |
+| 1 | 0 | 0 | Equal; continue |
+| 2 | 0 (missing) | 0 | Missing revision is treated as zero |
+
+Result: `0`
+
+## Dry run 3
+
+Input: `version1 = "0.1"`, `version2 = "1.1"`
+
+| `i` | `value1` | `value2` | Decision |
+|---:|---:|---:|---|
+| 0 | 0 | 1 | First revision is smaller; return -1 |
+
+Result: `-1`
+
+## Time and space complexity
+
+- **Time:** `O(n + m)` for splitting and comparing the revision components.
+- **Space:** `O(n + m)` for the component lists.
+
+## Intuition
+
+Split both strings into revision components and compare corresponding numeric values from left to right. Numeric conversion removes leading-zero differences, while an absent component contributes zero.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def compareVersion(self, version1: str, version2: str) -> int:
+        # Split once so each revision can be compared numerically.
+        parts1 = version1.split('.')
+        parts2 = version2.split('.')
+        length = max(len(parts1), len(parts2))
+
+        for i in range(length):
+            # A missing trailing revision has the same value as an explicit zero.
+            value1 = int(parts1[i]) if i < len(parts1) else 0
+            value2 = int(parts2[i]) if i < len(parts2) else 0
+            if value1 < value2:
+                return -1
+            if value1 > value2:
+                return 1
+
+        return 0
+```
+
+# [170. Two Sum III - Data structure design](https://leetcode.com/problems/two-sum-iii-data-structure-design/)
+
+**Difficulty:** Easy  |  **Pattern:** Hash map / complement lookup
+
+## Problem statement
+
+Design a `TwoSum` data structure with `add(number)` and `find(value)`. `find` should report whether any two stored numbers, from distinct occurrences, sum to `value`.
+
+## Examples
+
+1. Add `1` and `3`; `find(4)` → `True`.
+2. With the same values, `find(2)` → `False`.
+3. Add `3` twice; `find(6)` → `True`.
+
+## Python 3 signature
+
+```python
+class TwoSum:
+    def __init__(self) -> None:
+    def add(self, number: int) -> None:
+    def find(self, value: int) -> bool:
+```
+
+## Interview-grade solution
+
+```python
+class TwoSum:
+    def __init__(self):
+        self.counts = {}
+
+    def add(self, number: int) -> None:
+        self.counts[number] = self.counts.get(number, 0) + 1
+
+    def find(self, value: int) -> bool:
+        for number, count in self.counts.items():
+            complement = value - number
+            if complement != number and complement in self.counts:
+                return True
+            if complement == number and count > 1:
+                return True
+        return False
+```
+
+## Dry run 1
+
+Operations: `add(1)`, `add(3)`, `find(4)`
+
+| Operation | `counts` | Check / result |
+|---|---|---|
+| Initialize | `{}` | No values |
+| `add(1)` | `{1: 1}` | Store one occurrence |
+| `add(3)` | `{1: 1, 3: 1}` | Store one occurrence |
+| `find(4)` | `{1: 1, 3: 1}` | Complement of 1 is 3; return `True` |
+
+Result: `True`
+
+## Dry run 2
+
+Operations: `add(1)`, `add(3)`, `find(2)`
+
+| Operation | `counts` | Check / result |
+|---|---|---|
+| Initialize | `{}` | No values |
+| `add(1)` | `{1: 1}` | Store one occurrence |
+| `add(3)` | `{1: 1, 3: 1}` | Store one occurrence |
+| `find(2)` | `{1: 1, 3: 1}` | Complement 1 needs a second 1; return `False` |
+
+Result: `False`
+
+## Dry run 3
+
+Operations: `add(3)`, `add(3)`, `find(6)`
+
+| Operation | `counts` | Check / result |
+|---|---|---|
+| Initialize | `{}` | No values |
+| `add(3)` | `{3: 1}` | First occurrence |
+| `add(3)` | `{3: 2}` | Second occurrence |
+| `find(6)` | `{3: 2}` | Matching complement is the same value and count is 2; return `True` |
+
+Result: `True`
+
+## Time and space complexity
+
+- **Time:** `O(1)` average for `add`; `O(u)` for `find`, where `u` is the number of distinct stored values.
+- **Space:** `O(u)` for the frequency map.
+
+## Intuition
+
+Store frequencies rather than just membership. A different complement needs one occurrence; when a number is its own complement, two occurrences are required to form a pair of distinct elements.
+
+## Fully commented solution
+
+```python
+class TwoSum:
+    def __init__(self):
+        # Counts distinguish a valid repeated-value pair from one stored occurrence.
+        self.counts = {}
+
+    def add(self, number: int) -> None:
+        self.counts[number] = self.counts.get(number, 0) + 1
+
+    def find(self, value: int) -> bool:
+        for number, count in self.counts.items():
+            complement = value - number
+            if complement != number and complement in self.counts:
+                return True
+            if complement == number and count > 1:
+                return True
+        return False
+```
+
+# [186. Reverse Words in a String II](https://leetcode.com/problems/reverse-words-in-a-string-ii/)
+
+**Difficulty:** Medium  |  **Pattern:** In-place reversal / reverse whole then words
+
+## Problem statement
+
+Given a character array containing words separated by single spaces, reverse the word order in place. Do not return a value; modify the input array.
+
+## Examples
+
+1. `s = ["t", "h", "e", " ", "s", "k", "y"]` → `["s", "k", "y", " ", "t", "h", "e"]`.
+2. `s = ["h", "e", "l", "l", "o"]` → unchanged.
+3. `s = ["a", " ", "b"]` → `["b", " ", "a"]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def reverseWords(self, s: List[str]) -> None:
+```
+
+## Interview-grade solution
+
+```python
+from typing import List
+
+class Solution:
+    def reverseWords(self, s: List[str]) -> None:
+        def reverse(left, right):
+            while left < right:
+                s[left], s[right] = s[right], s[left]
+                left += 1
+                right -= 1
+
+        reverse(0, len(s) - 1)
+        start = 0
+        for end in range(len(s) + 1):
+            if end == len(s) or s[end] == ' ':
+                reverse(start, end - 1)
+                start = end + 1
+```
+
+## Dry run 1
+
+Input: `s = ["t", "h", "e", " ", "s", "k", "y"]`
+
+| Stage | `start` | `end` | `s` | Action |
+|---|---:|---:|---|---|
+| Initialize | 0 | - | `["t", "h", "e", " ", "s", "k", "y"]` | Character array |
+| Reverse all | 0 | - | `["y", "k", "s", " ", "e", "h", "t"]` | Word order is reversed, letters are reversed too |
+| First word | 0 | 3 | `["s", "k", "y", " ", "e", "h", "t"]` | Reverse characters before the space |
+| Second word | 4 | 7 | `["s", "k", "y", " ", "t", "h", "e"]` | Reverse through the end |
+
+Result: `["s", "k", "y", " ", "t", "h", "e"]`
+
+## Dry run 2
+
+Input: `s = ["h", "e", "l", "l", "o"]`
+
+| Stage | `s` | Action |
+|---|---|---|
+| Initialize | `["h", "e", "l", "l", "o"]` | One word |
+| Reverse all | `["o", "l", "l", "e", "h"]` | Reverse the full array |
+| Reverse word | `["h", "e", "l", "l", "o"]` | Reverse the only word to restore its letters |
+
+Result: `["h", "e", "l", "l", "o"]`
+
+## Dry run 3
+
+Input: `s = ["a", " ", "b"]`
+
+| Stage | `s` | Action |
+|---|---|---|
+| Initialize | `["a", " ", "b"]` | Two one-character words |
+| Reverse all | `["b", " ", "a"]` | Reverse word order and both letters |
+| Reverse each word | `["b", " ", "a"]` | Single-character words remain unchanged |
+
+Result: `["b", " ", "a"]`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each character is reversed a constant number of times.
+- **Space:** `O(1)` extra space; the input character array is modified in place.
+
+## Intuition
+
+Reversing the entire character array puts the words in reverse order but reverses each word's letters too. Reverse each word segment afterward to restore its internal character order without changing the new word order.
+
+## Fully commented solution
+
+```python
+from typing import List
+
+class Solution:
+    def reverseWords(self, s: List[str]) -> None:
+        def reverse(left, right):
+            # Swap inward so only the selected character range is changed.
+            while left < right:
+                s[left], s[right] = s[right], s[left]
+                left += 1
+                right -= 1
+
+        # This reverses word order and each word's letters.
+        reverse(0, len(s) - 1)
+        start = 0
+        for end in range(len(s) + 1):
+            if end == len(s) or s[end] == ' ':
+                # Restore letters within one word while keeping the word order reversed.
+                reverse(start, end - 1)
+                start = end + 1
+```
+
+# [189. Rotate Array](https://leetcode.com/problems/rotate-array/)
+
+**Difficulty:** Medium  |  **Pattern:** In-place array reversal
+
+## Problem statement
+
+Rotate an integer array to the right by `k` positions in place. The array length is positive, and `k` may be larger than its length.
+
+## Examples
+
+1. `nums = [1, 2, 3, 4, 5, 6, 7]`, `k = 3` → `[5, 6, 7, 1, 2, 3, 4]`.
+2. `nums = [-1, -100, 3, 99]`, `k = 2` → `[3, 99, -1, -100]`.
+3. `nums = [1, 2]`, `k = 2` → `[1, 2]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def rotate(self, nums: List[int], k: int) -> None:
+```
+
+## Interview-grade solution
+
+```python
+from typing import List
+
+class Solution:
+    def rotate(self, nums: List[int], k: int) -> None:
+        n = len(nums)
+        k %= n
+
+        def reverse(left, right):
+            while left < right:
+                nums[left], nums[right] = nums[right], nums[left]
+                left += 1
+                right -= 1
+
+        reverse(0, n - 1)
+        reverse(0, k - 1)
+        reverse(k, n - 1)
+```
+
+## Dry run 1
+
+Input: `nums = [1, 2, 3, 4, 5, 6, 7]`, `k = 3`
+
+| Stage | `k` | `left`, `right` | `nums` |
+|---|---:|---|---|
+| Initialize | 3 | - | `[1, 2, 3, 4, 5, 6, 7]` |
+| Reverse all | 3 | 0, 6 | `[7, 6, 5, 4, 3, 2, 1]` |
+| Reverse first `k` | 3 | 0, 2 | `[5, 6, 7, 4, 3, 2, 1]` |
+| Reverse remainder | 3 | 3, 6 | `[5, 6, 7, 1, 2, 3, 4]` |
+
+Result: `[5, 6, 7, 1, 2, 3, 4]`
+
+## Dry run 2
+
+Input: `nums = [1, 2]`, `k = 2`
+
+| Stage | `k` after normalization | `nums` | Action |
+|---|---:|---|---|
+| Initialize | 2 | `[1, 2]` | `n = 2` |
+| Normalize | 0 | `[1, 2]` | `k %= n`; full rotation |
+| Reverse all | 0 | `[2, 1]` | Reverse the whole array |
+| Reverse first `k` | 0 | `[2, 1]` | Empty range, so no swaps |
+| Reverse remainder | 0 | `[1, 2]` | Reverse the whole array back |
+
+Result: `[1, 2]`
+
+## Dry run 3
+
+Input: `nums = [-1, -100, 3, 99]`, `k = 2`
+
+| Stage | `nums` | Action |
+|---|---|---|
+| Initialize | `[-1, -100, 3, 99]` | `k` is already less than the length |
+| Reverse all | `[99, 3, -100, -1]` | Reverse the complete array |
+| Reverse first two | `[3, 99, -100, -1]` | Restore the order of the moved suffix |
+| Reverse remainder | `[3, 99, -1, -100]` | Restore the order of the original prefix |
+
+Result: `[3, 99, -1, -100]`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; the three reversals process at most a constant number of times per element.
+- **Space:** `O(1)` extra space.
+
+## Intuition
+
+After normalizing `k`, reverse the whole array so the final `k` values move to the front in reverse order. Reversing the first `k` values and the remaining suffix restores each segment's internal order.
+
+## Fully commented solution
+
+```python
+from typing import List
+
+class Solution:
+    def rotate(self, nums: List[int], k: int) -> None:
+        n = len(nums)
+        # Rotations differing by a multiple of n have the same result.
+        k %= n
+
+        def reverse(left, right):
+            # Reverse a chosen inclusive range without allocating another array.
+            while left < right:
+                nums[left], nums[right] = nums[right], nums[left]
+                left += 1
+                right -= 1
+
+        # Put the last k values at the front, then restore order within each part.
+        reverse(0, n - 1)
+        reverse(0, k - 1)
+        reverse(k, n - 1)
+```
+
+# [244. Shortest Word Distance II](https://leetcode.com/problems/shortest-word-distance-ii/)
+
+**Difficulty:** Medium  |  **Pattern:** Preprocessed positions / two-pointer minimum distance
+
+## Problem statement
+
+Design `WordDistance` to preprocess a word list and answer repeated queries for the shortest distance between two distinct words that appear in the list.
+
+## Examples
+
+1. `wordsDict = ["practice", "makes", "perfect", "coding", "makes"]`; `shortest("coding", "practice")` → `3`.
+2. With the same list, `shortest("makes", "coding")` → `1`.
+3. `wordsDict = ["a", "b", "a", "c"]`; `shortest("a", "c")` → `1`.
+
+## Python 3 signature
+
+```python
+class WordDistance:
+    def __init__(self, wordsDict: List[str]):
+    def shortest(self, word1: str, word2: str) -> int:
+```
+
+## Interview-grade solution
+
+```python
+from typing import List
+
+class WordDistance:
+    def __init__(self, wordsDict: List[str]):
+        self.positions = {}
+        for index, word in enumerate(wordsDict):
+            self.positions.setdefault(word, []).append(index)
+
+    def shortest(self, word1: str, word2: str) -> int:
+        first = self.positions[word1]
+        second = self.positions[word2]
+        i = j = 0
+        best = float('inf')
+
+        while i < len(first) and j < len(second):
+            best = min(best, abs(first[i] - second[j]))
+            if first[i] < second[j]:
+                i += 1
+            else:
+                j += 1
+
+        return best
+```
+
+## Dry run 1
+
+Input: `wordsDict = ["a", "b", "a", "c"]`, query `("a", "c")`
+
+| Stage | `first` positions | `second` positions | `i`, `j` | `best` |
+|---|---|---|---|---:|
+| Initialize | `[0, 2]` | `[3]` | 0, 0 | `inf` |
+| Compare | `[0, 2]` | `[3]` | 0, 0 | 3 |
+| Advance earlier position | `[0, 2]` | `[3]` | 1, 0 | 3 |
+| Compare | `[0, 2]` | `[3]` | 1, 0 | 1 |
+| Finish | `[0, 2]` | `[3]` | 2, 0 | 1 |
+
+Result: `1`
+
+## Dry run 2
+
+Input: `wordsDict = ["practice", "makes", "perfect", "coding", "makes"]`, query `("coding", "practice")`
+
+| Stage | `first` positions | `second` positions | Compared positions | `best` |
+|---|---|---|---|---:|
+| Initialize | `[3]` | `[0]` | - | `inf` |
+| Compare | `[3]` | `[0]` | 3 and 0 | 3 |
+| Advance earlier list | `[3]` | `[0]` | second list is exhausted | 3 |
+
+Result: `3`
+
+## Dry run 3
+
+Input: `wordsDict = ["a", "b", "a", "b"]`, query `("a", "b")`
+
+| `i` | `j` | Positions | Distance | `best` | Move |
+|---:|---:|---|---:|---:|---|
+| - | - | `[0, 2]`, `[1, 3]` | - | `inf` | Initialize |
+| 0 | 0 | 0, 1 | 1 | 1 | Advance `i` |
+| 1 | 0 | 2, 1 | 1 | 1 | Advance `j` |
+| 1 | 1 | 2, 3 | 1 | 1 | Advance `i`; first list ends |
+
+Result: `1`
+
+## Time and space complexity
+
+- **Preprocessing time:** `O(n)` for `n` words.
+- **Query time:** `O(p + q)` for the occurrence-list lengths of the two queried words.
+- **Space:** `O(n)` to store all word positions.
+
+## Intuition
+
+Each word's occurrence indices are already sorted by the preprocessing scan. For a query, compare the current pair and advance the pointer at the earlier index; that occurrence cannot produce a closer match with any later position in the other list.
+
+## Fully commented solution
+
+```python
+from typing import List
+
+class WordDistance:
+    def __init__(self, wordsDict: List[str]):
+        # Store each word's indices in increasing order for linear two-pointer queries.
+        self.positions = {}
+        for index, word in enumerate(wordsDict):
+            self.positions.setdefault(word, []).append(index)
+
+    def shortest(self, word1: str, word2: str) -> int:
+        first = self.positions[word1]
+        second = self.positions[word2]
+        i = j = 0
+        best = float('inf')
+
+        while i < len(first) and j < len(second):
+            best = min(best, abs(first[i] - second[j]))
+            # The earlier occurrence cannot be closer to any later index in the other list.
+            if first[i] < second[j]:
+                i += 1
+            else:
+                j += 1
+
+        return best
+```
+
 ## Backlog: needs parent solution review
 
 - [611. Valid Triangle Number](https://leetcode.com/problems/valid-triangle-number/) - The parent implementation appears to undercount. For `[2, 2, 3, 4]`, it counts `2`, but there are `3` valid index triplets. Holding off on copying this solution until the parent source is reviewed.
