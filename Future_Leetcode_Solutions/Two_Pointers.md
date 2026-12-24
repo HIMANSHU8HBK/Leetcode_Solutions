@@ -82,3 +82,91 @@ Input: `nums = [5, 1, 8, 3, 10, 4]`, `target = 14`
 ## Intuition
 
 For each value `x`, its partner must be `target - x`. A map lets us check in average `O(1)` time whether that complement appeared earlier. Looking up before inserting guarantees the two indices are distinct. Brute force checks every pair in `O(n^2)` time; this single pass reduces the time to `O(n)`.
+
+# 167. Two Sum II - Input Array Is Sorted
+
+## Problem details
+
+- **Link:** [LeetCode 167. Two Sum II - Input Array Is Sorted](https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/)
+- **Difficulty:** Easy
+- **Pattern:** Two pointers on a sorted array
+
+## Problem statement
+
+Given a sorted integer array and a target, find the two distinct elements that sum to the target. Return their positions using 1-based indexing. Exactly one pair exists.
+
+## Examples
+
+1. `numbers = [2, 7, 11, 15]`, `target = 9` → `[1, 2]`.
+2. `numbers = [2, 3, 4]`, `target = 6` → `[1, 3]`.
+
+## Python 3 signature
+
+```python
+def twoSum(self, numbers: List[int], target: int) -> List[int]:
+```
+
+## Interview-grade solution
+
+```python
+from typing import List
+
+
+class Solution:
+    def twoSum(self, numbers: List[int], target: int) -> List[int]:
+        left, right = 0, len(numbers) - 1
+
+        while left < right:
+            total = numbers[left] + numbers[right]
+            if total == target:
+                return [left + 1, right + 1]
+            if total < target:
+                left += 1
+            else:
+                right -= 1
+
+        return []
+```
+
+## Dry run 1
+
+Input: `numbers = [2, 7, 11, 15]`, `target = 9`
+
+| `left` | `right` | `numbers[left]` | `numbers[right]` | `total` | Action |
+|---:|---:|---:|---:|---:|---|
+| - | - | - | - | - | Initialize `left = 0`, `right = 3` |
+| 0 | 3 | 2 | 15 | 17 | Too large; decrement `right` |
+| 0 | 2 | 2 | 11 | 13 | Too large; decrement `right` |
+| 0 | 1 | 2 | 7 | 9 | Match; return `[1, 2]` |
+
+## Dry run 2
+
+Input: `numbers = [2, 3, 4]`, `target = 6`
+
+| `left` | `right` | `numbers[left]` | `numbers[right]` | `total` | Action |
+|---:|---:|---:|---:|---:|---|
+| - | - | - | - | - | Initialize `left = 0`, `right = 2` |
+| 0 | 2 | 2 | 4 | 6 | Match; return `[1, 3]` |
+
+## Dry run 3
+
+Input: `numbers = [1, 2, 4, 7, 11, 15, 20]`, `target = 18`
+
+| `left` | `right` | `numbers[left]` | `numbers[right]` | `total` | Action |
+|---:|---:|---:|---:|---:|---|
+| - | - | - | - | - | Initialize `left = 0`, `right = 6` |
+| 0 | 6 | 1 | 20 | 21 | Too large; decrement `right` |
+| 0 | 5 | 1 | 15 | 16 | Too small; increment `left` |
+| 1 | 5 | 2 | 15 | 17 | Too small; increment `left` |
+| 2 | 5 | 4 | 15 | 19 | Too large; decrement `right` |
+| 2 | 4 | 4 | 11 | 15 | Too small; increment `left` |
+| 3 | 4 | 7 | 11 | 18 | Match; return `[4, 5]` |
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each pointer moves inward at most `n` times total.
+- **Space:** `O(1)`; only the two pointers and current sum are stored.
+
+## Intuition
+
+Start with the smallest and largest remaining values. If `total` is too small, moving `left` right is the only way to increase the sum; if it is too large, moving `right` left is the only way to decrease it. Sorted order lets each comparison discard one pointer position without missing a valid pair, avoiding the `O(n^2)` brute-force search.
