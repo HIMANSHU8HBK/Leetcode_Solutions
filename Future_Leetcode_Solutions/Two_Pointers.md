@@ -14,7 +14,8 @@ Given an integer array and a target, return the indices of two distinct elements
 ## Python 3 signature
 
 ```python
-def twoSum(self, nums: list[int], target: int) -> list[int]:
+class Solution:
+    def twoSum(self, nums: List[int], target: int) -> List[int]:
 ```
 
 ## Interview-grade solution
@@ -92,7 +93,8 @@ Given a sorted integer array and a target, find the two distinct elements that s
 ## Python 3 signature
 
 ```python
-def twoSum(self, numbers: list[int], target: int) -> list[int]:
+class Solution:
+    def twoSum(self, numbers: List[int], target: int) -> List[int]:
 ```
 
 ## Interview-grade solution
@@ -156,3 +158,120 @@ Input: `numbers = [1, 2, 4, 7, 11, 15, 20]`, `target = 18`
 ## Intuition
 
 Start with the smallest and largest remaining values. If `total` is too small, moving `left` right is the only way to increase the sum; if it is too large, moving `right` left is the only way to decrease it. Sorted order lets each comparison discard one pointer position without missing a valid pair, avoiding the `O(n^2)` brute-force search.
+
+# [15. 3Sum](https://leetcode.com/problems/3sum/)
+
+**Difficulty:** Medium  |  **Pattern:** Sorting + fixed anchor + two pointers
+
+## Problem statement
+
+Return every unique triplet of distinct indices whose values sum to zero. Do not include duplicate value-triplets; return an empty list if no triplet exists.
+
+## Examples
+
+1. `nums = [-1, 0, 1, 2, -1, -4]` → `[[-1, -1, 2], [-1, 0, 1]]`.
+2. `nums = [0, 0, 0, 0]` → `[[0, 0, 0]]`; repeated values form just one unique triplet.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def threeSum(self, nums: List[int]) -> List[List[int]]:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def threeSum(self, nums: list[int]) -> list[list[int]]:
+        nums.sort()
+        result = []
+
+        for i in range(len(nums) - 2):
+            if i > 0 and nums[i] == nums[i - 1]:
+                continue
+
+            left, right = i + 1, len(nums) - 1
+            while left < right:
+                total = nums[i] + nums[left] + nums[right]
+                if total == 0:
+                    result.append([nums[i], nums[left], nums[right]])
+                    left += 1
+                    right -= 1
+                    while left < right and nums[left] == nums[left - 1]:
+                        left += 1
+                    while left < right and nums[right] == nums[right + 1]:
+                        right -= 1
+                elif total < 0:
+                    left += 1
+                else:
+                    right -= 1
+
+        return result
+```
+
+## Dry run 1
+
+Input: `nums = [-1, 0, 1, 2, -1, -4]`, sorted to `[-4, -1, -1, 0, 1, 2]`
+
+| `i` | `nums[i]` | `left` | `right` | `total` | Action |
+|---:|---:|---:|---:|---:|---|
+| - | - | - | - | - | Sort `nums`; initialize `result = []` |
+| 0 | -4 | 1 | 5 | -3 | Too small; increment `left` |
+| 0 | -4 | 2 | 5 | -3 | Too small; increment `left` |
+| 0 | -4 | 3 | 5 | -2 | Too small; increment `left` |
+| 0 | -4 | 4 | 5 | -1 | Too small; increment `left` |
+| 1 | -1 | 2 | 5 | 0 | Add `[-1, -1, 2]`; move both pointers |
+| 1 | -1 | 3 | 4 | 0 | Add `[-1, 0, 1]`; move both pointers |
+| 2 | -1 | - | - | - | Same anchor as previous `i`; skip duplicate |
+| 3 | 0 | 4 | 5 | 3 | Too large; decrement `right` |
+
+Result: `[[-1, -1, 2], [-1, 0, 1]]`
+
+## Dry run 2
+
+Input: `nums = [0, 0, 0, 0]`
+
+| `i` | `nums[i]` | `left` | `right` | `total` | Action |
+|---:|---:|---:|---:|---:|---|
+| - | - | - | - | - | Sort `nums`; initialize `result = []` |
+| 0 | 0 | 1 | 3 | 0 | Add `[0, 0, 0]`; move both pointers |
+| 1 | 0 | - | - | - | Same anchor as previous `i`; skip duplicate |
+
+Result: `[[0, 0, 0]]`
+
+## Dry run 3
+
+Input: `nums = [-4, -2, -1, 0, 1, 2, 3, 5]`, `target = 0`
+
+| `i` | `nums[i]` | `left` | `right` | `total` | Action |
+|---:|---:|---:|---:|---:|---|
+| - | - | - | - | - | Sort `nums`; initialize `result = []` |
+| 0 | -4 | 1 | 7 | -1 | Too small; increment `left` |
+| 0 | -4 | 2 | 7 | 0 | Add `[-4, -1, 5]`; move both pointers |
+| 0 | -4 | 3 | 6 | -1 | Too small; increment `left` |
+| 0 | -4 | 4 | 6 | 0 | Add `[-4, 1, 3]`; move both pointers |
+| 1 | -2 | 2 | 7 | 2 | Too large; decrement `right` |
+| 1 | -2 | 2 | 6 | 0 | Add `[-2, -1, 3]`; move both pointers |
+| 1 | -2 | 3 | 5 | 0 | Add `[-2, 0, 2]`; move both pointers |
+| 2 | -1 | 3 | 7 | 4 | Too large; decrement `right` |
+| 2 | -1 | 3 | 6 | 2 | Too large; decrement `right` |
+| 2 | -1 | 3 | 5 | 1 | Too large; decrement `right` |
+| 2 | -1 | 3 | 4 | 0 | Add `[-1, 0, 1]`; move both pointers |
+| 3 | 0 | 4 | 7 | 6 | Too large; decrement `right` |
+| 3 | 0 | 4 | 6 | 4 | Too large; decrement `right` |
+| 3 | 0 | 4 | 5 | 3 | Too large; decrement `right` |
+| 4 | 1 | 5 | 7 | 8 | Too large; decrement `right` |
+| 4 | 1 | 5 | 6 | 6 | Too large; decrement `right` |
+| 5 | 2 | 6 | 7 | 10 | Too large; decrement `right` |
+
+Result: `[[-4, -1, 5], [-4, 1, 3], [-2, -1, 3], [-2, 0, 2], [-1, 0, 1]]`
+
+## Time and space complexity
+
+- **Time:** `O(n^2)` after sorting; each fixed anchor scans the remaining range with two pointers.
+- **Space:** `O(n)` worst-case temporary space for Python's in-place sort, plus `O(k)` for the `k` returned triplets.
+
+## Intuition
+
+Sort the array, fix `nums[i]`, then find a pair in the remaining suffix whose sum is `-nums[i]`. If `total < 0`, move `left` forward to increase the sum; if `total > 0`, move `right` backward to decrease it. Skip repeated anchor and pointer values so the result contains unique triplets. This reduces the brute-force `O(n^3)` search to `O(n^2)`.
