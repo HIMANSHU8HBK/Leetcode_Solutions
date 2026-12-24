@@ -1,10 +1,4 @@
-# 1. Two Sum
-
-## Problem details
-
-- **Link:** [LeetCode 1. Two Sum](https://leetcode.com/problems/two-sum/)
-- **Difficulty:** Easy
-- **Pattern:** Hash map / complement lookup
+## [1. Two Sum](https://leetcode.com/problems/two-sum/) · Easy · Hash map / complement lookup
 
 ## Problem statement
 
@@ -18,17 +12,14 @@ Given an integer array and a target, return the indices of two distinct elements
 ## Python 3 signature
 
 ```python
-def twoSum(self, nums: List[int], target: int) -> List[int]:
+def twoSum(self, nums: list[int], target: int) -> list[int]:
 ```
 
 ## Interview-grade solution
 
 ```python
-from typing import List
-
-
 class Solution:
-    def twoSum(self, nums: List[int], target: int) -> List[int]:
+    def twoSum(self, nums: list[int], target: int) -> list[int]:
         seen = {}
 
         for i, value in enumerate(nums):
@@ -83,13 +74,7 @@ Input: `nums = [5, 1, 8, 3, 10, 4]`, `target = 14`
 
 For each value `x`, its partner must be `target - x`. A map lets us check in average `O(1)` time whether that complement appeared earlier. Looking up before inserting guarantees the two indices are distinct. Brute force checks every pair in `O(n^2)` time; this single pass reduces the time to `O(n)`.
 
-# 167. Two Sum II - Input Array Is Sorted
-
-## Problem details
-
-- **Link:** [LeetCode 167. Two Sum II - Input Array Is Sorted](https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/)
-- **Difficulty:** Easy
-- **Pattern:** Two pointers on a sorted array
+## [167. Two Sum II - Input Array Is Sorted](https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/) · Easy · Two pointers on a sorted array
 
 ## Problem statement
 
@@ -103,17 +88,14 @@ Given a sorted integer array and a target, find the two distinct elements that s
 ## Python 3 signature
 
 ```python
-def twoSum(self, numbers: List[int], target: int) -> List[int]:
+def twoSum(self, numbers: list[int], target: int) -> list[int]:
 ```
 
 ## Interview-grade solution
 
 ```python
-from typing import List
-
-
 class Solution:
-    def twoSum(self, numbers: List[int], target: int) -> List[int]:
+    def twoSum(self, numbers: list[int], target: int) -> list[int]:
         left, right = 0, len(numbers) - 1
 
         while left < right:
