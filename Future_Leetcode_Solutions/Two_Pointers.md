@@ -4130,6 +4130,1186 @@ class Solution:
         return prev
 ```
 
+# [92. Reverse Linked List II](https://leetcode.com/problems/reverse-linked-list-ii/)
+
+**Difficulty:** Medium  |  **Pattern:** Linked-list segment reversal / head insertion
+
+## Problem statement
+
+Given a singly linked list and 1-based positions `left` and `right`, reverse the nodes from `left` through `right` and return the list head. Keep nodes outside the segment in place.
+
+## Examples
+
+1. `head = [1, 2, 3, 4, 5]`, `left = 2`, `right = 4` → `[1, 4, 3, 2, 5]`.
+2. `head = [5]`, `left = 1`, `right = 1` → `[5]`.
+3. `head = [1, 2, 3]`, `left = 1`, `right = 3` → `[3, 2, 1]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def reverseBetween(self, head: Optional[ListNode], left: int, right: int) -> Optional[ListNode]:
+```
+
+## Interview-grade solution
+
+```python
+from typing import Optional
+
+class Solution:
+    def reverseBetween(self, head: Optional[ListNode], left: int, right: int) -> Optional[ListNode]:
+        dummy = ListNode(0)
+        dummy.next = head
+        prev = dummy
+
+        for _ in range(left - 1):
+            prev = prev.next
+
+        curr = prev.next
+        for _ in range(right - left):
+            nxt = curr.next
+            curr.next = nxt.next
+            nxt.next = prev.next
+            prev.next = nxt
+
+        return dummy.next
+```
+
+## Dry run 1
+
+Input: `head = [1, 2, 3, 4, 5]`, `left = 2`, `right = 4`
+
+| Stage | `prev` | `curr` | `nxt` | List after update |
+|---|---:|---:|---:|---|
+| Initialize | dummy before 1 | 2 | - | `1 -> 2 -> 3 -> 4 -> 5` |
+| Iteration 1 | dummy before 1 | 2 | 3 | `1 -> 3 -> 2 -> 4 -> 5` |
+| Iteration 2 | dummy before 1 | 2 | 4 | `1 -> 4 -> 3 -> 2 -> 5` |
+
+Result: `[1, 4, 3, 2, 5]`
+
+## Dry run 2
+
+Input: `head = [5]`, `left = 1`, `right = 1`
+
+| Stage | `prev` | `curr` | Action |
+|---|---|---:|---|
+| Initialize | dummy | 5 | The reversal loop runs zero times |
+| Return | dummy | 5 | `dummy.next` is still the original head |
+
+Result: `[5]`
+
+## Dry run 3
+
+Input: `head = [1, 2, 3]`, `left = 1`, `right = 3`
+
+| Iteration | `prev` | `curr` | `nxt` | List after update |
+|---:|---|---:|---:|---|
+| Initialize | dummy | 1 | - | `1 -> 2 -> 3` |
+| 1 | dummy | 1 | 2 | `2 -> 1 -> 3` |
+| 2 | dummy | 1 | 3 | `3 -> 2 -> 1` |
+
+Result: `[3, 2, 1]`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; locating the segment and moving its nodes each take at most one pass.
+- **Space:** `O(1)` extra space.
+
+## Intuition
+
+Find the node before the segment, then repeatedly remove the node after `curr` and insert it at the segment's front. `curr` remains the segment's tail while the sublist grows in reverse order.
+
+## Fully commented solution
+
+```python
+from typing import Optional
+
+class Solution:
+    def reverseBetween(self, head: Optional[ListNode], left: int, right: int) -> Optional[ListNode]:
+        # A dummy predecessor handles reversal that begins at the original head.
+        dummy = ListNode(0)
+        dummy.next = head
+        prev = dummy
+
+        # Stop at the node immediately before the segment to be reversed.
+        for _ in range(left - 1):
+            prev = prev.next
+
+        # Keep curr at the segment tail as nodes after it are moved to the front.
+        curr = prev.next
+        for _ in range(right - left):
+            # Save the node being moved and preserve the remainder of the list.
+            nxt = curr.next
+            curr.next = nxt.next
+            # Insert nxt immediately after prev, growing the reversed prefix.
+            nxt.next = prev.next
+            prev.next = nxt
+
+        return dummy.next
+```
+
+# [209. Minimum Size Subarray Sum](https://leetcode.com/problems/minimum-size-subarray-sum/)
+
+**Difficulty:** Medium  |  **Pattern:** Variable sliding window / minimum valid range
+
+## Problem statement
+
+Given a positive integer `target` and an array of positive integers, return the minimum length of a contiguous subarray whose sum is at least `target`. Return `0` if no such subarray exists.
+
+## Examples
+
+1. `target = 7`, `nums = [2, 3, 1, 2, 4, 3]` → `2`.
+2. `target = 4`, `nums = [1, 4, 4]` → `1`.
+3. `target = 11`, `nums = [1, 1, 1, 1]` → `0`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def minSubArrayLen(self, target: int, nums: List[int]) -> int:
+```
+
+## Interview-grade solution
+
+```python
+from typing import List
+
+class Solution:
+    def minSubArrayLen(self, target: int, nums: List[int]) -> int:
+        left = 0
+        current = 0
+        best = float('inf')
+
+        for right, value in enumerate(nums):
+            current += value
+            while current >= target:
+                best = min(best, right - left + 1)
+                current -= nums[left]
+                left += 1
+
+        return 0 if best == float('inf') else best
+```
+
+## Dry run 1
+
+Input: `target = 7`, `nums = [2, 3, 1, 2, 4, 3]`
+
+| Stage / `right` | `left` | `current` after shrinking | `best` | Action |
+|---|---:|---:|---:|---|
+| Initialize | 0 | 0 | `inf` | No values are in the window |
+| 0 | 0 | 2 | `inf` | Add 2; sum is below target |
+| 1 | 0 | 5 | `inf` | Add 3; sum is below target |
+| 2 | 0 | 6 | `inf` | Add 1; sum is below target |
+| 3 | 1 | 6 | 4 | Add 2 to reach 8; record length 4, remove 2 |
+| 4 | 3 | 6 | 3 | Add 4 to reach 10; record length 4, remove 3 then 1 |
+| 5 | 5 | 3 | 2 | Add 3 to reach 9; record length 3, remove 2 then 4 |
+
+Result: `2`
+
+## Dry run 2
+
+Input: `target = 4`, `nums = [1, 4, 4]`
+
+| `right` | `left` after shrinking | `current` | `best` |
+|---:|---:|---:|---:|
+| - | 0 | 0 | `inf` |
+| 0 | 0 | 1 | `inf` |
+| 1 | 2 | 0 | 1 |
+| 2 | 3 | 0 | 1 |
+
+Result: `1`
+
+## Dry run 3
+
+Input: `target = 11`, `nums = [1, 1, 1, 1]`
+
+| Stage | `left` | `current` | `best` | Action |
+|---|---:|---:|---:|---|
+| Initialize | 0 | 0 | `inf` | Start with no valid candidate |
+| Scan all values | 0 | 4 | `inf` | The sum never reaches 11 |
+| Return | 0 | 4 | `inf` | Convert the unchanged sentinel to 0 |
+
+Result: `0`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; both pointers advance at most `n` times.
+- **Space:** `O(1)` extra space.
+
+## Intuition
+
+Because all numbers are positive, extending the right edge only increases the sum, and removing values from the left only decreases it. Once the sum reaches the target, record the length and keep shrinking to find the shortest valid window ending at that right index.
+
+## Fully commented solution
+
+```python
+from typing import List
+
+class Solution:
+    def minSubArrayLen(self, target: int, nums: List[int]) -> int:
+        # Maintain the sum and left boundary of the current contiguous window.
+        left = 0
+        current = 0
+        # Infinity marks that no qualifying window has been found yet.
+        best = float('inf')
+
+        for right, value in enumerate(nums):
+            current += value
+            # Every valid window can be shortened from the left while its sum stays sufficient.
+            while current >= target:
+                best = min(best, right - left + 1)
+                current -= nums[left]
+                left += 1
+
+        return 0 if best == float('inf') else best
+```
+
+# [713. Subarray Product Less Than K](https://leetcode.com/problems/subarray-product-less-than-k/)
+
+**Difficulty:** Medium  |  **Pattern:** Variable sliding window / bounded product
+
+## Problem statement
+
+Given an array of positive integers and an integer `k`, return the number of contiguous non-empty subarrays whose product is strictly less than `k`.
+
+## Examples
+
+1. `nums = [10, 5, 2, 6]`, `k = 100` → `8`.
+2. `nums = [1, 2, 3]`, `k = 0` → `0`.
+3. `nums = [1, 2, 1]`, `k = 3` → `6`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def numSubarrayProductLessThanK(self, nums: List[int], k: int) -> int:
+```
+
+## Interview-grade solution
+
+```python
+from typing import List
+
+class Solution:
+    def numSubarrayProductLessThanK(self, nums: List[int], k: int) -> int:
+        if k <= 1:
+            return 0
+
+        left = 0
+        product = 1
+        answer = 0
+
+        for right, value in enumerate(nums):
+            product *= value
+            while product >= k:
+                product //= nums[left]
+                left += 1
+            answer += right - left + 1
+
+        return answer
+```
+
+## Dry run 1
+
+Input: `nums = [10, 5, 2, 6]`, `k = 100`
+
+| `right` | `left` after shrinking | `product` | New subarrays counted | `answer` |
+|---:|---:|---:|---:|---:|
+| - | 0 | 1 | 0 | 0 |
+| 0 | 0 | 10 | 1 | 1 |
+| 1 | 0 | 50 | 2 | 3 |
+| 2 | 1 | 10 | 2 | 5 |
+| 3 | 1 | 60 | 3 | 8 |
+
+Result: `8`
+
+## Dry run 2
+
+Input: `nums = [1, 2, 3]`, `k = 0`
+
+| Stage | `left` | `product` | `answer` | Action |
+|---|---:|---:|---:|---|
+| Initialize | 0 | 1 | 0 | `k <= 1`, return immediately |
+
+Result: `0`
+
+## Dry run 3
+
+Input: `nums = [1, 2, 1]`, `k = 3`
+
+| `right` | `left` | `product` | New subarrays counted | `answer` |
+|---:|---:|---:|---:|---:|
+| - | 0 | 1 | 0 | 0 |
+| 0 | 0 | 1 | 1 | 1 |
+| 1 | 0 | 2 | 2 | 3 |
+| 2 | 0 | 2 | 3 | 6 |
+
+Result: `6`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each element enters and leaves the window at most once.
+- **Space:** `O(1)` extra space.
+
+## Intuition
+
+Keep the product of a window with product below `k`. If multiplying by the new right value breaks the limit, remove left values until the product is valid. Every suffix of the valid window ending at `right` is also valid, contributing `right - left + 1` subarrays.
+
+## Fully commented solution
+
+```python
+from typing import List
+
+class Solution:
+    def numSubarrayProductLessThanK(self, nums: List[int], k: int) -> int:
+        # Positive products cannot fall below 1, so no non-empty window works here.
+        if k <= 1:
+            return 0
+
+        left = 0
+        product = 1
+        answer = 0
+
+        for right, value in enumerate(nums):
+            product *= value
+            while product >= k:
+                # The outgoing positive value is an exact factor of the maintained product.
+                product //= nums[left]
+                left += 1
+            # Every non-empty suffix of this valid window is also below k.
+            answer += right - left + 1
+
+        return answer
+```
+
+# [438. Find All Anagrams in a String](https://leetcode.com/problems/find-all-anagrams-in-a-string/)
+
+**Difficulty:** Medium  |  **Pattern:** Fixed-size sliding window / frequency match
+
+## Problem statement
+
+Given strings `s` and `p`, return all starting indices in `s` where a substring is an anagram of `p`. The result may be returned in any order.
+
+## Examples
+
+1. `s = "cbaebabacd"`, `p = "abc"` → `[0, 6]`.
+2. `s = "abab"`, `p = "ab"` → `[0, 1, 2]`.
+3. `s = "a"`, `p = "aa"` → `[]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def findAnagrams(self, s: str, p: str) -> List[int]:
+```
+
+## Interview-grade solution
+
+```python
+from collections import Counter
+from typing import List
+
+class Solution:
+    def findAnagrams(self, s: str, p: str) -> List[int]:
+        need = Counter(p)
+        window = Counter()
+        left = 0
+        result = []
+
+        for right, ch in enumerate(s):
+            window[ch] += 1
+
+            while right - left + 1 > len(p):
+                left_ch = s[left]
+                window[left_ch] -= 1
+                if window[left_ch] == 0:
+                    del window[left_ch]
+                left += 1
+
+            if window == need:
+                result.append(left)
+
+        return result
+```
+
+## Dry run 1
+
+Input: `s = "abab"`, `p = "ab"`
+
+| `right` | Added char | `window` after size adjustment | Match? | `result` |
+|---:|---|---|---|---|
+| - | - | `{}` | - | `[]` |
+| 0 | `a` | `{'a': 1}` | No | `[]` |
+| 1 | `b` | `{'a': 1, 'b': 1}` | Yes at 0 | `[0]` |
+| 2 | `a` | `{'a': 1, 'b': 1}` | Yes at 1 | `[0, 1]` |
+| 3 | `b` | `{'a': 1, 'b': 1}` | Yes at 2 | `[0, 1, 2]` |
+
+Result: `[0, 1, 2]`
+
+## Dry run 2
+
+Input: `s = "a"`, `p = "a"`
+
+| `right` | `window` | Match? | `result` |
+|---:|---|---|---|
+| - | `{}` | - | `[]` |
+| 0 | `{'a': 1}` | Yes at 0 | `[0]` |
+
+Result: `[0]`
+
+## Dry run 3
+
+Input: `s = "a"`, `p = "aa"`
+
+| `right` | Window length | `window` | Match? |
+|---:|---:|---|---|
+| - | 0 | `{}` | - |
+| 0 | 1 | `{'a': 1}` | No; it is shorter than `p` |
+
+Result: `[]`
+
+## Time and space complexity
+
+- **Time:** `O(n · Σ + m)` generally, where `Σ` is the character alphabet size; this is `O(n + m)` for the problem's fixed lowercase English alphabet.
+- **Space:** `O(Σ)` for the two frequency maps, where `Σ` is the character alphabet represented.
+
+## Intuition
+
+An anagram has exactly the same character counts as `p`. Keep a window no longer than `len(p)` and compare its frequency map with `Counter(p)`; once the window reaches the required size, equality identifies an anagram start.
+
+## Fully commented solution
+
+```python
+from collections import Counter
+from typing import List
+
+class Solution:
+    def findAnagrams(self, s: str, p: str) -> List[int]:
+        # The target counts define exactly which character multiset each window must match.
+        need = Counter(p)
+        window = Counter()
+        left = 0
+        result = []
+
+        for right, ch in enumerate(s):
+            window[ch] += 1
+
+            # Keep the active window at most the pattern's length.
+            while right - left + 1 > len(p):
+                left_ch = s[left]
+                window[left_ch] -= 1
+                if window[left_ch] == 0:
+                    del window[left_ch]
+                left += 1
+
+            if window == need:
+                result.append(left)
+
+        return result
+```
+
+# [3. Longest Substring Without Repeating Characters](https://leetcode.com/problems/longest-substring-without-repeating-characters/)
+
+**Difficulty:** Medium  |  **Pattern:** Variable sliding window / last-seen index
+
+## Problem statement
+
+Given a string, return the length of its longest contiguous substring containing no repeated characters.
+
+## Examples
+
+1. `s = "abcabcbb"` → `3`.
+2. `s = "bbbbb"` → `1`.
+3. `s = "pwwkew"` → `3`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def lengthOfLongestSubstring(self, s: str) -> int:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def lengthOfLongestSubstring(self, s: str) -> int:
+        left = 0
+        seen = {}
+        best = 0
+
+        for right, ch in enumerate(s):
+            if ch in seen and seen[ch] >= left:
+                left = seen[ch] + 1
+            seen[ch] = right
+            best = max(best, right - left + 1)
+
+        return best
+```
+
+## Dry run 1
+
+Input: `s = "abba"`
+
+| `right` | `ch` | `left` after update | `seen` after update | `best` |
+|---:|---|---:|---|---:|
+| - | - | 0 | `{}` | 0 |
+| 0 | `a` | 0 | `{'a': 0}` | 1 |
+| 1 | `b` | 0 | `{'a': 0, 'b': 1}` | 2 |
+| 2 | `b` | 2 | `{'a': 0, 'b': 2}` | 2 |
+| 3 | `a` | 2 | `{'a': 3, 'b': 2}` | 2 |
+
+Result: `2`
+
+## Dry run 2
+
+Input: `s = ""`
+
+| Stage | `left` | `seen` | `best` |
+|---|---:|---|---:|
+| Initialize | 0 | `{}` | 0 |
+| Return | 0 | `{}` | 0 |
+
+Result: `0`
+
+## Dry run 3
+
+Input: `s = "bbbbb"`
+
+| `right` | `left` | `seen['b']` after update | `best` |
+|---:|---:|---:|---:|
+| - | 0 | - | 0 |
+| 0 | 0 | 0 | 1 |
+| 1 | 1 | 1 | 1 |
+| 2 | 2 | 2 | 1 |
+| 3 | 3 | 3 | 1 |
+| 4 | 4 | 4 | 1 |
+
+Result: `1`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each character is processed once.
+- **Space:** `O(Σ)` for the last-seen index map.
+
+## Intuition
+
+Store each character's most recent index. When a repeated character lies inside the current window, move `left` just past its previous index; the boundary never moves backward, so the window remains duplicate-free.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def lengthOfLongestSubstring(self, s: str) -> int:
+        # left marks the start of the current substring with unique characters.
+        left = 0
+        # Retain last positions so repeats can advance the boundary in one step.
+        seen = {}
+        best = 0
+
+        for right, ch in enumerate(s):
+            if ch in seen and seen[ch] >= left:
+                # Ignore older occurrences that have already fallen outside the window.
+                left = seen[ch] + 1
+            seen[ch] = right
+            best = max(best, right - left + 1)
+
+        return best
+```
+
+# [395. Longest Substring with At Least K Repeating Characters](https://leetcode.com/problems/longest-substring-with-at-least-k-repeating-characters/)
+
+**Difficulty:** Hard  |  **Pattern:** Divide and conquer / invalid-character splitting
+
+## Problem statement
+
+Given a string and integer `k`, return the length of the longest substring in which every distinct character appears at least `k` times. Return `0` if no non-empty substring qualifies.
+
+## Examples
+
+1. `s = "aaabb"`, `k = 3` → `3`.
+2. `s = "ababbc"`, `k = 2` → `5`.
+3. `s = "abc"`, `k = 2` → `0`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def longestSubstring(self, s: str, k: int) -> int:
+```
+
+## Interview-grade solution
+
+```python
+from collections import Counter
+
+class Solution:
+    def longestSubstring(self, s: str, k: int) -> int:
+        if len(s) < k:
+            return 0
+
+        counts = Counter(s)
+        for i, ch in enumerate(s):
+            if counts[ch] < k:
+                return max(self.longestSubstring(s[:i], k), self.longestSubstring(s[i + 1:], k))
+
+        return len(s)
+```
+
+## Dry run 1
+
+Input: `s = "aaabb"`, `k = 3`
+
+| Call substring | Counts | Decision / result |
+|---|---|---|
+| `"aaabb"` | `{'a': 3, 'b': 2}` | `b` is below `k`; split into `"aaa"` and `"b"` |
+| `"aaa"` | `{'a': 3}` | Every character meets `k`; return 3 |
+| `"b"` | - | Length is less than `k`; return 0 |
+
+Result: `3`
+
+## Dry run 2
+
+Input: `s = "ababbc"`, `k = 2`
+
+| Call substring | Counts | Decision / result |
+|---|---|---|
+| `"ababbc"` | `{'a': 2, 'b': 3, 'c': 1}` | Split at `c`, which cannot be part of a valid substring |
+| `"ababb"` | `{'a': 2, 'b': 3}` | Every character meets `k`; return 5 |
+| `""` | - | Return 0 |
+
+Result: `5`
+
+## Dry run 3
+
+Input: `s = "abc"`, `k = 2`
+
+| Call substring | Decision |
+|---|---|
+| `"abc"` | Each character occurs once; split at `a` |
+| `"bc"` | Length is at least `k`, but both characters occur once; split again |
+| `"c"` and empty ranges | Each is shorter than `k`; return 0 |
+
+Result: `0`
+
+## Time and space complexity
+
+- **Time:** `O(n^2)` worst case from repeated scans of nearly full substrings across recursive splits.
+- **Space:** `O(n^2)` worst case from retained substring copies and recursive calls.
+
+## Intuition
+
+If a character occurs fewer than `k` times in a candidate string, no valid answer can include that character. Split at such a character and solve the independent regions on either side. If every character in a region meets the threshold, the entire region is valid.
+
+## Fully commented solution
+
+```python
+from collections import Counter
+
+class Solution:
+    def longestSubstring(self, s: str, k: int) -> int:
+        # A shorter region cannot contain any character k times.
+        if len(s) < k:
+            return 0
+
+        counts = Counter(s)
+        for i, ch in enumerate(s):
+            if counts[ch] < k:
+                # This infrequent character separates independent candidate regions.
+                return max(self.longestSubstring(s[:i], k), self.longestSubstring(s[i + 1:], k))
+
+        # No character invalidates the region, so the whole substring qualifies.
+        return len(s)
+```
+
+# [1004. Max Consecutive Ones III](https://leetcode.com/problems/max-consecutive-ones-iii/)
+
+**Difficulty:** Medium  |  **Pattern:** Sliding window / at-most-k replacements
+
+## Problem statement
+
+Given a binary array and an integer `k`, find the longest contiguous subarray that can contain only ones after changing at most `k` zeros to ones. Return its length.
+
+## Examples
+
+1. `nums = [1, 1, 1, 0, 0, 0, 1, 1, 1, 1, 0]`, `k = 2` → `6`.
+2. `nums = [0, 0, 1, 1, 1, 0, 0]`, `k = 0` → `3`.
+3. `nums = [0, 0, 0]`, `k = 2` → `2`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def longestOnes(self, nums: List[int], k: int) -> int:
+```
+
+## Interview-grade solution
+
+```python
+from typing import List
+
+class Solution:
+    def longestOnes(self, nums: List[int], k: int) -> int:
+        left = 0
+        zeros = 0
+        best = 0
+
+        for right, value in enumerate(nums):
+            if value == 0:
+                zeros += 1
+
+            while zeros > k:
+                if nums[left] == 0:
+                    zeros -= 1
+                left += 1
+
+            best = max(best, right - left + 1)
+
+        return best
+```
+
+## Dry run 1
+
+Input: `nums = [1, 1, 1, 0, 0, 0, 1, 1, 1, 1, 0]`, `k = 2`
+
+| Stage / `right` | `left` | `zeros` | `best` | Action |
+|---|---:|---:|---:|---|
+| Initialize | 0 | 0 | 0 | Start with an empty valid window |
+| 0 | 0 | 0 | 1 | Add `1`; window length is 1 |
+| 1 | 0 | 0 | 2 | Add `1`; window length is 2 |
+| 2 | 0 | 0 | 3 | Add `1`; window length is 3 |
+| 3 | 0 | 1 | 4 | Add the first zero; still within the budget |
+| 4 | 0 | 2 | 5 | Add the second zero; still valid |
+| 5 | 4 | 2 | 5 | Third zero exceeds `k`; shrink past the first zero |
+| 6 | 4 | 2 | 5 | Add `1`; window length is 3 |
+| 7 | 4 | 2 | 5 | Add `1`; window length is 4 |
+| 8 | 4 | 2 | 5 | Add `1`; window length is 5 |
+| 9 | 4 | 2 | 6 | Add `1`; best length becomes 6 |
+| 10 | 5 | 2 | 6 | Third zero enters; shrink past one zero and retain a length-6 window |
+
+Result: `6`
+
+## Dry run 2
+
+Input: `nums = [1, 0, 1]`, `k = 0`
+
+| `right` | `left` after shrinking | `zeros` | `best` |
+|---:|---:|---:|---:|
+| - | 0 | 0 | 0 |
+| 0 | 0 | 0 | 1 |
+| 1 | 2 | 0 | 1 |
+| 2 | 2 | 0 | 1 |
+
+Result: `1`
+
+## Dry run 3
+
+Input: `nums = [0, 0, 0]`, `k = 2`
+
+| `right` | `left` | `zeros` | `best` | Action |
+|---:|---:|---:|---:|---|
+| - | 0 | 0 | 0 | Initialize |
+| 0 | 0 | 1 | 1 | First zero fits |
+| 1 | 0 | 2 | 2 | Second zero fits |
+| 2 | 1 | 2 | 2 | Third zero enters; remove the leftmost zero |
+
+Result: `2`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each index enters and leaves the window at most once.
+- **Space:** `O(1)` extra space.
+
+## Intuition
+
+Track the number of zeros in the current window. It is valid while that count is at most `k`; when a new zero makes it invalid, advance `left` until the window is valid again, then update the longest length.
+
+## Fully commented solution
+
+```python
+from typing import List
+
+class Solution:
+    def longestOnes(self, nums: List[int], k: int) -> int:
+        # Keep a window that uses no more than k zero-to-one flips.
+        left = 0
+        zeros = 0
+        best = 0
+
+        for right, value in enumerate(nums):
+            if value == 0:
+                zeros += 1
+
+            # Drop elements from the left until the flip budget is valid again.
+            while zeros > k:
+                if nums[left] == 0:
+                    zeros -= 1
+                left += 1
+
+            # The current valid window is a candidate for the longest run.
+            best = max(best, right - left + 1)
+
+        return best
+```
+
+# [42. Trapping Rain Water](https://leetcode.com/problems/trapping-rain-water/)
+
+**Difficulty:** Hard  |  **Pattern:** Opposing pointers / running boundary maxima
+
+## Problem statement
+
+Given non-negative bar heights, compute how much water can be trapped between them after raining. Each bar has width one.
+
+## Examples
+
+1. `height = [0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1]` → `6`.
+2. `height = [4, 2, 0, 3, 2, 5]` → `9`.
+3. `height = []` → `0`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def trap(self, height: List[int]) -> int:
+```
+
+## Interview-grade solution
+
+```python
+from typing import List
+
+class Solution:
+    def trap(self, height: List[int]) -> int:
+        left, right = 0, len(height) - 1
+        left_max = 0
+        right_max = 0
+        water = 0
+
+        while left < right:
+            if height[left] <= height[right]:
+                if height[left] >= left_max:
+                    left_max = height[left]
+                else:
+                    water += left_max - height[left]
+                left += 1
+            else:
+                if height[right] >= right_max:
+                    right_max = height[right]
+                else:
+                    water += right_max - height[right]
+                right -= 1
+
+        return water
+```
+
+## Dry run 1
+
+Input: `height = [4, 2, 0, 3, 2, 5]`
+
+| Stage / pointers | `left_max` | `right_max` | Water added | `water` |
+|---|---:|---:|---:|---:|
+| Initialize `left=0, right=5` | 0 | 0 | 0 | 0 |
+| `left=0`, height 4 <= height 5 | 4 | 0 | 0 | 0 |
+| `left=1`, height 2 <= height 5 | 4 | 0 | 2 | 2 |
+| `left=2`, height 0 <= height 5 | 4 | 0 | 4 | 6 |
+| `left=3`, height 3 <= height 5 | 4 | 0 | 1 | 7 |
+| `left=4`, height 2 <= height 5 | 4 | 0 | 2 | 9 |
+
+Result: `9`
+
+## Dry run 2
+
+Input: `height = [4, 2, 3]`
+
+| `left` | `right` | Heights | Updated maximum | Water added | `water` |
+|---:|---:|---|---|---:|---:|
+| - | - | - | Initialize both maxima to 0 | 0 | 0 |
+| 0 | 2 | 4, 3 | `right_max = 3` | 0 | 0 |
+| 0 | 1 | 4, 2 | `right_max` remains 3 | 1 | 1 |
+
+Result: `1`
+
+## Dry run 3
+
+Input: `height = []`
+
+| Stage | `left` | `right` | `water` | Action |
+|---|---:|---:|---:|---|
+| Initialize | 0 | -1 | 0 | The loop is skipped |
+
+Result: `0`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each pointer moves inward at most once.
+- **Space:** `O(1)` extra space.
+
+## Intuition
+
+The water level at a boundary is limited by the shorter of the highest walls on the two sides. The pointer at the shorter current boundary is safe to process: the opposite side already supplies a wall at least that tall, so its running maximum determines the trapped water there.
+
+## Fully commented solution
+
+```python
+from typing import List
+
+class Solution:
+    def trap(self, height: List[int]) -> int:
+        # Start with the two outer boundaries and the highest walls seen from each side.
+        left, right = 0, len(height) - 1
+        left_max = 0
+        right_max = 0
+        water = 0
+
+        while left < right:
+            # The shorter current boundary is fully constrained by its own-side maximum.
+            if height[left] <= height[right]:
+                if height[left] >= left_max:
+                    left_max = height[left]
+                else:
+                    water += left_max - height[left]
+                left += 1
+            else:
+                if height[right] >= right_max:
+                    right_max = height[right]
+                else:
+                    water += right_max - height[right]
+                right -= 1
+
+        return water
+```
+
+# [763. Partition Labels](https://leetcode.com/problems/partition-labels/)
+
+**Difficulty:** Medium  |  **Pattern:** Greedy boundary expansion
+
+## Problem statement
+
+Split a string into as many contiguous parts as possible so each letter appears in at most one part. Return the lengths of those parts in order.
+
+## Examples
+
+1. `s = "ababcbacadefegdehijhklij"` → `[9, 7, 8]`.
+2. `s = "abc"` → `[1, 1, 1]`.
+3. `s = "a"` → `[1]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def partitionLabels(self, s: str) -> List[int]:
+```
+
+## Interview-grade solution
+
+```python
+from typing import List
+
+class Solution:
+    def partitionLabels(self, s: str) -> List[int]:
+        last = {ch: i for i, ch in enumerate(s)}
+        result = []
+        start = 0
+        end = 0
+
+        for i, ch in enumerate(s):
+            end = max(end, last[ch])
+            if i == end:
+                result.append(end - start + 1)
+                start = i + 1
+
+        return result
+```
+
+## Dry run 1
+
+Input: `s = "abac"`
+
+| `i` | `ch` | `last[ch]` | `end` after update | Partition closed? | `result` |
+|---:|---|---:|---:|---|---|
+| - | - | - | 0 | Initialize `start = 0` | `[]` |
+| 0 | `a` | 2 | 2 | No | `[]` |
+| 1 | `b` | 1 | 2 | No | `[]` |
+| 2 | `a` | 2 | 2 | Yes, length 3 | `[3]` |
+| 3 | `c` | 3 | 3 | Yes, length 1 | `[3, 1]` |
+
+Result: `[3, 1]`
+
+## Dry run 2
+
+Input: `s = "abc"`
+
+| `i` | `ch` | `end` | Partition closed? | `result` |
+|---:|---|---:|---|---|
+| - | - | 0 | Initialize | `[]` |
+| 0 | `a` | 0 | Yes | `[1]` |
+| 1 | `b` | 1 | Yes | `[1, 1]` |
+| 2 | `c` | 2 | Yes | `[1, 1, 1]` |
+
+Result: `[1, 1, 1]`
+
+## Dry run 3
+
+Input: `s = ""`
+
+| Stage | `last` | `result` | Action |
+|---|---|---|---|
+| Initialize | `{}` | `[]` | No characters to partition |
+
+Result: `[]`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; build last positions and scan the string once.
+- **Space:** `O(n)` for the last-occurrence map and result.
+
+## Intuition
+
+When a partition starts, its right boundary must include the last occurrence of every character already inside it. Expand `end` as characters are encountered; once the scan reaches that boundary, the partition is complete and no character in it appears later.
+
+## Fully commented solution
+
+```python
+from typing import List
+
+class Solution:
+    def partitionLabels(self, s: str) -> List[int]:
+        # Each partition must reach the final occurrence of every character it contains.
+        last = {ch: i for i, ch in enumerate(s)}
+        result = []
+        start = 0
+        end = 0
+
+        for i, ch in enumerate(s):
+            # Extend the required boundary if this character appears farther ahead.
+            end = max(end, last[ch])
+            if i == end:
+                # This is the earliest point where the current partition is self-contained.
+                result.append(end - start + 1)
+                start = i + 1
+
+        return result
+```
+
+# [1329. Sort the Matrix Diagonally](https://leetcode.com/problems/sort-the-matrix-diagonally/)
+
+**Difficulty:** Medium  |  **Pattern:** Diagonal grouping / sort and restore
+
+## Problem statement
+
+Sort each matrix diagonal in ascending order, from its top-left end toward its bottom-right end. Return the matrix after modifying its diagonal values.
+
+## Examples
+
+1. `mat = [[3, 3, 1], [2, 2, 1], [1, 1, 1]]` → `[[1, 1, 1], [1, 2, 3], [1, 2, 3]]`.
+2. `mat = [[7]]` → `[[7]]`.
+3. `mat = [[4, 1, 7], [3, 2, 5]]` → `[[2, 1, 7], [3, 4, 5]]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def diagonalSort(self, mat: List[List[int]]) -> List[List[int]]:
+```
+
+## Interview-grade solution
+
+```python
+from collections import defaultdict
+from typing import List
+
+class Solution:
+    def diagonalSort(self, mat: List[List[int]]) -> List[List[int]]:
+        groups = defaultdict(list)
+
+        for i in range(len(mat)):
+            for j in range(len(mat[0])):
+                groups[i - j].append(mat[i][j])
+
+        for key in groups:
+            groups[key].sort()
+
+        for i in range(len(mat)):
+            for j in range(len(mat[0])):
+                mat[i][j] = groups[i - j].pop(0)
+
+        return mat
+```
+
+## Dry run 1
+
+Input: `mat = [[3, 3, 1], [2, 2, 1], [1, 1, 1]]`
+
+| Stage | Diagonal groups keyed by `i - j` | Matrix |
+|---|---|---|
+| Initialize | `{}` | `[[3, 3, 1], [2, 2, 1], [1, 1, 1]]` |
+| Collect | `0: [3, 2, 1]`, `-1: [3, 1]`, `-2: [1]`, `1: [2, 1]`, `2: [1]` | Unchanged |
+| Sort groups | `0: [1, 2, 3]`, `-1: [1, 3]`, `-2: [1]`, `1: [1, 2]`, `2: [1]` | Unchanged |
+| Restore | Each cell takes the first remaining value from its diagonal group | `[[1, 1, 1], [1, 2, 3], [1, 2, 3]]` |
+
+Result: `[[1, 1, 1], [1, 2, 3], [1, 2, 3]]`
+
+## Dry run 2
+
+Input: `mat = [[7]]`
+
+| Stage | Group `0` | Matrix |
+|---|---|---|
+| Initialize | `[]` | `[[7]]` |
+| Collect and sort | `[7]` | `[[7]]` |
+| Restore | `[]` | `[[7]]` |
+
+Result: `[[7]]`
+
+## Dry run 3
+
+Input: `mat = [[4, 1, 7], [3, 2, 5]]`
+
+| Stage | Diagonal groups keyed by `i - j` | Matrix |
+|---|---|---|
+| Initialize | `{}` | `[[4, 1, 7], [3, 2, 5]]` |
+| Collect | `0: [4, 2]`, `-1: [1, 5]`, `-2: [7]`, `1: [3]` | Unchanged |
+| Sort groups | `0: [2, 4]`, `-1: [1, 5]`, `-2: [7]`, `1: [3]` | Unchanged |
+| Restore | Pop each sorted diagonal value into its original diagonal positions | `[[2, 1, 7], [3, 4, 5]]` |
+
+Result: `[[2, 1, 7], [3, 4, 5]]`
+
+## Time and space complexity
+
+- **Time:** `O(mn log d + mn d)` with this parent implementation, where `d = min(m, n)`. Sorting costs at most `O(mn log d)`; repeated `pop(0)` shifts up to `d` values per diagonal.
+- **Space:** `O(mn)` to store all matrix values in the diagonal groups.
+
+## Intuition
+
+Cells on the same top-left-to-bottom-right diagonal have the same `i - j` value. Group those values by that key, sort each group, then traverse the matrix in the same order and place each group's next smallest value back.
+
+## Fully commented solution
+
+```python
+from collections import defaultdict
+from typing import List
+
+class Solution:
+    def diagonalSort(self, mat: List[List[int]]) -> List[List[int]]:
+        # The row-column difference uniquely identifies a top-left-to-bottom-right diagonal.
+        groups = defaultdict(list)
+
+        for i in range(len(mat)):
+            for j in range(len(mat[0])):
+                groups[i - j].append(mat[i][j])
+
+        # Sorting prepares each diagonal's values for a top-left-to-bottom-right refill.
+        for key in groups:
+            groups[key].sort()
+
+        for i in range(len(mat)):
+            for j in range(len(mat[0])):
+                # Each diagonal is visited in sorted order, so its next smallest value belongs here.
+                mat[i][j] = groups[i - j].pop(0)
+
+        return mat
+```
+
 ## Backlog: needs parent solution review
 
 - [611. Valid Triangle Number](https://leetcode.com/problems/valid-triangle-number/) - The parent implementation appears to undercount. For `[2, 2, 3, 4]`, it counts `2`, but there are `3` valid index triplets. Holding off on copying this solution until the parent source is reviewed.
