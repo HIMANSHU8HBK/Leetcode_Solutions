@@ -1264,6 +1264,550 @@ class Solution:
             k -= 1
 ```
 
+# [75. Sort Colors](https://leetcode.com/problems/sort-colors/)
+
+**Difficulty:** Medium  |  **Pattern:** Dutch National Flag / three-way partition
+
+## Problem statement
+
+Sort an array containing only `0`, `1`, and `2` in place, without using a built-in sorting function. The relative order of equal values does not matter.
+
+## Examples
+
+1. `nums = [2, 0, 2, 1, 1, 0]` → `nums = [0, 0, 1, 1, 2, 2]`.
+2. `nums = [2, 0, 1]` → `nums = [0, 1, 2]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def sortColors(self, nums: List[int]) -> None:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def sortColors(self, nums: list[int]) -> None:
+        low, mid, high = 0, 0, len(nums) - 1
+
+        while mid <= high:
+            if nums[mid] == 0:
+                nums[low], nums[mid] = nums[mid], nums[low]
+                low += 1
+                mid += 1
+            elif nums[mid] == 1:
+                mid += 1
+            else:
+                nums[mid], nums[high] = nums[high], nums[mid]
+                high -= 1
+```
+
+## Dry run 1
+
+Input: `nums = [2, 0, 2, 1, 1, 0]`
+
+| `low` | `mid` | `high` | `nums` after step | Action |
+|---:|---:|---:|---|---|
+| 0 | 0 | 5 | `[2, 0, 2, 1, 1, 0]` | Initialize; `[0, low)` is empty and `[high + 1, end]` is empty |
+| 0 | 0 | 5 | `[0, 0, 2, 1, 1, 2]` | `2`: swap with `nums[high]`; decrement `high` to 4 |
+| 0 | 0 | 4 | `[0, 0, 2, 1, 1, 2]` | `0`: swap into the low region; advance `low` and `mid` |
+| 1 | 1 | 4 | `[0, 0, 2, 1, 1, 2]` | `0`: swap into the low region; advance `low` and `mid` |
+| 2 | 2 | 4 | `[0, 0, 1, 1, 2, 2]` | `2`: swap with `nums[high]`; decrement `high` to 3 |
+| 2 | 2 | 3 | `[0, 0, 1, 1, 2, 2]` | `1`: already in the middle region; advance `mid` |
+| 2 | 3 | 3 | `[0, 0, 1, 1, 2, 2]` | `1`: already in the middle region; advance `mid` to 4 and stop |
+
+Result: `nums = [0, 0, 1, 1, 2, 2]`
+
+## Dry run 2
+
+Input: `nums = [2, 0, 1]`
+
+| `low` | `mid` | `high` | `nums` after step | Action |
+|---:|---:|---:|---|---|
+| 0 | 0 | 2 | `[2, 0, 1]` | Initialize all values as unclassified |
+| 0 | 0 | 2 | `[1, 0, 2]` | `2`: swap with the high value; decrement `high` |
+| 0 | 0 | 1 | `[1, 0, 2]` | `1`: advance `mid` |
+| 0 | 1 | 1 | `[0, 1, 2]` | `0`: swap into the low region; advance `low` and `mid` to 1 and 2 |
+
+Result: `nums = [0, 1, 2]`
+
+## Dry run 3
+
+Input: `nums = [0, 1, 2]`
+
+| `low` | `mid` | `high` | `nums` after step | Action |
+|---:|---:|---:|---|---|
+| 0 | 0 | 2 | `[0, 1, 2]` | Initialize all values as unclassified |
+| 0 | 0 | 2 | `[0, 1, 2]` | `0`: keep in the low region; advance `low` and `mid` |
+| 1 | 1 | 2 | `[0, 1, 2]` | `1`: keep in the middle region; advance `mid` |
+| 1 | 2 | 2 | `[0, 1, 2]` | `2`: swap with itself; decrement `high` and stop |
+
+Result: `nums = [0, 1, 2]`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each value is classified once, and `mid` or `high` moves inward.
+- **Space:** `O(1)`; the three regions are rearranged in place.
+
+## Intuition
+
+Maintain four regions: values before `low` are `0`, values from `low` to `mid - 1` are `1`, values after `high` are `2`, and `mid` through `high` is unclassified. Move `mid` past a `1`; for a `0`, move it into the low region; for a `2`, exchange it with the high region and inspect the incoming value before advancing `mid`. This partitions the array in one pass instead of counting and rewriting or sorting in `O(n log n)`.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def sortColors(self, nums: list[int]) -> None:
+        # `low` ends the 0-region, `mid` scans unknown values, and `high` starts the 2-region.
+        low, mid, high = 0, 0, len(nums) - 1
+
+        while mid <= high:
+            if nums[mid] == 0:
+                nums[low], nums[mid] = nums[mid], nums[low]
+                low += 1
+                mid += 1
+            elif nums[mid] == 1:
+                mid += 1
+            else:
+                # The value swapped in from `high` is still unclassified, so inspect `mid` again.
+                nums[mid], nums[high] = nums[high], nums[mid]
+                high -= 1
+```
+
+# [283. Move Zeroes](https://leetcode.com/problems/move-zeroes/)
+
+**Difficulty:** Easy  |  **Pattern:** Read/write pointers + stable compaction
+
+## Problem statement
+
+Move every zero in an integer array to the end while keeping the relative order of non-zero values. Modify the array in place and do not return a value.
+
+## Examples
+
+1. `nums = [0, 1, 0, 3, 12]` → `nums = [1, 3, 12, 0, 0]`.
+2. `nums = [0]` → `nums = [0]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def moveZeroes(self, nums: List[int]) -> None:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def moveZeroes(self, nums: list[int]) -> None:
+        write = 0
+        for value in nums:
+            if value != 0:
+                nums[write] = value
+                write += 1
+
+        for i in range(write, len(nums)):
+            nums[i] = 0
+```
+
+## Dry run 1
+
+Input: `nums = [0, 1, 0, 3, 12]`
+
+| Phase / value | `write` before | Index written | `nums` after step | Action |
+|---|---:|---:|---|---|
+| Initialize | 0 | - | `[0, 1, 0, 3, 12]` | `write` marks the next slot for a non-zero value |
+| Scan `0` | 0 | - | `[0, 1, 0, 3, 12]` | Skip zero |
+| Scan `1` | 0 | 0 | `[1, 1, 0, 3, 12]` | Copy non-zero to `write`; increment `write` |
+| Scan `0` | 1 | - | `[1, 1, 0, 3, 12]` | Skip zero |
+| Scan `3` | 1 | 1 | `[1, 3, 0, 3, 12]` | Copy non-zero to `write`; increment `write` |
+| Scan `12` | 2 | 2 | `[1, 3, 12, 3, 12]` | Copy non-zero to `write`; increment `write` to 3 |
+| Fill `i = 3` | 3 | 3 | `[1, 3, 12, 0, 12]` | Set the first remaining slot to zero |
+| Fill `i = 4` | 3 | 4 | `[1, 3, 12, 0, 0]` | Set the remaining slot to zero |
+
+Result: `nums = [1, 3, 12, 0, 0]`
+
+## Dry run 2
+
+Input: `nums = [1, 2, 3]`
+
+| Phase / value | `write` before | Index written | `nums` after step | Action |
+|---|---:|---:|---|---|
+| Initialize | 0 | - | `[1, 2, 3]` | Start the non-zero write position at the front |
+| Scan `1` | 0 | 0 | `[1, 2, 3]` | Keep in order; increment `write` |
+| Scan `2` | 1 | 1 | `[1, 2, 3]` | Keep in order; increment `write` |
+| Scan `3` | 2 | 2 | `[1, 2, 3]` | Keep in order; increment `write` to 3 |
+| Fill | 3 | - | `[1, 2, 3]` | No zero slots remain |
+
+Result: `nums = [1, 2, 3]`
+
+## Dry run 3
+
+Input: `nums = [0, 0, 0]`
+
+| Phase / value | `write` before | Index written | `nums` after step | Action |
+|---|---:|---:|---|---|
+| Initialize | 0 | - | `[0, 0, 0]` | No non-zero values have been retained |
+| Scan `0` | 0 | - | `[0, 0, 0]` | Skip zero |
+| Scan `0` | 0 | - | `[0, 0, 0]` | Skip zero |
+| Scan `0` | 0 | - | `[0, 0, 0]` | Skip zero |
+| Fill `i = 0..2` | 0 | 0..2 | `[0, 0, 0]` | Fill the entire array with zeros |
+
+Result: `nums = [0, 0, 0]`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; one pass compacts non-zero values and one pass fills the tail.
+- **Space:** `O(1)`; values are compacted in the original array.
+
+## Intuition
+
+Use `write` to track the next slot for a non-zero value. Copying each non-zero value in scan order preserves their relative order; after the scan, every index from `write` onward belongs to the zero suffix. This avoids repeated swaps and takes linear time.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def moveZeroes(self, nums: list[int]) -> None:
+        # `write` marks the next position for a retained non-zero value.
+        write = 0
+        for value in nums:
+            if value != 0:
+                # Copying forward in scan order keeps non-zero values stable.
+                nums[write] = value
+                write += 1
+
+        # All non-zero values are packed; overwrite the remaining suffix with zeros.
+        for i in range(write, len(nums)):
+            nums[i] = 0
+```
+
+# [977. Squares of a Sorted Array](https://leetcode.com/problems/squares-of-a-sorted-array/)
+
+**Difficulty:** Easy  |  **Pattern:** Opposing pointers + fill output backward
+
+## Problem statement
+
+Given a non-decreasing integer array, return a new array containing the squares in non-decreasing order. The input may contain negative values.
+
+## Examples
+
+1. `nums = [-4, -1, 0, 3, 10]` → `[0, 1, 9, 16, 100]`.
+2. `nums = [-7, -3, 2, 3, 11]` → `[4, 9, 9, 49, 121]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def sortedSquares(self, nums: List[int]) -> List[int]:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def sortedSquares(self, nums: list[int]) -> list[int]:
+        result = [0] * len(nums)
+        left, right = 0, len(nums) - 1
+        index = len(nums) - 1
+
+        while left <= right:
+            left_square = nums[left] * nums[left]
+            right_square = nums[right] * nums[right]
+            if left_square > right_square:
+                result[index] = left_square
+                left += 1
+            else:
+                result[index] = right_square
+                right -= 1
+            index -= 1
+
+        return result
+```
+
+## Dry run 1
+
+Input: `nums = [-4, -1, 0, 3, 10]`
+
+| `left` | `right` | `index` | `left_square` | `right_square` | `result` after write | Action |
+|---:|---:|---:|---:|---:|---|---|
+| 0 | 4 | 4 | - | - | `[0, 0, 0, 0, 0]` | Initialize output and pointers |
+| 0 | 4 | 4 | 16 | 100 | `[0, 0, 0, 0, 100]` | Larger square is from the right; decrement `right` |
+| 0 | 3 | 3 | 16 | 9 | `[0, 0, 0, 16, 100]` | Larger square is from the left; increment `left` |
+| 1 | 3 | 2 | 1 | 9 | `[0, 0, 9, 16, 100]` | Larger square is from the right; decrement `right` |
+| 1 | 2 | 1 | 1 | 0 | `[0, 1, 9, 16, 100]` | Larger square is from the left; increment `left` |
+| 2 | 2 | 0 | 0 | 0 | `[0, 1, 9, 16, 100]` | Write the remaining square; pointers cross |
+
+Result: `[0, 1, 9, 16, 100]`
+
+## Dry run 2
+
+Input: `nums = [-7, -3, 2, 3, 11]`
+
+| `left` | `right` | `index` | `left_square` | `right_square` | `result` after write | Action |
+|---:|---:|---:|---:|---:|---|---|
+| 0 | 4 | 4 | - | - | `[0, 0, 0, 0, 0]` | Initialize output and pointers |
+| 0 | 4 | 4 | 49 | 121 | `[0, 0, 0, 0, 121]` | Write the larger right square |
+| 0 | 3 | 3 | 49 | 9 | `[0, 0, 0, 49, 121]` | Write the larger left square |
+| 1 | 3 | 2 | 9 | 9 | `[0, 0, 9, 49, 121]` | Equal squares; take the right one |
+| 1 | 2 | 1 | 9 | 4 | `[0, 9, 9, 49, 121]` | Write the larger left square |
+| 2 | 2 | 0 | 4 | 4 | `[4, 9, 9, 49, 121]` | Write the remaining square |
+
+Result: `[4, 9, 9, 49, 121]`
+
+## Dry run 3
+
+Input: `nums = [1, 2, 3]`
+
+| `left` | `right` | `index` | `left_square` | `right_square` | `result` after write | Action |
+|---:|---:|---:|---:|---:|---|---|
+| 0 | 2 | 2 | - | - | `[0, 0, 0]` | Initialize output and pointers |
+| 0 | 2 | 2 | 1 | 9 | `[0, 0, 9]` | Write larger right square |
+| 0 | 1 | 1 | 1 | 4 | `[0, 4, 9]` | Write larger right square |
+| 0 | 0 | 0 | 1 | 1 | `[1, 4, 9]` | Write remaining square |
+
+Result: `[1, 4, 9]`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each pointer moves inward once per output position.
+- **Space:** `O(n)` for the returned array.
+
+## Intuition
+
+The largest absolute value in a sorted array must be at one of its ends. Compare the endpoint squares, place the larger one at the end of `result`, and move that endpoint inward. Filling from right to left avoids a second sorting pass; sorting the squared values directly would take `O(n log n)`.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def sortedSquares(self, nums: list[int]) -> list[int]:
+        # Allocate the output so the largest squares can be placed at its end first.
+        result = [0] * len(nums)
+        # The largest remaining absolute values are at one of these two ends.
+        left, right = 0, len(nums) - 1
+        # Fill result backward from its final valid index.
+        index = len(nums) - 1
+
+        while left <= right:
+            left_square = nums[left] * nums[left]
+            right_square = nums[right] * nums[right]
+            if left_square > right_square:
+                result[index] = left_square
+                left += 1
+            else:
+                result[index] = right_square
+                right -= 1
+            index -= 1
+
+        return result
+```
+
+# [344. Reverse String](https://leetcode.com/problems/reverse-string/)
+
+**Difficulty:** Easy  |  **Pattern:** Opposing pointers + in-place reversal
+
+## Problem statement
+
+Reverse a list of characters in place. Do not return a new list; the input list itself must be modified.
+
+## Examples
+
+1. `s = ["h", "e", "l", "l", "o"]` → `["o", "l", "l", "e", "h"]`.
+2. `s = ["c", "o", "d", "e"]` → `["e", "d", "o", "c"]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def reverseString(self, s: List[str]) -> None:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def reverseString(self, s: list[str]) -> None:
+        left, right = 0, len(s) - 1
+
+        while left < right:
+            s[left], s[right] = s[right], s[left]
+            left += 1
+            right -= 1
+```
+
+## Dry run 1
+
+Input: `s = ["h", "e", "l", "l", "o"]`
+
+| `left` | `right` | `s` after step | Action |
+|---:|---:|---|---|
+| 0 | 4 | `["h", "e", "l", "l", "o"]` | Initialize pointers at both ends |
+| 0 | 4 | `["o", "e", "l", "l", "h"]` | Swap endpoints; move both pointers inward |
+| 1 | 3 | `["o", "l", "l", "e", "h"]` | Swap next pair; pointers meet at 2 |
+
+Result: `s = ["o", "l", "l", "e", "h"]`
+
+## Dry run 2
+
+Input: `s = ["c", "o", "d", "e"]`
+
+| `left` | `right` | `s` after step | Action |
+|---:|---:|---|---|
+| 0 | 3 | `["c", "o", "d", "e"]` | Initialize pointers at both ends |
+| 0 | 3 | `["e", "o", "d", "c"]` | Swap endpoints; move pointers to 1 and 2 |
+| 1 | 2 | `["e", "d", "o", "c"]` | Swap inner pair; pointers cross |
+
+Result: `s = ["e", "d", "o", "c"]`
+
+## Dry run 3
+
+Input: `s = ["x"]`
+
+| `left` | `right` | `s` after step | Action |
+|---:|---:|---|---|
+| 0 | 0 | `["x"]` | Initialize; the single element is already in place |
+
+Result: `s = ["x"]`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each character participates in at most one swap.
+- **Space:** `O(1)`; swaps are performed in the input list.
+
+## Intuition
+
+Swap the outermost unprocessed characters, then move both pointers inward. Each swap places two characters in their final positions, so the process stops once the pointers meet or cross. This reverses the list in place without allocating another array.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def reverseString(self, s: list[str]) -> None:
+        # Start at the ends; each swap fixes two characters in their final positions.
+        left, right = 0, len(s) - 1
+
+        while left < right:
+            s[left], s[right] = s[right], s[left]
+            left += 1
+            right -= 1
+```
+
+# [345. Reverse Vowels of a String](https://leetcode.com/problems/reverse-vowels-of-a-string/)
+
+**Difficulty:** Easy  |  **Pattern:** Opposing pointers + filtered reversal
+
+## Problem statement
+
+Return a string with only its vowels reversed. Vowels are `a`, `e`, `i`, `o`, `u` in either case; all consonants and their positions remain unchanged.
+
+## Examples
+
+1. `s = "hello"` → `"holle"`.
+2. `s = "leetcode"` → `"leotcede"`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def reverseVowels(self, s: str) -> str:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def reverseVowels(self, s: str) -> str:
+        vowels = set('aeiouAEIOU')
+        chars = list(s)
+        left, right = 0, len(chars) - 1
+
+        while left < right:
+            while left < right and chars[left] not in vowels:
+                left += 1
+            while left < right and chars[right] not in vowels:
+                right -= 1
+            if left < right:
+                chars[left], chars[right] = chars[right], chars[left]
+                left += 1
+                right -= 1
+
+        return ''.join(chars)
+```
+
+## Dry run 1
+
+Input: `s = "hello"`
+
+| `left` | `right` | `chars` | Action |
+|---:|---:|---|---|
+| 0 | 4 | `['h', 'e', 'l', 'l', 'o']` | Initialize vowel set, mutable characters, and pointers |
+| 1 | 4 | `['h', 'e', 'l', 'l', 'o']` | Skip consonant `h`; left points to `e` |
+| 2 | 3 | `['h', 'o', 'l', 'l', 'e']` | Swap vowels `e` and `o`; move both pointers |
+| 3 | 3 | `['h', 'o', 'l', 'l', 'e']` | The remaining characters are consonants; pointers meet |
+
+Result: `"holle"`
+
+## Dry run 2
+
+Input: `s = "leetcode"`
+
+| `left` | `right` | `chars` | Action |
+|---:|---:|---|---|
+| 0 | 7 | `['l', 'e', 'e', 't', 'c', 'o', 'd', 'e']` | Initialize vowel set, mutable characters, and pointers |
+| 1 | 7 | `['l', 'e', 'e', 't', 'c', 'o', 'd', 'e']` | Skip left consonant `l` |
+| 2 | 6 | `['l', 'e', 'e', 't', 'c', 'o', 'd', 'e']` | Swap the endpoint vowels `e` and `e`; move both pointers |
+| 2 | 5 | `['l', 'e', 'e', 't', 'c', 'o', 'd', 'e']` | Skip right consonant `d`; right now points to `o` |
+| 3 | 4 | `['l', 'e', 'o', 't', 'c', 'e', 'd', 'e']` | Swap vowels `e` and `o`; move both pointers |
+| 4 | 4 | `['l', 'e', 'o', 't', 'c', 'e', 'd', 'e']` | Remaining pointers meet while skipping consonants |
+
+Result: `"leotcede"`
+
+## Dry run 3
+
+Input: `s = "rhythm"`
+
+| `left` | `right` | `chars` | Action |
+|---:|---:|---|---|
+| 0 | 5 | `['r', 'h', 'y', 't', 'h', 'm']` | Initialize vowel set, mutable characters, and pointers |
+| 5 | 5 | `['r', 'h', 'y', 't', 'h', 'm']` | No vowels are found; the pointers meet after the left scan |
+
+Result: `"rhythm"`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each pointer moves across the character list at most once.
+- **Space:** `O(n)` for the mutable character list.
+
+## Intuition
+
+Convert the immutable string to a character list, then search inward from both ends for the next vowels. Swapping those vowels reverses their order while leaving every non-vowel untouched. The two scans together take linear time; rebuilding the string is necessary because strings are immutable.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def reverseVowels(self, s: str) -> str:
+        # Treat uppercase and lowercase vowels alike, as required by the problem.
+        vowels = set('aeiouAEIOU')
+        # Strings are immutable, so use a list for in-place vowel swaps.
+        chars = list(s)
+        # The next vowel pair must be found from these inward-moving boundaries.
+        left, right = 0, len(chars) - 1
+
+        while left < right:
+            while left < right and chars[left] not in vowels:
+                left += 1
+            while left < right and chars[right] not in vowels:
+                right -= 1
+            if left < right:
+                chars[left], chars[right] = chars[right], chars[left]
+                left += 1
+                right -= 1
+
+        return ''.join(chars)
+```
+
 ## Backlog: needs parent solution review
 
 - [611. Valid Triangle Number](https://leetcode.com/problems/valid-triangle-number/) — The parent implementation appears to undercount. For `[2, 2, 3, 4]`, it counts `2`, but there are `3` valid index triplets. Holding off on copying this solution until the parent source is reviewed.
