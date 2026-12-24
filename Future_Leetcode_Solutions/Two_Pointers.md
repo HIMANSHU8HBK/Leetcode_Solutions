@@ -427,17 +427,17 @@ class Solution:
 
 Input: `nums = [1, 0, -1, 0, -2, 2]`, sorted to `[-2, -1, 0, 0, 1, 2]`, `target = 0`
 
-| `i` | `j` | `left` | `right` | `total` | Action |
-|---:|---:|---:|---:|---:|---|
-| - | - | - | - | - | Sort `nums`; initialize `result = []` |
-| 0 | 1 | 2 | 5 | -1 | Too small; increment `left` |
-| 0 | 1 | 3 | 5 | -1 | Too small; increment `left` |
-| 0 | 1 | 4 | 5 | 0 | Add `[-2, -1, 1, 2]`; move both pointers |
-| 0 | 2 | 3 | 5 | 0 | Add `[-2, 0, 0, 2]`; move both pointers |
-| 1 | 2 | 3 | 5 | 1 | Too large; decrement `right` |
-| 1 | 2 | 3 | 4 | 0 | Add `[-1, 0, 0, 1]`; move both pointers |
-| 1 | 3 | - | - | - | Same `nums[j]` as previous `j`; skip duplicate |
-| 2 | 3 | 4 | 5 | 3 | Too large; decrement `right` |
+| `i` | `nums[i]` | `j` | `nums[j]` | `left` | `nums[left]` | `right` | `nums[right]` | `total` | Action |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| - | - | - | - | - | - | - | - | - | Sort `nums`; initialize `result = []` |
+| 0 | -2 | 1 | -1 | 2 | 0 | 5 | 2 | -1 | Too small; increment `left` |
+| 0 | -2 | 1 | -1 | 3 | 0 | 5 | 2 | -1 | Too small; increment `left` |
+| 0 | -2 | 1 | -1 | 4 | 1 | 5 | 2 | 0 | Add `[-2, -1, 1, 2]`; move both pointers |
+| 0 | -2 | 2 | 0 | 3 | 0 | 5 | 2 | 0 | Add `[-2, 0, 0, 2]`; move both pointers |
+| 1 | -1 | 2 | 0 | 3 | 0 | 5 | 2 | 1 | Too large; decrement `right` |
+| 1 | -1 | 2 | 0 | 3 | 0 | 4 | 1 | 0 | Add `[-1, 0, 0, 1]`; move both pointers |
+| 1 | -1 | 3 | 0 | - | - | - | - | - | Same `nums[j]` as previous `j`; skip duplicate |
+| 2 | 0 | 3 | 0 | 4 | 1 | 5 | 2 | 3 | Too large; decrement `right` |
 
 Result: `[[-2, -1, 1, 2], [-2, 0, 0, 2], [-1, 0, 0, 1]]`
 
@@ -445,12 +445,12 @@ Result: `[[-2, -1, 1, 2], [-2, 0, 0, 2], [-1, 0, 0, 1]]`
 
 Input: `nums = [2, 2, 2, 2, 2]`, `target = 8`
 
-| `i` | `j` | `left` | `right` | `total` | Action |
-|---:|---:|---:|---:|---:|---|
-| - | - | - | - | - | Sort `nums`; initialize `result = []` |
-| 0 | 1 | 2 | 4 | 8 | Add `[2, 2, 2, 2]`; move both pointers |
-| 0 | 2 | - | - | - | Same `nums[j]` as previous `j`; skip duplicate |
-| 1 | - | - | - | - | Same `nums[i]` as previous `i`; skip duplicate |
+| `i` | `nums[i]` | `j` | `nums[j]` | `left` | `nums[left]` | `right` | `nums[right]` | `total` | Action |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| - | - | - | - | - | - | - | - | - | Sort `nums`; initialize `result = []` |
+| 0 | 2 | 1 | 2 | 2 | 2 | 4 | 2 | 8 | Add `[2, 2, 2, 2]`; move both pointers |
+| 0 | 2 | 2 | 2 | - | - | - | - | - | Same `nums[j]` as previous `j`; skip duplicate |
+| 1 | 2 | - | - | - | - | - | - | - | Same `nums[i]` as previous `i`; skip duplicate |
 
 Result: `[[2, 2, 2, 2]]`
 
@@ -458,19 +458,19 @@ Result: `[[2, 2, 2, 2]]`
 
 Input: `nums = [-5, -2, 0, 1, 4, 6]`, `target = 1`
 
-| `i` | `j` | `left` | `right` | `total` | Action |
-|---:|---:|---:|---:|---:|---|
-| - | - | - | - | - | Sort `nums`; initialize `result = []` |
-| 0 | 1 | 2 | 5 | -1 | Too small; increment `left` |
-| 0 | 1 | 3 | 5 | 0 | Too small; increment `left` |
-| 0 | 1 | 4 | 5 | 3 | Too large; decrement `right` |
-| 0 | 2 | 3 | 5 | 2 | Too large; decrement `right` |
-| 0 | 2 | 3 | 4 | 0 | Add `[-5, 0, 1, 4]`; move both pointers |
-| 0 | 3 | 4 | 5 | 6 | Too large; decrement `right` |
-| 1 | 2 | 3 | 5 | 5 | Too large; decrement `right` |
-| 1 | 2 | 3 | 4 | 3 | Too large; decrement `right` |
-| 1 | 3 | 4 | 5 | 9 | Too large; decrement `right` |
-| 2 | 3 | 4 | 5 | 11 | Too large; decrement `right` |
+| `i` | `nums[i]` | `j` | `nums[j]` | `left` | `nums[left]` | `right` | `nums[right]` | `total` | Action |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| - | - | - | - | - | - | - | - | - | Sort `nums`; initialize `result = []` |
+| 0 | -5 | 1 | -2 | 2 | 0 | 5 | 6 | -1 | Too small; increment `left` |
+| 0 | -5 | 1 | -2 | 3 | 1 | 5 | 6 | 0 | Too small; increment `left` |
+| 0 | -5 | 1 | -2 | 4 | 4 | 5 | 6 | 3 | Too large; decrement `right` |
+| 0 | -5 | 2 | 0 | 3 | 1 | 5 | 6 | 2 | Too large; decrement `right` |
+| 0 | -5 | 2 | 0 | 3 | 1 | 4 | 4 | 0 | Add `[-5, 0, 1, 4]`; move both pointers |
+| 0 | -5 | 3 | 1 | 4 | 4 | 5 | 6 | 6 | Too large; decrement `right` |
+| 1 | -2 | 2 | 0 | 3 | 1 | 5 | 6 | 5 | Too large; decrement `right` |
+| 1 | -2 | 2 | 0 | 3 | 1 | 4 | 4 | 3 | Too large; decrement `right` |
+| 1 | -2 | 3 | 1 | 4 | 4 | 5 | 6 | 9 | Too large; decrement `right` |
+| 2 | 0 | 3 | 1 | 4 | 4 | 5 | 6 | 11 | Too large; decrement `right` |
 
 Result: `[[-5, 0, 1, 4]]`
 
@@ -528,12 +528,12 @@ class Solution:
 
 Input: `nums = [-2, 0, 1, 3]`, sorted unchanged, `target = 2`
 
-| `i` | `left` | `right` | `total` | `count` after check | Action |
-|---:|---:|---:|---:|---:|---|
-| - | - | - | - | 0 | Sort `nums`; initialize `count = 0` |
-| 0 | 1 | 3 | 1 | 2 | Add `right - left = 2`; increment `left` |
-| 0 | 2 | 3 | 2 | 2 | Not smaller; decrement `right` |
-| 1 | 2 | 3 | 4 | 2 | Not smaller; decrement `right` |
+| `i` | `left` | `right` | `total` | `count increment` | `count` after check | Action |
+|---:|---:|---:|---:|---:|---:|---|
+| - | - | - | - | 0 | 0 | Sort `nums`; initialize `count = 0` |
+| 0 | 1 | 3 | 1 | `right - left = 2` | 2 | Add all pairs; increment `left` |
+| 0 | 2 | 3 | 2 | 0 | 2 | Not smaller; decrement `right` |
+| 1 | 2 | 3 | 4 | 0 | 2 | Not smaller; decrement `right` |
 
 Result: `2`
 
@@ -541,10 +541,10 @@ Result: `2`
 
 Input: `nums = [0, 0, 0]`, `target = 1`
 
-| `i` | `left` | `right` | `total` | `count` after check | Action |
-|---:|---:|---:|---:|---:|---|
-| - | - | - | - | 0 | Sort `nums`; initialize `count = 0` |
-| 0 | 1 | 2 | 0 | 1 | Add `right - left = 1`; increment `left` |
+| `i` | `left` | `right` | `total` | `count increment` | `count` after check | Action |
+|---:|---:|---:|---:|---:|---:|---|
+| - | - | - | - | 0 | 0 | Sort `nums`; initialize `count = 0` |
+| 0 | 1 | 2 | 0 | `right - left = 1` | 1 | Add all pairs; increment `left` |
 
 Result: `1`
 
@@ -552,18 +552,18 @@ Result: `1`
 
 Input: `nums = [-4, -1, 0, 2, 3, 5]`, `target = 4`
 
-| `i` | `left` | `right` | `total` | `count` after check | Action |
-|---:|---:|---:|---:|---:|---|
-| - | - | - | - | 0 | Sort `nums`; initialize `count = 0` |
-| 0 | 1 | 5 | 0 | 4 | Add `right - left = 4`; increment `left` |
-| 0 | 2 | 5 | 1 | 7 | Add `right - left = 3`; increment `left` |
-| 0 | 3 | 5 | 3 | 9 | Add `right - left = 2`; increment `left` |
-| 0 | 4 | 5 | 4 | 9 | Not smaller; decrement `right` |
-| 1 | 2 | 5 | 4 | 9 | Not smaller; decrement `right` |
-| 1 | 2 | 4 | 2 | 11 | Add `right - left = 2`; increment `left` |
-| 1 | 3 | 4 | 4 | 11 | Not smaller; decrement `right` |
-| 2 | 3 | 5 | 7 | 11 | Not smaller; decrement `right` |
-| 2 | 3 | 4 | 5 | 11 | Not smaller; decrement `right` |
+| `i` | `left` | `right` | `total` | `count increment` | `count` after check | Action |
+|---:|---:|---:|---:|---:|---:|---|
+| - | - | - | - | 0 | 0 | Sort `nums`; initialize `count = 0` |
+| 0 | 1 | 5 | 0 | `right - left = 4` | 4 | Add all pairs; increment `left` |
+| 0 | 2 | 5 | 1 | `right - left = 3` | 7 | Add all pairs; increment `left` |
+| 0 | 3 | 5 | 3 | `right - left = 2` | 9 | Add all pairs; increment `left` |
+| 0 | 4 | 5 | 4 | 0 | 9 | Not smaller; decrement `right` |
+| 1 | 2 | 5 | 4 | 0 | 9 | Not smaller; decrement `right` |
+| 1 | 2 | 4 | 2 | `right - left = 2` | 11 | Add all pairs; increment `left` |
+| 1 | 3 | 4 | 4 | 0 | 11 | Not smaller; decrement `right` |
+| 2 | 3 | 5 | 7 | 0 | 11 | Not smaller; decrement `right` |
+| 2 | 3 | 4 | 5 | 0 | 11 | Not smaller; decrement `right` |
 
 Result: `11`
 
@@ -575,6 +575,437 @@ Result: `11`
 ## Intuition
 
 After sorting, fix `nums[i]`. If `nums[i] + nums[left] + nums[right] < target`, then every value between `left` and `right` also forms a valid triplet with `nums[i]` and `nums[left]`. Count all `right - left` such choices at once, then advance `left`. Otherwise, lower the sum by moving `right` left. This replaces brute-force `O(n^3)` enumeration with an `O(n^2)` scan.
+
+# [219. Contains Duplicate II](https://leetcode.com/problems/contains-duplicate-ii/)
+
+**Difficulty:** Easy  |  **Pattern:** Hash map + index distance
+
+## Problem statement
+
+Return `True` if the array contains equal values at two different indices whose distance is at most `k`; otherwise, return `False`.
+
+## Examples
+
+1. `nums = [1, 2, 3, 1]`, `k = 3` → `True`.
+2. `nums = [1, 0, 1, 1]`, `k = 1` → `True`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def containsNearbyDuplicate(self, nums: List[int], k: int) -> bool:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def containsNearbyDuplicate(self, nums: list[int], k: int) -> bool:
+        seen = {}
+
+        for i, value in enumerate(nums):
+            if value in seen and i - seen[value] <= k:
+                return True
+            seen[value] = i
+
+        return False
+```
+
+## Dry run 1
+
+Input: `nums = [1, 2, 3, 1]`, `k = 3`
+
+| `i` | `value` | `seen` before check | `i - seen[value]` | Action |
+|---:|---:|---|---:|---|
+| - | - | `{}` | - | Initialize |
+| 0 | 1 | `{}` | - | Store `1: 0` |
+| 1 | 2 | `{1: 0}` | - | Store `2: 1` |
+| 2 | 3 | `{1: 0, 2: 1}` | - | Store `3: 2` |
+| 3 | 1 | `{1: 0, 2: 1, 3: 2}` | 3 | `3 <= k`; return `True` |
+
+## Dry run 2
+
+Input: `nums = [1, 0, 1, 1]`, `k = 1`
+
+| `i` | `value` | `seen` before check | `i - seen[value]` | Action |
+|---:|---:|---|---:|---|
+| - | - | `{}` | - | Initialize |
+| 0 | 1 | `{}` | - | Store `1: 0` |
+| 1 | 0 | `{1: 0}` | - | Store `0: 1` |
+| 2 | 1 | `{1: 0, 0: 1}` | 2 | Too far; update most recent index to `1: 2` |
+| 3 | 1 | `{1: 2, 0: 1}` | 1 | `1 <= k`; return `True` |
+
+## Dry run 3
+
+Input: `nums = [1, 2, 3, 1]`, `k = 2`
+
+| `i` | `value` | `seen` before check | `i - seen[value]` | Action |
+|---:|---:|---|---:|---|
+| - | - | `{}` | - | Initialize |
+| 0 | 1 | `{}` | - | Store `1: 0` |
+| 1 | 2 | `{1: 0}` | - | Store `2: 1` |
+| 2 | 3 | `{1: 0, 2: 1}` | - | Store `3: 2` |
+| 3 | 1 | `{1: 0, 2: 1, 3: 2}` | 3 | Too far; update `1: 3` |
+
+Result: `False`
+
+## Time and space complexity
+
+- **Time:** `O(n)` average; each value is checked once.
+- **Space:** `O(n)` for the most recent index of each value.
+
+## Intuition
+
+Store the most recent index for each value. When a repeat appears, the latest previous index gives the smallest possible distance to the current index. If that distance is too large, update it so a later repeat can still qualify.
+
+# [26. Remove Duplicates from Sorted Array](https://leetcode.com/problems/remove-duplicates-from-sorted-array/)
+
+**Difficulty:** Easy  |  **Pattern:** Read/write pointers + in-place compaction
+
+## Problem statement
+
+Given a sorted array, remove duplicates in place so each distinct value appears once. Return the number of unique values; the first `k` positions must contain them in sorted order.
+
+## Examples
+
+1. `nums = [1, 1, 2]` → return `2`, with prefix `[1, 2]`.
+2. `nums = [0, 0, 1, 1, 1, 2, 2, 3, 3, 4]` → return `5`, with prefix `[0, 1, 2, 3, 4]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def removeDuplicates(self, nums: List[int]) -> int:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def removeDuplicates(self, nums: list[int]) -> int:
+        if not nums:
+            return 0
+
+        write = 1
+        for read in range(1, len(nums)):
+            if nums[read] != nums[write - 1]:
+                nums[write] = nums[read]
+                write += 1
+
+        return write
+```
+
+## Dry run 1
+
+Input: `nums = [1, 1, 2]`
+
+| `read` | `nums[read]` | `write` before | `nums[write - 1]` | Action |
+|---:|---:|---:|---:|---|
+| - | - | 1 | - | Initialize `write = 1` |
+| 1 | 1 | 1 | 1 | Duplicate; do not write |
+| 2 | 2 | 1 | 1 | Write `2` at index 1; increment `write` |
+
+Result: return `2`; prefix is `[1, 2]`.
+
+## Dry run 2
+
+Input: `nums = []`
+
+| `read` | `nums[read]` | `write` | Action |
+|---:|---:|---:|---|
+| - | - | - | Empty input; return `0` |
+
+## Dry run 3
+
+Input: `nums = [0, 0, 1, 1, 2, 2, 3, 3, 4]`
+
+| `read` | `nums[read]` | `write` before | `nums[write - 1]` | Action |
+|---:|---:|---:|---:|---|
+| - | - | 1 | - | Initialize `write = 1` |
+| 1 | 0 | 1 | 0 | Duplicate; do not write |
+| 2 | 1 | 1 | 0 | Write `1` at index 1; increment `write` |
+| 3 | 1 | 2 | 1 | Duplicate; do not write |
+| 4 | 2 | 2 | 1 | Write `2` at index 2; increment `write` |
+| 5 | 2 | 3 | 2 | Duplicate; do not write |
+| 6 | 3 | 3 | 2 | Write `3` at index 3; increment `write` |
+| 7 | 3 | 4 | 3 | Duplicate; do not write |
+| 8 | 4 | 4 | 3 | Write `4` at index 4; increment `write` |
+
+Result: return `5`; prefix is `[0, 1, 2, 3, 4]`.
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each element is read once.
+- **Space:** `O(1)`; compaction happens in place.
+
+## Intuition
+
+Because the array is sorted, any duplicate must be adjacent to the previous unique value. `write` marks the next slot for a new value, while `read` scans the input. Copy only when the current value differs from the last value kept.
+
+# [27. Remove Element](https://leetcode.com/problems/remove-element/)
+
+**Difficulty:** Easy  |  **Pattern:** Read/write pointers + in-place filtering
+
+## Problem statement
+
+Remove every occurrence of `val` in place and return the new length `k`. The first `k` array positions must contain all values other than `val`.
+
+## Examples
+
+1. `nums = [3, 2, 2, 3]`, `val = 3` → return `2`, with prefix `[2, 2]`.
+2. `nums = [0, 1, 2, 2, 3, 0, 4, 2]`, `val = 2` → return `5`, with prefix `[0, 1, 3, 0, 4]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def removeElement(self, nums: List[int], val: int) -> int:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def removeElement(self, nums: list[int], val: int) -> int:
+        write = 0
+        for value in nums:
+            if value != val:
+                nums[write] = value
+                write += 1
+        return write
+```
+
+## Dry run 1
+
+Input: `nums = [3, 2, 2, 3]`, `val = 3`
+
+| `value` | `write` before | Action |
+|---:|---:|---|
+| - | 0 | Initialize `write = 0` |
+| 3 | 0 | Matches `val`; skip |
+| 2 | 0 | Write at index 0; increment `write` |
+| 2 | 1 | Write at index 1; increment `write` |
+| 3 | 2 | Matches `val`; skip |
+
+Result: return `2`; prefix is `[2, 2]`.
+
+## Dry run 2
+
+Input: `nums = [1, 2, 3]`, `val = 4`
+
+| `value` | `write` before | Action |
+|---:|---:|---|
+| - | 0 | Initialize `write = 0` |
+| 1 | 0 | Write at index 0; increment `write` |
+| 2 | 1 | Write at index 1; increment `write` |
+| 3 | 2 | Write at index 2; increment `write` |
+
+Result: return `3`; all values remain.
+
+## Dry run 3
+
+Input: `nums = [0, 1, 2, 2, 3, 0, 4, 2]`, `val = 2`
+
+| `value` | `write` before | Action |
+|---:|---:|---|
+| - | 0 | Initialize `write = 0` |
+| 0 | 0 | Write at index 0; increment `write` |
+| 1 | 1 | Write at index 1; increment `write` |
+| 2 | 2 | Matches `val`; skip |
+| 2 | 2 | Matches `val`; skip |
+| 3 | 2 | Write at index 2; increment `write` |
+| 0 | 3 | Write at index 3; increment `write` |
+| 4 | 4 | Write at index 4; increment `write` |
+| 2 | 5 | Matches `val`; skip |
+
+Result: return `5`; prefix is `[0, 1, 3, 0, 4]`.
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each element is checked once.
+- **Space:** `O(1)`; retained values are written in place.
+
+## Intuition
+
+Scan each value once and copy only values that are not equal to `val` into the next write position. The write pointer never moves ahead of the scan, so overwriting cannot destroy an unread value.
+
+# [80. Remove Duplicates from Sorted Array II](https://leetcode.com/problems/remove-duplicates-from-sorted-array-ii/)
+
+**Difficulty:** Medium  |  **Pattern:** Read/write pointers + bounded duplicates
+
+## Problem statement
+
+Given a sorted array, keep each distinct value at most twice in place. Return the new length `k`; the first `k` positions must contain the retained values in sorted order.
+
+## Examples
+
+1. `nums = [1, 1, 1, 2, 2, 3]` → return `5`, with prefix `[1, 1, 2, 2, 3]`.
+2. `nums = [1, 1]` → return `2`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def removeDuplicates(self, nums: List[int]) -> int:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def removeDuplicates(self, nums: list[int]) -> int:
+        if len(nums) <= 2:
+            return len(nums)
+
+        write = 2
+        for i in range(2, len(nums)):
+            if nums[i] != nums[write - 2]:
+                nums[write] = nums[i]
+                write += 1
+
+        return write
+```
+
+## Dry run 1
+
+Input: `nums = [1, 1, 1, 2, 2, 3]`
+
+| `i` | `nums[i]` | `write` before | `nums[write - 2]` | Action |
+|---:|---:|---:|---:|---|
+| - | - | 2 | - | Initialize `write = 2`; first two values are retained |
+| 2 | 1 | 2 | 1 | Would exceed two copies; skip |
+| 3 | 2 | 2 | 1 | Write `2` at index 2; increment `write` |
+| 4 | 2 | 3 | 1 | Write `2` at index 3; increment `write` |
+| 5 | 3 | 4 | 2 | Write `3` at index 4; increment `write` |
+
+Result: return `5`; prefix is `[1, 1, 2, 2, 3]`.
+
+## Dry run 2
+
+Input: `nums = [1, 1]`
+
+| `i` | `nums[i]` | `write` | Action |
+|---:|---:|---:|---|
+| - | - | - | Length is at most 2; return `2` without scanning |
+
+## Dry run 3
+
+Input: `nums = [0, 0, 1, 1, 1, 1, 2, 3, 3]`
+
+| `i` | `nums[i]` | `write` before | `nums[write - 2]` | Action |
+|---:|---:|---:|---:|---|
+| - | - | 2 | - | Initialize `write = 2`; first two values are retained |
+| 2 | 1 | 2 | 0 | Write `1` at index 2; increment `write` |
+| 3 | 1 | 3 | 0 | Write `1` at index 3; increment `write` |
+| 4 | 1 | 4 | 1 | Would exceed two copies; skip |
+| 5 | 1 | 4 | 1 | Would exceed two copies; skip |
+| 6 | 2 | 4 | 1 | Write `2` at index 4; increment `write` |
+| 7 | 3 | 5 | 1 | Write `3` at index 5; increment `write` |
+| 8 | 3 | 6 | 2 | Write `3` at index 6; increment `write` |
+
+Result: return `7`; prefix is `[0, 0, 1, 1, 2, 3, 3]`.
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each value after the first two is checked once.
+- **Space:** `O(1)`; the retained prefix is built in place.
+
+## Intuition
+
+The sorted order puts equal values together. Before keeping `nums[i]`, compare it with `nums[write - 2]`, the value two kept positions behind. If they match, adding the current value would create a third copy; otherwise, it is safe to write.
+
+# [88. Merge Sorted Array](https://leetcode.com/problems/merge-sorted-array/)
+
+**Difficulty:** Easy  |  **Pattern:** Backward two-pointer merge
+
+## Problem statement
+
+Merge sorted `nums2` into sorted `nums1` in place. The first `m` entries of `nums1` and all `n` entries of `nums2` are valid; `nums1` has room for all `m + n` values.
+
+## Examples
+
+1. `nums1 = [1, 2, 3, 0, 0, 0]`, `m = 3`, `nums2 = [2, 5, 6]`, `n = 3` → `nums1 = [1, 2, 2, 3, 5, 6]`.
+2. `nums1 = [1]`, `m = 1`, `nums2 = []`, `n = 0` → `nums1 = [1]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def merge(self, nums1: List[int], m: int, nums2: List[int], n: int) -> None:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def merge(self, nums1: list[int], m: int, nums2: list[int], n: int) -> None:
+        i = m - 1
+        j = n - 1
+        k = m + n - 1
+
+        while i >= 0 and j >= 0:
+            if nums1[i] > nums2[j]:
+                nums1[k] = nums1[i]
+                i -= 1
+            else:
+                nums1[k] = nums2[j]
+                j -= 1
+            k -= 1
+
+        while j >= 0:
+            nums1[k] = nums2[j]
+            j -= 1
+            k -= 1
+```
+
+## Dry run 1
+
+Input: `nums1 = [1, 2, 3, 0, 0, 0]`, `m = 3`, `nums2 = [2, 5, 6]`, `n = 3`
+
+| `i` | `j` | `k` | `nums1[i]` | `nums2[j]` | `nums1` after write |
+|---:|---:|---:|---:|---:|---|
+| - | - | - | - | - | Initialize `i = 2`, `j = 2`, `k = 5`; `nums1 = [1, 2, 3, 0, 0, 0]` |
+| 2 | 2 | 5 | 3 | 6 | Write `6` from `nums2`; `[1, 2, 3, 0, 0, 6]` |
+| 2 | 1 | 4 | 3 | 5 | Write `5` from `nums2`; `[1, 2, 3, 0, 5, 6]` |
+| 2 | 0 | 3 | 3 | 2 | Write `3` from `nums1`; `[1, 2, 3, 3, 5, 6]` |
+| 1 | 0 | 2 | 2 | 2 | Write `2` from `nums2`; `[1, 2, 2, 3, 5, 6]` |
+
+Result: `nums1 = [1, 2, 2, 3, 5, 6]`
+
+## Dry run 2
+
+Input: `nums1 = [1]`, `m = 1`, `nums2 = []`, `n = 0`
+
+| `i` | `j` | `k` | `nums1` after write |
+|---:|---:|---:|---|
+| - | - | - | Initialize `i = 0`, `j = -1`, `k = 0`; no writes; `nums1 = [1]` |
+
+Result: `nums1 = [1]`
+
+## Dry run 3
+
+Input: `nums1 = [4, 5, 6, 0, 0, 0]`, `m = 3`, `nums2 = [1, 2, 3]`, `n = 3`
+
+| `i` | `j` | `k` | `nums1[i]` | `nums2[j]` | `nums1` after write |
+|---:|---:|---:|---:|---:|---|
+| - | - | - | - | - | Initialize `i = 2`, `j = 2`, `k = 5`; `nums1 = [4, 5, 6, 0, 0, 0]` |
+| 2 | 2 | 5 | 6 | 3 | Write `6` from `nums1`; `[4, 5, 6, 0, 0, 6]` |
+| 1 | 2 | 4 | 5 | 3 | Write `5` from `nums1`; `[4, 5, 6, 0, 5, 6]` |
+| 0 | 2 | 3 | 4 | 3 | Write `4` from `nums1`; `[4, 5, 6, 4, 5, 6]` |
+| -1 | 2 | 2 | - | 3 | Copy `3` from `nums2`; `[4, 5, 3, 4, 5, 6]` |
+| -1 | 1 | 1 | - | 2 | Copy `2` from `nums2`; `[4, 2, 3, 4, 5, 6]` |
+| -1 | 0 | 0 | - | 1 | Copy `1` from `nums2`; `[1, 2, 3, 4, 5, 6]` |
+
+Result: `nums1 = [1, 2, 3, 4, 5, 6]`
+
+## Time and space complexity
+
+- **Time:** `O(m + n)`; each pointer moves left at most its array's length.
+- **Space:** `O(1)` extra space; the merge reuses the allocated `nums1` buffer.
+
+## Intuition
+
+Fill `nums1` from the last index backward, always writing the larger remaining value. This preserves the unread values in `nums1`; if `nums1` runs out first, copy the remaining `nums2` values. Any leftover `nums1` values are already in their correct positions.
 
 ## Backlog: needs parent solution review
 
