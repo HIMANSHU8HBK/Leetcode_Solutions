@@ -961,6 +961,613 @@ class Solution:
         return best
 ```
 
+# [124. Binary Tree Maximum Path Sum](https://leetcode.com/problems/binary-tree-maximum-path-sum/)
+
+**Difficulty:** Hard  |  **Pattern:** Tree recursion / one-sided gain with global best
+
+## Problem statement
+
+Return the largest sum of values along any non-empty path in a binary tree. A path may start and end at any nodes, but each step must follow a parent-child edge.
+
+## Examples
+
+1. `root = [-10, 9, 20, null, null, 15, 7]` → `42`.
+2. `root = [-3, -2, -1]` → `-1`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def maxPathSum(self, root: TreeNode) -> int:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def maxPathSum(self, root: TreeNode) -> int:
+        best = float('-inf')
+
+        def gain(node: TreeNode | None) -> int:
+            nonlocal best
+            if not node:
+                return 0
+            left = max(0, gain(node.left))
+            right = max(0, gain(node.right))
+            best = max(best, node.val + left + right)
+            return node.val + max(left, right)
+
+        gain(root)
+        return best
+```
+
+## Dry run 1
+
+Input: `root = [-10, 9, 20, null, null, 15, 7]`
+
+| Node | Left gain | Right gain | Path sum through node | `best` after node | Gain returned |
+|---:|---:|---:|---:|---:|---:|
+| 9 | 0 | 0 | 9 | 9 | 9 |
+| 15 | 0 | 0 | 15 | 15 | 15 |
+| 7 | 0 | 0 | 7 | 15 | 7 |
+| 20 | 15 | 7 | 42 | 42 | 35 |
+| -10 | 9 | 35 | 34 | 42 | 25 |
+
+Result: `42`
+
+## Dry run 2
+
+Input: `root = [-3, -2, -1]`
+
+| Node | Left gain | Right gain | Path sum through node | `best` after node | Gain returned |
+|---:|---:|---:|---:|---:|---:|
+| -2 | 0 | 0 | -2 | -2 | -2 |
+| -1 | 0 | 0 | -1 | -1 | -1 |
+| -3 | 0 | 0 | -3 | -1 | -3 |
+
+Result: `-1`
+
+## Dry run 3
+
+Input: `root = [5]`
+
+| Node | Left gain | Right gain | `best` after node | Gain returned |
+|---:|---:|---:|---:|---:|
+| 5 | 0 | 0 | 5 | 5 |
+
+Result: `5`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each node is visited once.
+- **Space:** `O(h)` for recursion, where `h` is tree height.
+
+## Intuition
+
+The path that can be returned to a parent may use only one child branch, so `gain` returns the node value plus the larger non-negative child gain. A path whose highest point is the current node may use both sides; consider `node.val + left + right` for the global answer. Clamping child gains at zero avoids extending through a path that would reduce the sum.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def maxPathSum(self, root: TreeNode) -> int:
+        # Start below every possible node sum so all-negative trees are handled.
+        best = float('-inf')
+
+        def gain(node: TreeNode | None) -> int:
+            nonlocal best
+            if not node:
+                # An absent child contributes no path value.
+                return 0
+            # Negative child paths only lower a path sum, so exclude them.
+            left = max(0, gain(node.left))
+            right = max(0, gain(node.right))
+            # A path may turn at this node and use both child branches.
+            best = max(best, node.val + left + right)
+            # A parent can extend through only one child branch.
+            return node.val + max(left, right)
+
+        gain(root)
+        return best
+```
+
+# [17. Letter Combinations of a Phone Number](https://leetcode.com/problems/letter-combinations-of-a-phone-number/)
+
+**Difficulty:** Medium  |  **Pattern:** Backtracking / one choice per digit
+
+## Problem statement
+
+Given a string of digits from `2` through `9`, return every possible letter combination using the standard phone keypad mapping. Return an empty list for empty input.
+
+## Examples
+
+1. `digits = "23"` → `["ad", "ae", "af", "bd", "be", "bf", "cd", "ce", "cf"]`.
+2. `digits = ""` → `[]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def letterCombinations(self, digits: str) -> List[str]:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def letterCombinations(self, digits: str) -> list[str]:
+        if not digits:
+            return []
+
+        letters = {
+            '2': 'abc', '3': 'def', '4': 'ghi', '5': 'jkl',
+            '6': 'mno', '7': 'pqrs', '8': 'tuv', '9': 'wxyz'
+        }
+        result = []
+
+        def backtrack(index: int, path: list[str]) -> None:
+            if index == len(digits):
+                result.append(''.join(path))
+                return
+            for character in letters[digits[index]]:
+                path.append(character)
+                backtrack(index + 1, path)
+                path.pop()
+
+        backtrack(0, [])
+        return result
+```
+
+## Dry run 1
+
+Input: `digits = "23"`
+
+| `index` | `path` | `result` after step | Action |
+|---:|---|---|---|
+| - | `[]` | `[]` | Initialize mapping and start at digit index 0 |
+| 1 | `['a']` | `[]` | Choose `a` for digit `2` |
+| 2 | `['a', 'd']` | `["ad"]` | Choose `d` for digit `3`; save complete string |
+| 2 | `['a', 'e']` | `["ad", "ae"]` | Backtrack and choose `e` |
+| 2 | `['a', 'f']` | `["ad", "ae", "af"]` | Backtrack and choose `f` |
+| 1 | `['b']` | `["ad", "ae", "af"]` | Restore path; choose `b` for digit `2` |
+| 2 | `['b', 'd']`, `['b', 'e']`, `['b', 'f']` | `["ad", "ae", "af", "bd", "be", "bf"]` | Pair `b` with each letter for digit `3` |
+| 1 | `['c']` | `["ad", "ae", "af", "bd", "be", "bf"]` | Restore path; choose `c` for digit `2` |
+| 2 | `['c', 'd']`, `['c', 'e']`, `['c', 'f']` | all nine combinations | Pair `c` with each letter for digit `3` |
+
+Result: `["ad", "ae", "af", "bd", "be", "bf", "cd", "ce", "cf"]`
+
+## Dry run 2
+
+Input: `digits = "2"`
+
+| `index` | `path` | `result` after step | Action |
+|---:|---|---|---|
+| - | `[]` | `[]` | Initialize and start at index 0 |
+| 1 | `['a']` | `["a"]` | Choose `a`; all digits are consumed |
+| 1 | `['b']` | `["a", "b"]` | Backtrack and choose `b` |
+| 1 | `['c']` | `["a", "b", "c"]` | Backtrack and choose `c` |
+
+Result: `["a", "b", "c"]`
+
+## Dry run 3
+
+Input: `digits = ""`
+
+| `digits` | Action / value |
+|---|---|
+| `""` | Empty-input guard returns `[]` before building any paths |
+
+Result: `[]`
+
+## Time and space complexity
+
+- **Time:** `O(m * 4^m)` upper bound for `m` digits and copying each generated string.
+- **Space:** `O(m)` auxiliary space for the path and recursion, excluding the output.
+
+## Intuition
+
+Each digit defines the choices at one recursion level. Append one mapped letter, recurse to the next digit, then pop it so the next branch starts with the same prefix. When the index reaches the digit count, join the path into one result string. The largest branching factor is four, for digits `7` and `9`.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def letterCombinations(self, digits: str) -> list[str]:
+        if not digits:
+            return []
+
+        # Map each supported digit to the letters available at that recursion level.
+        letters = {
+            '2': 'abc', '3': 'def', '4': 'ghi', '5': 'jkl',
+            '6': 'mno', '7': 'pqrs', '8': 'tuv', '9': 'wxyz'
+        }
+        # Store completed strings after each path has selected one letter per digit.
+        result = []
+
+        def backtrack(index: int, path: list[str]) -> None:
+            if index == len(digits):
+                result.append(''.join(path))
+                return
+            for character in letters[digits[index]]:
+                path.append(character)
+                backtrack(index + 1, path)
+                # Undo the choice so the next keypad letter uses the same prefix.
+                path.pop()
+
+        # Start with the first digit and an empty sequence of selected letters.
+        backtrack(0, [])
+        return result
+```
+
+# [22. Generate Parentheses](https://leetcode.com/problems/generate-parentheses/)
+
+**Difficulty:** Medium  |  **Pattern:** Backtracking / constrained choices
+
+## Problem statement
+
+Generate every valid string containing `n` pairs of parentheses. Each opening parenthesis must be matched, and no prefix may contain more closing than opening parentheses.
+
+## Examples
+
+1. `n = 2` → `["(())", "()()"]`.
+2. `n = 1` → `["()"]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def generateParenthesis(self, n: int) -> List[str]:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def generateParenthesis(self, n: int) -> list[str]:
+        result = []
+
+        def backtrack(path: list[str], opened: int, closed: int) -> None:
+            if len(path) == 2 * n:
+                result.append(''.join(path))
+                return
+            if opened < n:
+                path.append('(')
+                backtrack(path, opened + 1, closed)
+                path.pop()
+            if closed < opened:
+                path.append(')')
+                backtrack(path, opened, closed + 1)
+                path.pop()
+
+        backtrack([], 0, 0)
+        return result
+```
+
+## Dry run 1
+
+Input: `n = 2`
+
+| `path` | `opened` | `closed` | `result` after step | Action |
+|---|---:|---:|---|---|
+| `[]` | 0 | 0 | `[]` | Initialize; opening is the only allowed first choice |
+| `['(']` | 1 | 0 | `[]` | Add an opening parenthesis |
+| `['(', '(']` | 2 | 0 | `[]` | Add another open; maximum opens reached |
+| `['(', '(', ')']` | 2 | 1 | `[]` | Add close because `closed < opened` |
+| `['(', '(', ')', ')']` | 2 | 2 | `["(())"]` | Complete valid string and save it |
+| `['(', ')']` | 1 | 1 | `["(())"]` | Backtrack to first open; close it |
+| `['(', ')', '(']` | 2 | 1 | `["(())"]` | Add open; recurse for its matching close |
+| `['(', ')', '(', ')']` | 2 | 2 | `["(())", "()()"]` | Complete and save second valid string |
+
+Result: `["(())", "()()"]`
+
+## Dry run 2
+
+Input: `n = 1`
+
+| `path` | `opened` | `closed` | `result` after step | Action |
+|---|---:|---:|---|---|
+| `[]` | 0 | 0 | `[]` | Initialize with no parentheses chosen |
+| `['(']` | 1 | 0 | `[]` | Add the only opening parenthesis |
+| `['(', ')']` | 1 | 1 | `["()"]` | Add the matching close and save the complete string |
+
+Result: `["()"]`
+
+## Dry run 3
+
+Input: `n = 3`
+
+| Completed path | `opened` | `closed` | `result` after step |
+|---|---:|---:|---|
+| `"((()))"` | 3 | 3 | `["((()))"]` |
+| `"(()())"` | 3 | 3 | `["((()))", "(()())"]` |
+| `"(())()"` | 3 | 3 | `["((()))", "(()())", "(())()"]` |
+| `"()(())"` | 3 | 3 | `["((()))", "(()())", "(())()", "()(())"]` |
+| `"()()()"` | 3 | 3 | all five valid strings |
+
+Result: `["((()))", "(()())", "(())()", "()(())", "()()()"]`
+
+## Time and space complexity
+
+- **Time:** `O(n * C_n)` to construct all `C_n` valid strings of length `2n`.
+- **Space:** `O(n)` auxiliary space for the path and recursion, excluding output.
+
+## Intuition
+
+Build the string one character at a time. Add `(` only while fewer than `n` opens have been used; add `)` only when it will not make the prefix invalid (`closed < opened`). Once the path has length `2n`, it is a complete valid string. These constraints avoid generating invalid strings and then filtering them.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def generateParenthesis(self, n: int) -> list[str]:
+        # Collect only paths that use n opens and n closes without invalid prefixes.
+        result = []
+
+        def backtrack(path: list[str], opened: int, closed: int) -> None:
+            if len(path) == 2 * n:
+                result.append(''.join(path))
+                return
+            if opened < n:
+                path.append('(')
+                backtrack(path, opened + 1, closed)
+                # Restore the prefix before exploring a closing-parenthesis branch.
+                path.pop()
+            if closed < opened:
+                path.append(')')
+                backtrack(path, opened, closed + 1)
+                # Undo this close so sibling branches reuse the same prefix.
+                path.pop()
+
+        # Start with an empty path and no opens or closes used.
+        backtrack([], 0, 0)
+        return result
+```
+
+# [39. Combination Sum](https://leetcode.com/problems/combination-sum/)
+
+**Difficulty:** Medium  |  **Pattern:** Backtracking / reusable candidates with pruning
+
+## Problem statement
+
+Return all unique combinations of distinct positive candidate values that sum to `target`. A candidate may be chosen multiple times, and combinations are considered the same regardless of order.
+
+## Examples
+
+1. `candidates = [2, 3, 6, 7]`, `target = 7` → `[[2, 2, 3], [7]]`.
+2. `candidates = [2, 3, 5]`, `target = 8` → `[[2, 2, 2, 2], [2, 3, 3], [3, 5]]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def combinationSum(self, candidates: List[int], target: int) -> List[List[int]]:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def combinationSum(self, candidates: list[int], target: int) -> list[list[int]]:
+        candidates.sort()
+        result = []
+
+        def backtrack(start: int, remaining: int, path: list[int]) -> None:
+            if remaining == 0:
+                result.append(path[:])
+                return
+            for index in range(start, len(candidates)):
+                value = candidates[index]
+                if value > remaining:
+                    break
+                path.append(value)
+                backtrack(index, remaining - value, path)
+                path.pop()
+
+        backtrack(0, target, [])
+        return result
+```
+
+## Dry run 1
+
+Input: `candidates = [2, 3, 6, 7]`, `target = 7`
+
+| `start` | `remaining` | `path` | `result` after step | Action |
+|---:|---:|---|---|---|
+| 0 | 7 | `[]` | `[]` | Sort candidates and initialize the search |
+| 0 | 5 | `[2]` | `[]` | Choose 2; pass index 0 again so it can be reused |
+| 0 | 3 | `[2, 2]` | `[]` | Choose 2 again |
+| 0 | 1 | `[2, 2, 2]` | `[]` | Choose 2; next candidate 2 exceeds remaining 1 |
+| 1 | 0 | `[2, 2, 3]` | `[[2, 2, 3]]` | Choose 3; target reached |
+| 0 | 5 | `[2]` | `[[2, 2, 3]]` | Backtrack to `[2]`; choose 3 and recurse from its index |
+| 1 | 2 | `[2, 3]` | `[[2, 2, 3]]` | Candidate 3 exceeds remaining 2; prune |
+| 3 | 0 | `[7]` | `[[2, 2, 3], [7]]` | At root, choose 7; target reached |
+
+Result: `[[2, 2, 3], [7]]`
+
+## Dry run 2
+
+Input: `candidates = [2]`, `target = 3`
+
+| `start` | `remaining` | `path` | Action |
+|---:|---:|---|---|
+| 0 | 3 | `[]` | Initialize search |
+| 0 | 1 | `[2]` | Choose 2 once |
+| 0 | 1 | `[2]` | Candidate 2 exceeds remaining 1; stop this branch |
+
+Result: `[]`
+
+## Dry run 3
+
+Input: `candidates = [2, 3, 5]`, `target = 8`
+
+| `path` | `remaining` | Action / result |
+|---|---:|---|
+| `[2, 2, 2, 2]` | 0 | Add this combination |
+| `[2, 3, 3]` | 0 | Add this combination |
+| `[3, 5]` | 0 | Add this combination |
+
+Result: `[[2, 2, 2, 2], [2, 3, 3], [3, 5]]`
+
+## Time and space complexity
+
+- **Time:** Exponential in the number of candidate choices; each valid path is copied into the output.
+- **Space:** `O(target / min(candidates))` for the recursion path and stack, excluding output.
+
+## Intuition
+
+Sort the candidates so the search can stop once a value exceeds the remaining target. Pass the chosen candidate's index into recursion to allow reuse, while never moving backward so permutations of the same combination are not generated. Reaching a remaining sum of zero completes a combination.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def combinationSum(self, candidates: list[int], target: int) -> list[list[int]]:
+        # Sorting both defines one order per combination and enables early pruning.
+        candidates.sort()
+        # Save a copy of each completed candidate combination.
+        result = []
+
+        def backtrack(start: int, remaining: int, path: list[int]) -> None:
+            if remaining == 0:
+                result.append(path[:])
+                return
+            for index in range(start, len(candidates)):
+                value = candidates[index]
+                if value > remaining:
+                    break
+                path.append(value)
+                # Reuse this index to allow the same candidate to appear again.
+                backtrack(index, remaining - value, path)
+                # Remove the choice before trying the next candidate.
+                path.pop()
+
+        # Search from the first candidate with the full target remaining.
+        backtrack(0, target, [])
+        return result
+```
+
+# [46. Permutations](https://leetcode.com/problems/permutations/)
+
+**Difficulty:** Medium  |  **Pattern:** Backtracking / choose each unused index
+
+## Problem statement
+
+Return every possible ordering of the distinct values in `nums`. Each input value must appear exactly once in each permutation.
+
+## Examples
+
+1. `nums = [1, 2, 3]` → `[[1, 2, 3], [1, 3, 2], [2, 1, 3], [2, 3, 1], [3, 1, 2], [3, 2, 1]]`.
+2. `nums = [0, 1]` → `[[0, 1], [1, 0]]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def permute(self, nums: List[int]) -> List[List[int]]:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def permute(self, nums: list[int]) -> list[list[int]]:
+        result = []
+
+        def backtrack(path: list[int], used: list[bool]) -> None:
+            if len(path) == len(nums):
+                result.append(path[:])
+                return
+            for index, value in enumerate(nums):
+                if used[index]:
+                    continue
+                used[index] = True
+                path.append(value)
+                backtrack(path, used)
+                path.pop()
+                used[index] = False
+
+        backtrack([], [False] * len(nums))
+        return result
+```
+
+## Dry run 1
+
+Input: `nums = [1, 2, 3]`
+
+| `path` | `used` | `result` after step | Action |
+|---|---|---|---|
+| `[]` | `[False, False, False]` | `[]` | Initialize empty path and mark every input index unused |
+| `[1]` | `[True, False, False]` | `[]` | Choose index 0 |
+| `[1, 2]` | `[True, True, False]` | `[]` | Choose index 1 |
+| `[1, 2, 3]` | `[True, True, True]` | `[[1, 2, 3]]` | Complete and copy the permutation |
+| `[1, 3, 2]` | `[True, True, True]` | `[[1, 2, 3], [1, 3, 2]]` | Backtrack; choose index 2 before index 1 |
+| `[2, 1, 3]`, `[2, 3, 1]` | indices updated per path | first four permutations | Backtrack to root and choose index 1 first |
+| `[3, 1, 2]`, `[3, 2, 1]` | indices updated per path | all six permutations | Backtrack to root and choose index 2 first |
+
+Result: `[[1, 2, 3], [1, 3, 2], [2, 1, 3], [2, 3, 1], [3, 1, 2], [3, 2, 1]]`
+
+## Dry run 2
+
+Input: `nums = [0, 1]`
+
+| `path` | `used` | `result` after step | Action |
+|---|---|---|---|
+| `[]` | `[False, False]` | `[]` | Initialize |
+| `[0]` | `[True, False]` | `[]` | Choose index 0 |
+| `[0, 1]` | `[True, True]` | `[[0, 1]]` | Complete first ordering |
+| `[1]` | `[False, True]` | `[[0, 1]]` | Backtrack to root and choose index 1 |
+| `[1, 0]` | `[True, True]` | `[[0, 1], [1, 0]]` | Complete second ordering |
+
+Result: `[[0, 1], [1, 0]]`
+
+## Dry run 3
+
+Input: `nums = [7]`
+
+| `path` | `used` | `result` after step | Action |
+|---|---|---|---|
+| `[]` | `[False]` | `[]` | Initialize one unused input index |
+| `[7]` | `[True]` | `[[7]]` | Choose the only value; path is complete |
+
+Result: `[[7]]`
+
+## Time and space complexity
+
+- **Time:** `O(n * n!)`; there are `n!` permutations and each completed path is copied.
+- **Space:** `O(n)` auxiliary space for the path, used flags, and recursion, excluding output.
+
+## Intuition
+
+Each recursion depth fills one position. Try every index not already used, mark it, recurse, then undo both the path append and used mark. Once the path contains `n` values, copy it into the result. Tracking indices ensures each input occurrence is used exactly once.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def permute(self, nums: list[int]) -> list[list[int]]:
+        # Store complete orderings as independent copies of the working path.
+        result = []
+
+        def backtrack(path: list[int], used: list[bool]) -> None:
+            if len(path) == len(nums):
+                result.append(path[:])
+                return
+            for index, value in enumerate(nums):
+                if used[index]:
+                    continue
+                # Mark this input position so it cannot be selected twice in one path.
+                used[index] = True
+                path.append(value)
+                backtrack(path, used)
+                # Undo both pieces of state so sibling permutations can reuse the index.
+                path.pop()
+                used[index] = False
+
+        # Start with no selected values and every position available.
+        backtrack([], [False] * len(nums))
+        return result
+```
+
 ## Backlog: needs parent solution review
 
 - [70. Climbing Stairs](https://leetcode.com/problems/climbing-stairs/) — The parent uses uncached branching recursion, which has exponential runtime and is infeasible for the problem's `n` up to 45. Holding off on copying it because it is not suitable for LeetCode constraints.
