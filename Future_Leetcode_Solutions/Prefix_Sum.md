@@ -80,6 +80,21 @@ Query: `prefix[1] - prefix[0] = 5 - 0 = 5`.
 
 Let `prefix[x]` store the sum of the first `x` values, so `prefix[0] = 0`. The inclusive range `[left, right]` is `prefix[right + 1] - prefix[left]`; the prefix before `left` cancels out.
 
+## Fully commented solution
+
+```python
+class NumArray:
+    def __init__(self, nums: list[int]):
+        # Keep a leading zero so prefix[x] is the sum before index x.
+        self.prefix = [0]
+        for value in nums:
+            self.prefix.append(self.prefix[-1] + value)
+
+    def sumRange(self, left: int, right: int) -> int:
+        # Inclusive range sum = prefix through right - prefix before left.
+        return self.prefix[right + 1] - self.prefix[left]
+```
+
 # [724. Find Pivot Index](https://leetcode.com/problems/find-pivot-index/)
 
 **Difficulty:** Easy  |  **Pattern:** Running prefix + total sum
@@ -157,6 +172,25 @@ Input: `nums = [2, 1, -1]`, `total = 2`
 ## Intuition
 
 At each index, `right_sum = total - left_sum - value`. This avoids building separate left and right prefix arrays; the running `left_sum` and whole-array `total` determine both sides.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def pivotIndex(self, nums: list[int]) -> int:
+        total = sum(nums)  # Lets us derive the right sum without a second scan.
+        left_sum = 0  # Sum strictly before the current index.
+
+        for index, value in enumerate(nums):
+            # Exclude both the left prefix and current value from the right side.
+            right_sum = total - left_sum - value
+            if left_sum == right_sum:
+                return index
+            # Add this value only after checking it as the pivot.
+            left_sum += value
+
+        return -1
+```
 
 # [1480. Running Sum of 1d Array](https://leetcode.com/problems/running-sum-of-1d-array/)
 
@@ -238,6 +272,21 @@ Input: `nums = [2, -1, 4, 0, 3]`
 ## Intuition
 
 Maintain one running `total`. After adding each value, that total is exactly the prefix sum ending at the current position, so append it to the result.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def runningSum(self, nums: list[int]) -> list[int]:
+        total = 0  # Prefix sum before the first value is processed.
+        result = []  # Stores one running prefix for each input position.
+
+        for value in nums:
+            total += value
+            result.append(total)
+
+        return result
+```
 
 # [1732. Find the Highest Altitude](https://leetcode.com/problems/find-the-highest-altitude/)
 
@@ -322,6 +371,21 @@ Input: `gain = [3, -6, 4, 2, -5]`
 
 The altitude after each change is a prefix sum of `gain`. Track that running prefix and its maximum. Starting `best` at zero includes the initial point, even when every change is negative.
 
+## Fully commented solution
+
+```python
+class Solution:
+    def largestAltitude(self, gain: list[int]) -> int:
+        altitude = 0  # The route begins at altitude zero.
+        best = 0  # Include the starting point, even if every gain is negative.
+
+        for change in gain:
+            altitude += change  # Each gain extends the prefix altitude.
+            best = max(best, altitude)
+
+        return best
+```
+
 # [1991. Find the Middle Index in Array](https://leetcode.com/problems/find-the-middle-index-in-array/)
 
 **Difficulty:** Easy  |  **Pattern:** Running prefix + total sum
@@ -399,6 +463,24 @@ Input: `nums = [2, 5]`, `total = 7`
 ## Intuition
 
 At each index, the right-side sum is `total - left_sum - value`. Compare it with the running sum before the current index. This checks both sides in one pass without storing separate prefix arrays.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def findMiddleIndex(self, nums: list[int]) -> int:
+        total = sum(nums)  # Derive each right-side sum from this total.
+        left_sum = 0  # Sum strictly before the current index.
+
+        for index, value in enumerate(nums):
+            # Remove the left prefix and current value to get the right side.
+            if left_sum == total - left_sum - value:
+                return index
+            # The current value joins the left prefix for the next index.
+            left_sum += value
+
+        return -1
+```
 
 # [2389. Longest Subsequence With Limited Sum](https://leetcode.com/problems/longest-subsequence-with-limited-sum/)
 
@@ -497,6 +579,25 @@ Input: `nums = [2, 2, 2, 2]`, sorted unchanged, `queries = [4, 5]`
 
 For any length, the smallest possible subsequence sum comes from choosing the smallest values. Sort once, build cumulative sums, then use `bisect_right` to find how many prefix sums fit each query. Subtract one because the prefix array includes the initial zero.
 
+## Fully commented solution
+
+```python
+from bisect import bisect_right
+
+
+class Solution:
+    def answerQueries(self, nums: list[int], queries: list[int]) -> list[int]:
+        # For a given length, the smallest values make the smallest sum.
+        nums.sort()
+        # prefix[x] is the sum of the first x sorted values; zero represents none.
+        prefix = [0]
+        for value in nums:
+            prefix.append(prefix[-1] + value)
+
+        # Find how many prefix sums fit; remove the sentinel from the length.
+        return [bisect_right(prefix, query) - 1 for query in queries]
+```
+
 # [560. Subarray Sum Equals K](https://leetcode.com/problems/subarray-sum-equals-k/)
 
 **Difficulty:** Medium  |  **Pattern:** Prefix sum + frequency map
@@ -577,6 +678,26 @@ Result: `3`
 ## Intuition
 
 If the current prefix sum is `prefix`, a subarray ending here sums to `k` whenever an earlier prefix was `prefix - k`. Add the frequency of that earlier state to the answer, then record the current prefix. Seed `{0: 1}` so subarrays starting at index zero are counted.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def subarraySum(self, nums: list[int], k: int) -> int:
+        # Seed the empty prefix so subarrays beginning at index 0 are counted.
+        counts = {0: 1}
+        prefix = 0  # Sum of values processed so far.
+        answer = 0  # Number of matching non-empty subarrays found so far.
+
+        for value in nums:
+            prefix += value
+            # An earlier prefix of prefix-k makes the intervening sum equal k.
+            answer += counts.get(prefix - k, 0)
+            # Record after lookup so this prefix cannot pair with itself.
+            counts[prefix] = counts.get(prefix, 0) + 1
+
+        return answer
+```
 
 # [523. Continuous Subarray Sum](https://leetcode.com/problems/continuous-subarray-sum/)
 
@@ -660,6 +781,29 @@ Input: `nums = [5, 0, 0]`, `k = 3`
 ## Intuition
 
 Two prefixes with the same remainder modulo `k` differ by a multiple of `k`. Store the earliest index for each remainder so the distance is as large as possible; require a distance of at least two for the subarray length.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def checkSubarraySum(self, nums: list[int], k: int) -> bool:
+        # The virtual prefix at -1 allows a valid subarray to start at index 0.
+        first_index = {0: -1}
+        remainder = 0  # Prefix remainder before reading any values.
+
+        for index, value in enumerate(nums):
+            remainder = (remainder + value) % k
+            # Equal remainders mean the values between them sum to a multiple of k.
+            if remainder in first_index:
+                # The index gap must be at least 2 for a subarray of length 2.
+                if index - first_index[remainder] >= 2:
+                    return True
+            else:
+                # Keep the earliest occurrence to maximize a future length.
+                first_index[remainder] = index
+
+        return False
+```
 
 # [525. Contiguous Array](https://leetcode.com/problems/contiguous-array/)
 
@@ -747,6 +891,29 @@ Input: `nums = [0, 0, 1]`
 
 Treat each `1` as `+1` and each `0` as `-1`. A subarray has equal counts exactly when its balance change is zero, meaning the same balance appears at both ends. Keep the earliest index for each balance to maximize the length.
 
+## Fully commented solution
+
+```python
+class Solution:
+    def findMaxLength(self, nums: list[int]) -> int:
+        # Balance zero before index 0 allows a matching prefix to start there.
+        first_index = {0: -1}
+        balance = 0  # Ones minus zeros before processing any values.
+        best = 0  # Longest balanced subarray found so far.
+
+        for index, value in enumerate(nums):
+            # Encode 1 as +1 and 0 as -1; equal counts then have equal balance.
+            balance += 1 if value == 1 else -1
+            if balance in first_index:
+                # Repeated balance encloses a zero-change, balanced subarray.
+                best = max(best, index - first_index[balance])
+            else:
+                # Keep the earliest index to get the longest possible span.
+                first_index[balance] = index
+
+        return best
+```
+
 # [930. Binary Subarrays With Sum](https://leetcode.com/problems/binary-subarrays-with-sum/)
 
 **Difficulty:** Medium  |  **Pattern:** Prefix sum + frequency map
@@ -829,3 +996,23 @@ Input: `nums = [1, 1, 1]`, `goal = 2`
 ## Intuition
 
 When the current prefix is `prefix`, every earlier prefix equal to `prefix - goal` identifies a subarray ending here with sum `goal`. Add that frequency to the answer, then record the current prefix. Starting with `{0: 1}` handles subarrays beginning at index zero.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def numSubarraysWithSum(self, nums: list[int], goal: int) -> int:
+        # Seed the empty prefix so subarrays starting at index 0 are counted.
+        counts = {0: 1}
+        prefix = 0  # Sum of values processed so far.
+        answer = 0  # Number of matching non-empty subarrays found so far.
+
+        for value in nums:
+            prefix += value
+            # Prior prefixes at prefix-goal start subarrays ending here.
+            answer += counts.get(prefix - goal, 0)
+            # Count this prefix only after checking non-empty subarrays.
+            counts[prefix] = counts.get(prefix, 0) + 1
+
+        return answer
+```
