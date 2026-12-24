@@ -3903,7 +3903,234 @@ class Solution:
         return dummy.next
 ```
 
+# [328. Odd Even Linked List](https://leetcode.com/problems/odd-even-linked-list/)
+
+**Difficulty:** Medium  |  **Pattern:** Linked-list pointer rewiring / stable positional grouping
+
+## Problem statement
+
+Reorder a linked list so nodes at odd 1-based positions come first, followed by nodes at even positions. Preserve the original relative order within both groups, change links rather than node values, and use constant extra space.
+
+## Examples
+
+1. `head = [1, 2, 3, 4, 5]` → `[1, 3, 5, 2, 4]`.
+2. `head = [2, 1, 3, 5, 6, 4, 7]` → `[2, 3, 6, 7, 1, 5, 4]`.
+3. `head = []` → `[]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def oddEvenList(self, head: Optional[ListNode]) -> Optional[ListNode]:
+```
+
+## Interview-grade solution
+
+```python
+from typing import Optional
+
+class Solution:
+    def oddEvenList(self, head: Optional[ListNode]) -> Optional[ListNode]:
+        if not head or not head.next:
+            return head
+
+        odd = head
+        even = head.next
+        even_head = even
+
+        while even and even.next:
+            odd.next = even.next
+            odd = odd.next
+            even.next = odd.next
+            even = even.next
+
+        odd.next = even_head
+        return head
+```
+
+## Dry run 1
+
+Input: `head = [1, 2, 3, 4, 5]`
+
+| Stage | `odd` | `even` | Link updates / arrangement |
+|---|---:|---:|---|
+| Initialize | 1 | 2 | Save `even_head = 2`; original chain is `1 -> 2 -> 3 -> 4 -> 5` |
+| Iteration 1 | 1 -> 3 | 2 -> 4 | Set `1.next = 3`, then `2.next = 4` |
+| Iteration 2 | 3 -> 5 | 4 -> None | Set `3.next = 5`, then `4.next = None` |
+| Reconnect | 5 | None | Set `5.next = even_head`; result is `1 -> 3 -> 5 -> 2 -> 4` |
+
+Result: `[1, 3, 5, 2, 4]`
+
+## Dry run 2
+
+Input: `head = [2, 1, 3, 5, 6, 4, 7]`
+
+| Stage | `odd` | `even` | Link updates / arrangement |
+|---|---:|---:|---|
+| Initialize | 2 | 1 | Save `even_head = 1` |
+| Iteration 1 | 2 -> 3 | 1 -> 5 | Link the next odd node after 2 and next even node after 1 |
+| Iteration 2 | 3 -> 6 | 5 -> 4 | Extend both positional chains |
+| Iteration 3 | 6 -> 7 | 4 -> None | Add final odd node and terminate the even chain |
+| Reconnect | 7 | None | Set `7.next = even_head`; result is `2 -> 3 -> 6 -> 7 -> 1 -> 5 -> 4` |
+
+Result: `[2, 3, 6, 7, 1, 5, 4]`
+
+## Dry run 3
+
+Input: `head = []`
+
+| Stage | `head` | Action |
+|---|---|---|
+| Initialize | `None` | The guard returns the unchanged head before creating group pointers |
+
+Result: `[]`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each node is visited once.
+- **Space:** `O(1)` extra space; the existing links are rewired in place.
+
+## Intuition
+
+Maintain two chains using the current odd-position and even-position nodes. The first even node is saved as `even_head`; after alternating links to build both stable chains, connect the odd chain's tail to that saved head.
+
+## Fully commented solution
+
+```python
+from typing import Optional
+
+class Solution:
+    def oddEvenList(self, head: Optional[ListNode]) -> Optional[ListNode]:
+        # Lists shorter than two nodes already have the required grouping.
+        if not head or not head.next:
+            return head
+
+        # The odd chain starts at the head; preserve the even chain's head for reconnection.
+        odd = head
+        even = head.next
+        even_head = even
+
+        while even and even.next:
+            # Link the next odd-position node, then advance the odd-chain tail.
+            odd.next = even.next
+            odd = odd.next
+            # Link the next even-position node using the odd node's still-unprocessed successor.
+            even.next = odd.next
+            even = even.next
+
+        # Keep the two stable positional groups contiguous.
+        odd.next = even_head
+        return head
+```
+
+# [206. Reverse Linked List](https://leetcode.com/problems/reverse-linked-list/)
+
+**Difficulty:** Easy  |  **Pattern:** Linked-list pointer reversal
+
+## Problem statement
+
+Reverse all links in a singly linked list in place and return the new head. The node values stay unchanged; an empty list returns `None`.
+
+## Examples
+
+1. `head = [1, 2, 3, 4, 5]` → `[5, 4, 3, 2, 1]`.
+2. `head = [1, 2]` → `[2, 1]`.
+3. `head = []` → `[]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def reverseList(self, head: Optional[ListNode]) -> Optional[ListNode]:
+```
+
+## Interview-grade solution
+
+```python
+from typing import Optional
+
+class Solution:
+    def reverseList(self, head: Optional[ListNode]) -> Optional[ListNode]:
+        prev = None
+        curr = head
+
+        while curr:
+            nxt = curr.next
+            curr.next = prev
+            prev = curr
+            curr = nxt
+
+        return prev
+```
+
+## Dry run 1
+
+Input: `head = [1, 2, 3]`
+
+| Stage | `prev` | `curr` | `nxt` | Reversed prefix |
+|---|---:|---:|---:|---|
+| Initialize | `None` | 1 | - | Empty |
+| Iteration 1 | 1 | 2 | 2 | `1 -> None` |
+| Iteration 2 | 2 | 3 | 3 | `2 -> 1 -> None` |
+| Iteration 3 | 3 | `None` | `None` | `3 -> 2 -> 1 -> None` |
+
+Result: `[3, 2, 1]`
+
+## Dry run 2
+
+Input: `head = []`
+
+| Stage | `prev` | `curr` | Action |
+|---|---|---|---|
+| Initialize | `None` | `None` | The loop is skipped |
+| Return | `None` | `None` | Return `prev` |
+
+Result: `[]`
+
+## Dry run 3
+
+Input: `head = [7]`
+
+| Stage | `prev` | `curr` | `nxt` | Reversed prefix |
+|---|---:|---:|---:|---|
+| Initialize | `None` | 7 | - | Empty |
+| Iteration 1 | 7 | `None` | `None` | `7 -> None` |
+
+Result: `[7]`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each node is processed once.
+- **Space:** `O(1)` extra space.
+
+## Intuition
+
+At each node, save its original successor before reversing the link. Then point the current node back to the already-reversed prefix and advance both pointers. `prev` becomes the new head once `curr` reaches the end.
+
+## Fully commented solution
+
+```python
+from typing import Optional
+
+class Solution:
+    def reverseList(self, head: Optional[ListNode]) -> Optional[ListNode]:
+        # The reversed prefix is empty before the first node is processed.
+        prev = None
+        curr = head
+
+        while curr:
+            # Preserve the unprocessed suffix before overwriting this node's link.
+            nxt = curr.next
+            # Extend the reversed prefix by pointing the current node backward.
+            curr.next = prev
+            prev = curr
+            curr = nxt
+
+        # The final processed node is now the head of the reversed list.
+        return prev
+```
+
 ## Backlog: needs parent solution review
 
 - [611. Valid Triangle Number](https://leetcode.com/problems/valid-triangle-number/) - The parent implementation appears to undercount. For `[2, 2, 3, 4]`, it counts `2`, but there are `3` valid index triplets. Holding off on copying this solution until the parent source is reviewed.
-- [315. Count of Smaller Numbers After Self](https://leetcode.com/problems/count-of-smaller-numbers-after-self/) - The parent merge step increments `counts[indexes[j]]` when a right-side value precedes left-side values. This counts smaller values before that right-side element rather than smaller values after each original index; for `[5, 2, 6, 1]` it does not produce the expected `[2, 1, 1, 0]`. Holding off on copying this implementation. Stop the batch here; #328 and later entries remain for after this parent solution is reviewed.
+- [315. Count of Smaller Numbers After Self](https://leetcode.com/problems/count-of-smaller-numbers-after-self/) - The parent merge step increments `counts[indexes[j]]` when a right-side value precedes left-side values. This counts smaller values before that right-side element rather than smaller values after each original index; for `[5, 2, 6, 1]` it does not produce the expected `[2, 1, 1, 0]`. Holding off on copying this implementation until the parent source is reviewed.
