@@ -5747,6 +5747,1372 @@ class Solution:
         head.printValue()
 ```
 
+# [1545. Find Kth Bit in Nth Binary String](https://leetcode.com/problems/find-kth-bit-in-nth-binary-string/)
+
+**Difficulty:** Medium  |  **Pattern:** Recursive mirror and invert
+
+## Problem statement
+
+Define `S1 = "0"` and `Sn = S(n-1) + "1" + reverse(invert(S(n-1)))`. Return the 1-indexed `k`th bit of `Sn`.
+
+## Examples
+
+1. `n = 3`, `k = 1` → `"0"`.
+2. `n = 4`, `k = 11` → `"1"`.
+3. `n = 3`, `k = 5` → `"0"`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def findKthBit(self, n: int, k: int) -> str:
+```
+
+## State maintained
+
+`n` identifies the current string. The 1-indexed position `k` is either in its unchanged first half, at the center, or in its reversed-and-inverted second half.
+
+## Brute force
+
+Construct the full string at each level. Its length is `2^n - 1`, although one character can be found by following only one recursive branch.
+
+## Key observation
+
+The center is always `1`. A position in the second half maps to `length - k + 1` in the previous string and flips its bit.
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def findKthBit(self, n: int, k: int) -> str:
+        if n == 1:
+            return "0"
+
+        length = (1 << n) - 1
+        middle = length // 2 + 1
+        if k == middle:
+            return "1"
+        if k < middle:
+            return self.findKthBit(n - 1, k)
+
+        mirrored = length - k + 1
+        bit = self.findKthBit(n - 1, mirrored)
+        return "1" if bit == "0" else "0"
+```
+
+## Dry run 1
+
+Input: `n = 3`, `k = 1`
+
+The first position is in the first half at each level, so recurse unchanged until `S1`.
+
+Result: `"0"`
+
+## Dry run 2
+
+Input: `n = 4`, `k = 11`
+
+`S4` has length `15` and center position `8`. Position `11` mirrors to `15 - 11 + 1 = 5` in `S3`; the recursive bit at `5` is inverted.
+
+Result: `"1"`
+
+## Dry run 3
+
+Input: `n = 3`, `k = 5`
+
+`S3` has length `7` and center position `4`. Position `5` mirrors to `7 - 5 + 1 = 3` in `S2`; the bit at position `3` is `"1"`, so invert it.
+
+Result: `"0"`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; one recursive branch is followed per level.
+- **Space:** `O(n)` recursion depth.
+
+## Intuition
+
+The recursive definition is symmetric around its middle. Avoid building the exponentially long string by mapping the requested position into the smaller string and tracking whether its bit must be inverted.
+
+## Cheat sheet
+
+Middle -> `1`; first half -> recurse unchanged; second half -> mirror position and invert.
+
+## Interview trigger
+
+Use recursive position mapping when a huge string is defined from a smaller copy, its reverse, or a transformed copy.
+
+## Common mistakes
+
+- Treating `k` as zero-based when computing the mirror.
+- Returning the recursive suffix bit without inverting it.
+- Constructing all `2^n - 1` characters.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def findKthBit(self, n: int, k: int) -> str:
+        if n == 1:
+            return "0"
+
+        length = (1 << n) - 1
+        middle = length // 2 + 1
+        if k == middle:
+            return "1"
+        if k < middle:
+            # The first half is exactly the previous string.
+            return self.findKthBit(n - 1, k)
+
+        # Reverse maps the position; invert flips the recursively found bit.
+        mirrored = length - k + 1
+        bit = self.findKthBit(n - 1, mirrored)
+        return "1" if bit == "0" else "0"
+```
+
+# [1823. Find the Winner of the Circular Game](https://leetcode.com/problems/find-the-winner-of-the-circular-game/)
+
+**Difficulty:** Medium  |  **Pattern:** Josephus recursion
+
+## Problem statement
+
+Friends numbered `1` through `n` stand in a circle. Starting at friend `1`, remove every `k`th friend until one remains; return that friend's number.
+
+## Examples
+
+1. `n = 5`, `k = 2` → `3`.
+2. `n = 6`, `k = 5` → `1`.
+3. `n = 1`, `k = 1` → `1`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def findTheWinner(self, n: int, k: int) -> int:
+```
+
+## State maintained
+
+`josephus(count)` returns the winner's zero-based index in a circle of `count` friends.
+
+## Brute force
+
+Simulate the circle with a list and delete every `k`th index. Deletions repeatedly shift list elements and obscure the invariant.
+
+## Key observation
+
+After reducing the circle to `count - 1` friends, adding `k` and wrapping modulo `count` maps the smaller winner back to the current circle.
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def findTheWinner(self, n: int, k: int) -> int:
+        def josephus(count: int) -> int:
+            if count == 1:
+                return 0
+            return (josephus(count - 1) + k) % count
+
+        return josephus(n) + 1
+```
+
+## Dry run 1
+
+Input: `n = 5`, `k = 2`
+
+Zero-based recurrence values are `J(1)=0`, `J(2)=0`, `J(3)=2`, `J(4)=0`, and `J(5)=2`.
+
+Result: `2 + 1 = 3`
+
+## Dry run 2
+
+Input: `n = 6`, `k = 5`
+
+The recurrence ends at zero-based winner index `0` for six friends.
+
+Result: `0 + 1 = 1`
+
+## Dry run 3
+
+Input: `n = 1`, `k = 1`
+
+The base case returns index `0`, which converts to friend `1`.
+
+Result: `1`
+
+## Time and space complexity
+
+- **Time:** `O(n)`.
+- **Space:** `O(n)` recursion depth.
+
+## Intuition
+
+The survivor of a smaller circle is still the survivor after one friend is added, but the removal start shifts the index by `k`. Modulo maps that index into the larger circle.
+
+## Cheat sheet
+
+`J(1)=0`; `J(n)=(J(n-1)+k) % n`; convert the final index to 1-based.
+
+## Interview trigger
+
+Use the Josephus recurrence for repeated circular elimination with a fixed step.
+
+## Common mistakes
+
+- Mixing zero-based and one-based indices inside the recurrence.
+- Shifting by `k - 1` instead of `k`.
+- Forgetting the final `+1`.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def findTheWinner(self, n: int, k: int) -> int:
+        def josephus(count: int) -> int:
+            if count == 1:
+                return 0
+            # Reinsert the smaller circle's winner at its shifted position.
+            return (josephus(count - 1) + k) % count
+
+        return josephus(n) + 1
+```
+
+# [1922. Count Good Numbers](https://leetcode.com/problems/count-good-numbers/)
+
+**Difficulty:** Medium  |  **Pattern:** Recursive modular exponentiation
+
+## Problem statement
+
+Count digit strings of length `n` whose even indices contain an even digit and whose odd indices contain a prime digit. Return the count modulo `10^9 + 7`.
+
+## Examples
+
+1. `n = 1` → `5`.
+2. `n = 4` → `400`.
+3. `n = 50` → `564908303`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def countGoodNumbers(self, n: int) -> int:
+```
+
+## State maintained
+
+`even_count = (n + 1) // 2` positions have five choices; `odd_count = n // 2` positions have four choices.
+
+## Brute force
+
+Generate every length-`n` digit string and test its positions. The number of candidates grows exponentially.
+
+## Key observation
+
+The answer is `5^even_count * 4^odd_count mod MOD`; compute each power by recursive exponentiation by squaring.
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def countGoodNumbers(self, n: int) -> int:
+        mod = 1_000_000_007
+
+        def mod_pow(base: int, exponent: int) -> int:
+            if exponent == 0:
+                return 1
+            half = mod_pow(base, exponent // 2)
+            result = half * half % mod
+            if exponent % 2:
+                result = result * base % mod
+            return result
+
+        even_count = (n + 1) // 2
+        odd_count = n // 2
+        return mod_pow(5, even_count) * mod_pow(4, odd_count) % mod
+```
+
+## Dry run 1
+
+Input: `n = 1`
+
+There is one even-index position and no odd-index positions, so the count is `5^1 * 4^0`.
+
+Result: `5`
+
+## Dry run 2
+
+Input: `n = 4`
+
+There are two positions of each type, so the count is `5^2 * 4^2 = 400`.
+
+Result: `400`
+
+## Dry run 3
+
+Input: `n = 50`
+
+There are `25` even-index positions and `25` odd-index positions. The powers are computed in logarithmic time and multiplied modulo `1_000_000_007`.
+
+Result: `564908303`
+
+## Time and space complexity
+
+- **Time:** `O(log n)` for the two modular powers.
+- **Space:** `O(log n)` recursive depth.
+
+## Intuition
+
+Positions are independent, so multiply their choice counts. Exponentiation by squaring turns the huge powers into logarithmic recursive work.
+
+## Cheat sheet
+
+`5^ceil(n/2) * 4^floor(n/2) mod 1_000_000_007`.
+
+## Interview trigger
+
+Use modular exponentiation when independent position counts produce an enormous exponent.
+
+## Common mistakes
+
+- Swapping the even and odd position counts.
+- Computing powers with a linear loop up to `n`.
+- Applying modulo only after multiplying two potentially large powers.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def countGoodNumbers(self, n: int) -> int:
+        mod = 1_000_000_007
+
+        def mod_pow(base: int, exponent: int) -> int:
+            if exponent == 0:
+                return 1
+            # The square of the half-power handles two equal exponent halves.
+            half = mod_pow(base, exponent // 2)
+            result = half * half % mod
+            if exponent % 2:
+                result = result * base % mod
+            return result
+
+        even_count = (n + 1) // 2
+        odd_count = n // 2
+        return mod_pow(5, even_count) * mod_pow(4, odd_count) % mod
+```
+
+# [1969. Minimum Non-Zero Product of the Array Elements](https://leetcode.com/problems/minimum-non-zero-product-of-the-array-elements/)
+
+**Difficulty:** Medium  |  **Pattern:** Complementary pairs / modular exponentiation
+
+## Problem statement
+
+For `p`, consider all integers from `1` through `2^p - 1`. After optimally swapping corresponding bits between elements, return the minimum possible nonzero product modulo `10^9 + 7`.
+
+## Examples
+
+1. `p = 1` → `1`.
+2. `p = 2` → `6`.
+3. `p = 3` → `1512`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def minNonZeroProduct(self, p: int) -> int:
+```
+
+## State maintained
+
+`maximum = 2^p - 1` remains once; `pair_value = 2^p - 2` is repeated for each complementary pair.
+
+## Brute force
+
+Enumerate bit swaps and calculate the resulting products. The input range is exponential in `p`, so direct enumeration is infeasible.
+
+## Key observation
+
+The minimum product is `(2^p - 1) * (2^p - 2)^(2^(p-1)-1)`. Compute the exponent with modular exponentiation.
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def minNonZeroProduct(self, p: int) -> int:
+        mod = 1_000_000_007
+
+        def mod_pow(base: int, exponent: int) -> int:
+            if exponent == 0:
+                return 1
+            half = mod_pow(base, exponent // 2)
+            result = half * half % mod
+            if exponent % 2:
+                result = result * base % mod
+            return result
+
+        maximum = (1 << p) - 1
+        pair_value = maximum - 1
+        pair_count = (1 << (p - 1)) - 1
+        return maximum % mod * mod_pow(pair_value, pair_count) % mod
+```
+
+## Dry run 1
+
+Input: `p = 1`
+
+`maximum = 1`, `pair_value = 0`, and `pair_count = 0`; the empty repeated product is `1`.
+
+Result: `1`
+
+## Dry run 2
+
+Input: `p = 2`
+
+`maximum = 3`, `pair_value = 2`, and `pair_count = 1`.
+
+Result: `3 * 2 = 6`
+
+## Dry run 3
+
+Input: `p = 3`
+
+`maximum = 7`, `pair_value = 6`, and `pair_count = 3`.
+
+Result: `7 * 6^3 = 1512`
+
+## Time and space complexity
+
+- **Time:** `O(p)`; the exponent has `O(p)` bits.
+- **Space:** `O(p)` recursive depth.
+
+## Intuition
+
+The optimal swaps leave the maximum value once and make every other complementary pair contribute the same near-maximum value. Only a modular power remains to compute.
+
+## Cheat sheet
+
+`(2^p - 1) * (2^p - 2)^(2^(p-1)-1) mod MOD`.
+
+## Interview trigger
+
+Use complementary pairing when a bit-swap operation preserves total bit counts, then reduce the product to a modular power.
+
+## Common mistakes
+
+- Repeating the maximum value in the exponent instead of `2^p - 2`.
+- Using `2^(p-1)` pairs rather than `2^(p-1)-1`.
+- Building the enormous power before taking modulo.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def minNonZeroProduct(self, p: int) -> int:
+        mod = 1_000_000_007
+
+        def mod_pow(base: int, exponent: int) -> int:
+            if exponent == 0:
+                return 1
+            # Squaring reuses the recursively computed half exponent.
+            half = mod_pow(base, exponent // 2)
+            result = half * half % mod
+            if exponent % 2:
+                result = result * base % mod
+            return result
+
+        maximum = (1 << p) - 1
+        pair_value = maximum - 1
+        pair_count = (1 << (p - 1)) - 1
+        return maximum % mod * mod_pow(pair_value, pair_count) % mod
+```
+
+# [2487. Remove Nodes From Linked List](https://leetcode.com/problems/remove-nodes-from-linked-list/)
+
+**Difficulty:** Medium  |  **Pattern:** Suffix maximum / reverse traversal
+
+## Problem statement
+
+Remove every linked-list node that has a strictly greater value somewhere to its right.
+
+## Examples
+
+1. `head = [5,2,13,3,8]` → `[13,8]`.
+2. `head = [1,1,1]` → `[1,1,1]`.
+3. `head = [1,2,3]` → `[3]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def removeNodes(self, head: Optional[ListNode]) -> Optional[ListNode]:
+```
+
+## State maintained
+
+While scanning the reversed list, `maximum_to_right` is the greatest original value to the right of the current node. `kept_head` is the filtered suffix built in original order.
+
+## Brute force
+
+For each node, scan all following nodes to find a greater value. This can take `O(n^2)` time.
+
+## Key observation
+
+The recursive solution makes this decision while unwinding from the tail. Reverse the list to process nodes in that same order iteratively, avoiding recursion depth for lists up to `10^5` nodes.
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def removeNodes(self, head: Optional[ListNode]) -> Optional[ListNode]:
+        previous = None
+        while head:
+            following = head.next
+            head.next = previous
+            previous = head
+            head = following
+
+        current = previous
+        kept_head = None
+        maximum_to_right = float('-inf')
+        while current:
+            following = current.next
+            if current.val >= maximum_to_right:
+                maximum_to_right = current.val
+                current.next = kept_head
+                kept_head = current
+            current = following
+
+        return kept_head
+```
+
+## Dry run 1
+
+Input: `head = [5,2,13,3,8]`
+
+After reversal, scan `[8,3,13,2,5]`. Keep `8`, discard `3`, keep `13` and link it before `8`, then discard `2` and `5`.
+
+Result: `[13,8]`
+
+## Dry run 2
+
+Input: `head = [1,1,1]`
+
+After reversal, every value ties the greatest value seen so far, so all nodes are retained.
+
+Result: `[1,1,1]`
+
+## Dry run 3
+
+Input: `head = [1,2,3]`
+
+After reversal, the scan sees `[3,2,1]`. Only `3` is at least the maximum to its right.
+
+Result: `[3]`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each node is reversed and inspected once.
+- **Space:** `O(1)` auxiliary space.
+
+## Intuition
+
+The recursive suffix-maximum approach is naturally a right-to-left scan. Reverse the links, keep each node that is at least the maximum already seen, and prepend retained nodes to restore their original order.
+
+## Cheat sheet
+
+Reverse; scan while tracking a maximum; keep ties; prepend retained nodes.
+
+## Interview trigger
+
+Use suffix maxima when whether an item survives depends on values later in a sequence.
+
+## Common mistakes
+
+- Removing equal values even though only strictly greater values trigger removal.
+- Comparing only with the next node instead of the suffix maximum.
+- Forgetting that the retained nodes must finish in original order.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def removeNodes(self, head: Optional[ListNode]) -> Optional[ListNode]:
+        previous = None
+        while head:
+            following = head.next
+            head.next = previous
+            previous = head
+            head = following
+
+        current = previous
+        kept_head = None
+        maximum_to_right = float('-inf')
+        while current:
+            following = current.next
+            if current.val >= maximum_to_right:
+                # Keep ties: only a strictly greater value to the right removes a node.
+                maximum_to_right = current.val
+                current.next = kept_head
+                kept_head = current
+            current = following
+
+        return kept_head
+```
+
+# [2550. Count Collisions of Monkeys on a Polygon](https://leetcode.com/problems/count-collisions-of-monkeys-on-a-polygon/)
+
+**Difficulty:** Medium  |  **Pattern:** Complement counting / modular exponentiation
+
+## Problem statement
+
+Each of `n` monkeys at the vertices of a polygon moves to one of its two neighboring vertices. Count the movement choices that cause at least one collision, modulo `10^9 + 7`.
+
+## Examples
+
+1. `n = 3` → `6`.
+2. `n = 4` → `14`.
+3. `n = 500` → `pow(2, 500, 1_000_000_007) - 2` modulo `1_000_000_007`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def monkeyMove(self, n: int) -> int:
+```
+
+## State maintained
+
+`mod_pow(2, n)` counts all direction assignments. The two assignments with no collision are all-clockwise and all-counterclockwise.
+
+## Brute force
+
+Enumerate all `2^n` direction assignments and detect collisions. This is infeasible for large `n`.
+
+## Key observation
+
+Every mixed direction assignment causes at least one collision, so the answer is `2^n - 2` modulo `MOD`.
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def monkeyMove(self, n: int) -> int:
+        mod = 1_000_000_007
+
+        def mod_pow(base: int, exponent: int) -> int:
+            if exponent == 0:
+                return 1
+            half = mod_pow(base, exponent // 2)
+            result = half * half % mod
+            if exponent % 2:
+                result = result * base % mod
+            return result
+
+        return (mod_pow(2, n) - 2) % mod
+```
+
+## Dry run 1
+
+Input: `n = 3`
+
+There are `2^3 = 8` direction assignments. Subtract the two uniform directions.
+
+Result: `8 - 2 = 6`
+
+## Dry run 2
+
+Input: `n = 4`
+
+There are `2^4 = 16` assignments; only all-clockwise and all-counterclockwise avoid collision.
+
+Result: `16 - 2 = 14`
+
+## Dry run 3
+
+Input: `n = 500`
+
+Compute `2^500` by modular exponentiation, then subtract two and normalize modulo `1_000_000_007`.
+
+Result: `(pow(2, 500, 1_000_000_007) - 2) % 1_000_000_007`
+
+## Time and space complexity
+
+- **Time:** `O(log n)`.
+- **Space:** `O(log n)` recursion depth.
+
+## Intuition
+
+Count the complement rather than enumerating collisions. The only collision-free cases move every monkey in the same direction.
+
+## Cheat sheet
+
+Count all assignments `2^n`; subtract the two uniform directions; take modulo.
+
+## Interview trigger
+
+Use complement counting when the valid configurations are all choices except a small, describable set.
+
+## Common mistakes
+
+- Subtracting zero or one collision-free pattern instead of two.
+- Returning a negative remainder for small `n`.
+- Computing `2^n` with a linear loop.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def monkeyMove(self, n: int) -> int:
+        mod = 1_000_000_007
+
+        def mod_pow(base: int, exponent: int) -> int:
+            if exponent == 0:
+                return 1
+            # Squaring reduces the exponent by half at each recursive call.
+            half = mod_pow(base, exponent // 2)
+            result = half * half % mod
+            if exponent % 2:
+                result = result * base % mod
+            return result
+
+        return (mod_pow(2, n) - 2) % mod
+```
+
+# [3565. Sequential Grid Path Cover](https://leetcode.com/problems/sequential-grid-path-cover/)
+
+**Difficulty:** Medium  |  **Pattern:** Bitmask DFS / Hamiltonian backtracking
+
+## Problem statement
+
+Given a grid containing each label from `1` through `k` exactly once and `0` in every other cell, find a path that visits every grid cell exactly once while visiting the numbered cells in increasing order. Moves are up, down, left, or right.
+
+## Examples
+
+1. `grid = [[0,0,0],[0,1,2]]`, `k = 2` → `[[0,0],[1,0],[1,1],[1,2],[0,2],[0,1]]`.
+2. `grid = [[1,0,4],[3,0,2]]`, `k = 4` → `[]`.
+3. `grid = [[1]]`, `k = 1` → `[[0,0]]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def findPath(self, grid: List[List[int]], k: int) -> List[List[int]]:
+```
+
+## State maintained
+
+The DFS state is the current cell, a bitmask of visited cells, and the next required label. `path` stores the coordinates chosen so far.
+
+## Brute force
+
+Enumerate every ordering of all grid cells and test adjacency and label order. Backtracking prunes immediately when a move revisits a cell or enters a numbered cell out of order.
+
+## Key observation
+
+The path must be Hamiltonian, not just a sequence of shortest routes between labels. A cell is a legal next step only if it is unvisited and contains either `0` or the next required label.
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def findPath(self, grid: list[list[int]], k: int) -> list[list[int]]:
+        rows, columns = len(grid), len(grid[0])
+        total = rows * columns
+        full_mask = (1 << total) - 1
+        path = []
+        failed = set()
+        directions = ((1, 0), (-1, 0), (0, 1), (0, -1))
+
+        def dfs(row: int, column: int, mask: int, next_label: int) -> bool:
+            cell_id = row * columns + column
+            mask |= 1 << cell_id
+            if grid[row][column] == next_label:
+                next_label += 1
+
+            if mask == full_mask:
+                if next_label == k + 1:
+                    path.append([row, column])
+                    return True
+                return False
+
+            state = (cell_id, mask, next_label)
+            if state in failed:
+                return False
+
+            path.append([row, column])
+            for row_step, column_step in directions:
+                next_row = row + row_step
+                next_column = column + column_step
+                if not (0 <= next_row < rows and 0 <= next_column < columns):
+                    continue
+
+                next_id = next_row * columns + next_column
+                if mask & (1 << next_id):
+                    continue
+                if grid[next_row][next_column] not in (0, next_label):
+                    continue
+                if dfs(next_row, next_column, mask, next_label):
+                    return True
+
+            path.pop()
+            failed.add(state)
+            return False
+
+        for row in range(rows):
+            for column in range(columns):
+                if grid[row][column] in (0, 1):
+                    if dfs(row, column, 0, 1):
+                        return path
+        return []
+```
+
+## Dry run 1
+
+Input: `grid = [[0,0,0],[0,1,2]]`, `k = 2`
+
+One valid route starts at `[0,0]`, visits `[1,0]`, then labels `1` and `2`, and finishes the two remaining zero cells without revisiting.
+
+Result: `[[0,0],[1,0],[1,1],[1,2],[0,2],[0,1]]`
+
+## Dry run 2
+
+Input: `grid = [[1,0,4],[3,0,2]]`, `k = 4`
+
+The route must visit labels in order and also cover both zero cells exactly once. Every attempted continuation either reaches a numbered cell out of order or leaves cells unreachable.
+
+Result: `[]`
+
+## Dry run 3
+
+Input: `grid = [[1]]`, `k = 1`
+
+The start is the only cell. It consumes label `1` and completes the full visited mask.
+
+Result: `[[0,0]]`
+
+## Time and space complexity
+
+- **Time:** `O(V * 2^V)` memoized states with at most four transitions per state, where `V = rows * columns`.
+- **Space:** `O(V * 2^V)` failed-state memoization, plus `O(V)` path and recursion depth.
+
+## Intuition
+
+This is a constrained Hamiltonian path search. Bitmasking makes visited-cell checks constant time, and memoizing failed states avoids repeating the same remaining search from an equivalent position and label progress.
+
+## Cheat sheet
+
+Try starts containing `0` or `1`; DFS to an unvisited neighbor containing `0` or the next label; succeed only after all cells and labels are covered.
+
+## Interview trigger
+
+Use bitmask backtracking when a small grid requires visiting every cell exactly once under a sequential constraint.
+
+## Common mistakes
+
+- Solving only shortest paths between labels and failing to cover every cell.
+- Stepping on a later label before its turn.
+- Forgetting to include the final cell in the returned path.
+- Omitting visited-state restoration or failed-state memoization.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def findPath(self, grid: list[list[int]], k: int) -> list[list[int]]:
+        rows, columns = len(grid), len(grid[0])
+        total = rows * columns
+        full_mask = (1 << total) - 1
+        path = []
+        failed = set()
+        directions = ((1, 0), (-1, 0), (0, 1), (0, -1))
+
+        def dfs(row: int, column: int, mask: int, next_label: int) -> bool:
+            cell_id = row * columns + column
+            mask |= 1 << cell_id
+            if grid[row][column] == next_label:
+                next_label += 1
+
+            if mask == full_mask:
+                if next_label == k + 1:
+                    path.append([row, column])
+                    return True
+                return False
+
+            # The future depends only on current position, visited cells, and label progress.
+            state = (cell_id, mask, next_label)
+            if state in failed:
+                return False
+
+            path.append([row, column])
+            for row_step, column_step in directions:
+                next_row = row + row_step
+                next_column = column + column_step
+                if not (0 <= next_row < rows and 0 <= next_column < columns):
+                    continue
+
+                next_id = next_row * columns + next_column
+                if mask & (1 << next_id):
+                    continue
+                # Zero cells are free to visit; numbered cells must be visited in order.
+                if grid[next_row][next_column] not in (0, next_label):
+                    continue
+                if dfs(next_row, next_column, mask, next_label):
+                    return True
+
+            path.pop()
+            failed.add(state)
+            return False
+
+        for row in range(rows):
+            for column in range(columns):
+                if grid[row][column] in (0, 1):
+                    if dfs(row, column, 0, 1):
+                        return path
+        return []
+```
+
+# [3566. Partition Array into Two Equal Product Subsets](https://leetcode.com/problems/partition-array-into-two-equal-product-subsets/)
+
+**Difficulty:** Medium  |  **Pattern:** Memoized backtracking / subset products
+
+## Problem statement
+
+Determine whether the distinct positive values in `nums` can be partitioned into two non-empty subsets whose products are both exactly `target`.
+
+## Examples
+
+1. `nums = [3,1,6,8,4]`, `target = 24` → `True`.
+2. `nums = [2,5,3,7]`, `target = 15` → `False`.
+3. `nums = [1,2,3]`, `target = 6` → `False`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def checkEqualPartitions(self, nums: List[int], target: int) -> bool:
+```
+
+## State maintained
+
+`search(index, product1, product2)` assigns every remaining value to one of the two subsets and tracks each partial product.
+
+## Brute force
+
+Try assigning every number to either subset, giving up to `2^n` assignments. Memoization merges assignments that reach the same index and pair of products.
+
+## Key observation
+
+The full product must equal `target * target`. Since all values are positive, a partial product may exceed `target` or cease to divide it only to become impossible.
+
+## Interview-grade solution
+
+```python
+from functools import lru_cache
+from math import prod
+
+
+class Solution:
+    def checkEqualPartitions(self, nums: list[int], target: int) -> bool:
+        if target == 1 or prod(nums) != target * target:
+            return False
+
+        @lru_cache(maxsize=None)
+        def search(index: int, product1: int, product2: int) -> bool:
+            if index == len(nums):
+                return product1 == target and product2 == target
+
+            value = nums[index]
+            next_product1 = product1 * value
+            if (next_product1 <= target and target % next_product1 == 0
+                    and search(index + 1, next_product1, product2)):
+                return True
+
+            next_product2 = product2 * value
+            if (next_product2 <= target and target % next_product2 == 0
+                    and search(index + 1, product1, next_product2)):
+                return True
+            return False
+
+        return search(0, 1, 1)
+```
+
+## Dry run 1
+
+Input: `nums = [3,1,6,8,4]`, `target = 24`
+
+Assign `3` and `8` to the first subset for product `24`; assign `1`, `6`, and `4` to the second for product `24`. The full product is `576 = 24^2`.
+
+Result: `True`
+
+## Dry run 2
+
+Input: `nums = [2,5,3,7]`, `target = 15`
+
+The total product is `210`, but two subsets with product `15` would require total product `225`.
+
+Result: `False`
+
+## Dry run 3
+
+Input: `nums = [1,2,3]`, `target = 6`
+
+The total product is `6`, not `36`, so it cannot split into two subsets each with product `6`.
+
+Result: `False`
+
+## Time and space complexity
+
+- **Time:** `O(2^n)` worst case, with at most two assignments per value and memoized states.
+- **Space:** `O(2^n)` memoized states and `O(n)` recursion depth.
+
+## Intuition
+
+Every value must belong to exactly one subset. Grow each product only while it remains a divisor of the target; at the end, both products must equal the target.
+
+## Cheat sheet
+
+Check total product is `target²`; assign each element to one side; prune products above or not dividing target.
+
+## Interview trigger
+
+Use memoized subset assignment when a small array must split into groups satisfying multiplicative targets.
+
+## Common mistakes
+
+- Leaving values unused when the problem asks for a partition.
+- Allowing a partial product to exceed the target.
+- Forgetting both subsets must reach the target, not merely one.
+- Missing the total-product necessary condition.
+
+## Fully commented solution
+
+```python
+from functools import lru_cache
+from math import prod
+
+
+class Solution:
+    def checkEqualPartitions(self, nums: list[int], target: int) -> bool:
+        if target == 1 or prod(nums) != target * target:
+            return False
+
+        @lru_cache(maxsize=None)
+        def search(index: int, product1: int, product2: int) -> bool:
+            if index == len(nums):
+                return product1 == target and product2 == target
+
+            value = nums[index]
+            next_product1 = product1 * value
+            if (next_product1 <= target and target % next_product1 == 0
+                    and search(index + 1, next_product1, product2)):
+                return True
+
+            next_product2 = product2 * value
+            if (next_product2 <= target and target % next_product2 == 0
+                    and search(index + 1, product1, next_product2)):
+                return True
+            return False
+
+        return search(0, 1, 1)
+```
+
+# [10. Regular Expression Matching](https://leetcode.com/problems/regular-expression-matching/)
+
+**Difficulty:** Hard  |  **Pattern:** Memoized recursion / string matching
+
+## Problem statement
+
+Implement full-string matching for `s` and pattern `p`, where `.` matches any single character and `*` matches zero or more of the preceding element.
+
+## Examples
+
+1. `s = "aa"`, `p = "a"` → `False`.
+2. `s = "aa"`, `p = "a*"` → `True`.
+3. `s = "ab"`, `p = ".*"` → `True`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def isMatch(self, s: str, p: str) -> bool:
+```
+
+## State maintained
+
+`matches(i, j)` reports whether `s[i:]` fully matches `p[j:]`.
+
+## Brute force
+
+Try every possible repetition count for each `x*` segment. This repeats suffix comparisons and can be exponential.
+
+## Key observation
+
+For `x*`, either use zero copies and skip both pattern characters, or consume one matching source character and stay at the same pattern position.
+
+## Interview-grade solution
+
+```python
+from functools import lru_cache
+
+
+class Solution:
+    def isMatch(self, s: str, p: str) -> bool:
+        @lru_cache(maxsize=None)
+        def matches(source_index: int, pattern_index: int) -> bool:
+            if pattern_index == len(p):
+                return source_index == len(s)
+
+            first_matches = (
+                source_index < len(s)
+                and p[pattern_index] in (s[source_index], '.')
+            )
+
+            if (pattern_index + 1 < len(p)
+                    and p[pattern_index + 1] == '*'):
+                return (
+                    matches(source_index, pattern_index + 2)
+                    or (
+                        first_matches
+                        and matches(source_index + 1, pattern_index)
+                    )
+                )
+
+            return (
+                first_matches
+                and matches(source_index + 1, pattern_index + 1)
+            )
+
+        return matches(0, 0)
+```
+
+## Dry run 1
+
+Input: `s = "aa"`, `p = "a"`
+
+The pattern matches the first `a`, but then ends while one source character remains.
+
+Result: `False`
+
+## Dry run 2
+
+Input: `s = "aa"`, `p = "a*"`
+
+At `a*`, the zero-copy branch does not match the remaining source. The consume branch matches one `a` and stays at `a*`; it consumes the second `a`, then skips `a*` as zero further copies.
+
+Result: `True`
+
+## Dry run 3
+
+Input: `s = "ab"`, `p = ".*"`
+
+`.` matches `a`; staying on `.*` lets it match `b` too. The pattern can then match zero more characters and finish with the source.
+
+Result: `True`
+
+## Time and space complexity
+
+- **Time:** `O(m * n)` memoized states, where `m = len(s)` and `n = len(p)`.
+- **Space:** `O(m * n)` cache and `O(m + n)` recursion depth.
+
+## Intuition
+
+The recursion advances through source and pattern indices. A star creates two meaningful choices, and memoization ensures each pair of suffix positions is evaluated once.
+
+## Cheat sheet
+
+No `*`: match one character and advance both. With `*`: skip its pair or consume one source character and stay.
+
+## Interview trigger
+
+Use memoized recursion when pattern tokens consume zero or more characters and the same suffix pair can recur.
+
+## Common mistakes
+
+- Treating `*` as a wildcard on its own instead of a modifier of the preceding element.
+- Advancing the pattern after consuming one starred character.
+- Accepting a prefix match without consuming both complete strings.
+
+## Fully commented solution
+
+```python
+from functools import lru_cache
+
+
+class Solution:
+    def isMatch(self, s: str, p: str) -> bool:
+        @lru_cache(maxsize=None)
+        def matches(source_index: int, pattern_index: int) -> bool:
+            if pattern_index == len(p):
+                return source_index == len(s)
+
+            first_matches = (
+                source_index < len(s)
+                and p[pattern_index] in (s[source_index], '.')
+            )
+
+            if (pattern_index + 1 < len(p)
+                    and p[pattern_index + 1] == '*'):
+                # Either use zero copies or consume one and keep the star active.
+                return (
+                    matches(source_index, pattern_index + 2)
+                    or (
+                        first_matches
+                        and matches(source_index + 1, pattern_index)
+                    )
+                )
+
+            return (
+                first_matches
+                and matches(source_index + 1, pattern_index + 1)
+            )
+
+        return matches(0, 0)
+```
+
+# [25. Reverse Nodes in k-Group](https://leetcode.com/problems/reverse-nodes-in-k-group/)
+
+**Difficulty:** Hard  |  **Pattern:** Linked-list group reversal
+
+## Problem statement
+
+Reverse nodes in groups of `k`. If fewer than `k` nodes remain at the end, leave that suffix unchanged. Rewire nodes without changing their values.
+
+## Examples
+
+1. `head = [1,2,3,4,5]`, `k = 2` → `[2,1,4,3,5]`.
+2. `head = [1,2,3,4,5]`, `k = 3` → `[3,2,1,4,5]`.
+3. `head = [1,2]`, `k = 2` → `[2,1]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def reverseKGroup(
+        self, head: Optional[ListNode], k: int
+    ) -> Optional[ListNode]:
+```
+
+## State maintained
+
+`group_previous` is the node before the group being processed; `kth` identifies the group's last node and `group_next` is the untouched suffix.
+
+## Brute force
+
+Copy node values into an array, reverse each complete chunk, and write values back. This violates the requirement to rearrange nodes rather than values.
+
+## Key observation
+
+Confirm all `k` nodes exist before changing links. Reverse the group against `group_next`, then connect its old head to the next group.
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def reverseKGroup(
+        self, head: Optional[ListNode], k: int
+    ) -> Optional[ListNode]:
+        dummy = ListNode(0, head)
+        group_previous = dummy
+
+        while True:
+            kth = group_previous
+            for _ in range(k):
+                kth = kth.next
+                if not kth:
+                    return dummy.next
+
+            group_next = kth.next
+            previous = group_next
+            current = group_previous.next
+            while current is not group_next:
+                following = current.next
+                current.next = previous
+                previous = current
+                current = following
+
+            old_group_head = group_previous.next
+            group_previous.next = kth
+            group_previous = old_group_head
+```
+
+## Dry run 1
+
+Input: `head = [1,2,3,4,5]`, `k = 2`
+
+Reverse `[1,2]` to `[2,1]`, then `[3,4]` to `[4,3]`. Only one node remains, so leave it unchanged.
+
+Result: `[2,1,4,3,5]`
+
+## Dry run 2
+
+Input: `head = [1,2,3,4,5]`, `k = 3`
+
+The first three nodes reverse to `[3,2,1]`. Only two nodes remain, fewer than `k`, so they keep their original order.
+
+Result: `[3,2,1,4,5]`
+
+## Dry run 3
+
+Input: `head = [1,2]`, `k = 2`
+
+Exactly one complete group exists. Reverse it and then leave the empty suffix untouched.
+
+Result: `[2,1]`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each node is checked and rewired a constant number of times.
+- **Space:** `O(1)` auxiliary space.
+
+## Intuition
+
+The recursive view processes one complete group and then the remaining suffix. The iterative version keeps the same group boundary invariant without a call stack, which is safer when `k = 1` and the list is long.
+
+## Cheat sheet
+
+Find the kth node; leave an incomplete group alone; reverse against the suffix; reconnect and continue.
+
+## Interview trigger
+
+Use group-wise pointer reversal when a linked list must be transformed in fixed-size chunks.
+
+## Common mistakes
+
+- Reversing a final group with fewer than `k` nodes.
+- Losing the connection to the suffix after reversing.
+- Moving `group_previous` to the new head instead of the old group head.
+- Recursing once per group without considering worst-case stack depth.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def reverseKGroup(
+        self, head: Optional[ListNode], k: int
+    ) -> Optional[ListNode]:
+        dummy = ListNode(0, head)
+        group_previous = dummy
+
+        while True:
+            kth = group_previous
+            for _ in range(k):
+                kth = kth.next
+                if not kth:
+                    return dummy.next
+
+            group_next = kth.next
+            previous = group_next
+            current = group_previous.next
+            while current is not group_next:
+                following = current.next
+                # Reversing toward group_next keeps the suffix attached.
+                current.next = previous
+                previous = current
+                current = following
+
+            old_group_head = group_previous.next
+            group_previous.next = kth
+            # The old head is now the tail and precedes the next group.
+            group_previous = old_group_head
+
 ## Backlog: needs parent solution review
 
 - [70. Climbing Stairs](https://leetcode.com/problems/climbing-stairs/) — The parent uses uncached branching recursion, which has exponential runtime and is infeasible for the problem's `n` up to 45. Holding off on copying it because it is not suitable for LeetCode constraints.
