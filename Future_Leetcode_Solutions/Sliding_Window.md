@@ -691,3 +691,603 @@ class Solution:
 
         return baseline + best_recovered
 ```
+
+# [1234. Replace the Substring for Balanced String](https://leetcode.com/problems/replace-the-substring-for-balanced-string/)
+
+**Difficulty:** Medium  |  **Pattern:** Variable-size sliding window / frequency limits
+
+## Problem statement
+
+Given a string of length divisible by four containing only `Q`, `W`, `E`, and `R`, replace one contiguous substring so the whole string becomes balanced. Return the minimum replacement length. A balanced string has exactly `len(s) // 4` occurrences of each character.
+
+## Examples
+
+1. `s = "QWER"` → `0`.
+2. `s = "QQWE"` → `1`.
+3. `s = "QQQW"` → `2`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def balancedString(self, s: str) -> int:
+```
+
+## Interview-grade solution
+
+```python
+from collections import Counter
+
+class Solution:
+    def balancedString(self, s: str) -> int:
+        required = len(s) // 4
+        counts = Counter(s)
+        left = 0
+        best = len(s)
+
+        for right, character in enumerate(s):
+            counts[character] -= 1
+            while left <= right and all(counts[c] <= required for c in 'QWER'):
+                best = min(best, right - left + 1)
+                counts[s[left]] += 1
+                left += 1
+
+        return best
+```
+
+## Dry run 1
+
+Input: `s = "QQQW"`; `required = 1`
+
+| `right` | Incoming | `left` after shrink | `counts` after iteration (`Q`, `W`, `E`, `R`) | `best` | Action |
+|---:|---|---:|---|---:|---|
+| - | - | 0 | `(3, 1, 0, 0)` | 4 | Initialize counts for characters outside the replacement window |
+| 0 | `Q` | 0 | `(2, 1, 0, 0)` | 4 | Outside still has too many `Q`s |
+| 1 | `Q` | 1 | `(2, 1, 0, 0)` | 2 | The two-character window makes outside counts valid; shrinking once restores an excess `Q` |
+| 2 | `Q` | 2 | `(2, 1, 0, 0)` | 2 | The two-character window is still the shortest one that makes outside counts valid |
+| 3 | `W` | 2 | `(2, 0, 0, 0)` | 2 | Outside still has two `Q`s, so the current window is not yet enough |
+
+Result: `2`
+
+## Dry run 2
+
+Input: `s = "QQWE"`; `required = 1`
+
+| `right` | Incoming | `left` after shrink | `counts` after iteration (`Q`, `W`, `E`, `R`) | `best` | Action |
+|---:|---|---:|---|---:|---|
+| - | - | 0 | `(2, 1, 1, 0)` | 4 | Initialize counts outside the window |
+| 0 | `Q` | 1 | `(2, 1, 1, 0)` | 1 | Outside becomes valid; record length 1, then restore the `Q` |
+| 1 | `Q` | 2 | `(2, 1, 1, 0)` | 1 | The next one-character replacement also balances the outside |
+| 2 | `W` | 2 | `(2, 0, 1, 0)` | 1 | Outside still has too many `Q`s |
+| 3 | `E` | 2 | `(2, 0, 0, 0)` | 1 | Outside still has too many `Q`s |
+
+Result: `1`
+
+## Dry run 3
+
+Input: `s = "QWER"`; `required = 1`
+
+| `right` | Incoming | `left` after shrink | `counts` after iteration (`Q`, `W`, `E`, `R`) | `best` | Action |
+|---:|---|---:|---|---:|---|
+| - | - | 0 | `(1, 1, 1, 1)` | 4 | The original string already satisfies all limits |
+| 0 | `Q` | 1 | `(1, 1, 1, 1)` | 0 | The empty replacement window is valid, so the minimum becomes 0 |
+| 1 | `W` | 2 | `(1, 1, 1, 1)` | 0 | Continue shrinking the valid replacement window |
+| 2 | `E` | 3 | `(1, 1, 1, 1)` | 0 | The empty window remains sufficient |
+| 3 | `R` | 4 | `(1, 1, 1, 1)` | 0 | No replacement is needed |
+
+Result: `0`
+
+## Time and space complexity
+
+- **Time:** `O(n)` with four fixed-limit checks per valid window; each character enters and leaves the window at most once.
+- **Space:** `O(1)` for the four-character frequency map.
+
+## Intuition
+
+Treat the current substring as the part we are allowed to replace. The characters outside it must already be within the target limit for every letter. Expand the window until that condition holds, then shrink it while valid to find the shortest possible replacement.
+
+## Fully commented solution
+
+```python
+from collections import Counter
+
+class Solution:
+    def balancedString(self, s: str) -> int:
+        # Each of the four letters must occur this many times in a balanced string.
+        required = len(s) // 4
+        # Track letters outside the replaceable window; those outside counts must fit the limit.
+        counts = Counter(s)
+        # Mark the left edge of the substring currently considered for replacement.
+        left = 0
+        # No answer can require replacing more than the entire string.
+        best = len(s)
+
+        for right, character in enumerate(s):
+            # Move this character into the replaceable window, reducing its outside count.
+            counts[character] -= 1
+            # Once every outside count fits, shorten the replacement window as much as possible.
+            while left <= right and all(counts[c] <= required for c in 'QWER'):
+                best = min(best, right - left + 1)
+                # Restore the departing character to the outside counts before advancing left.
+                counts[s[left]] += 1
+                left += 1
+
+        return best
+```
+
+# [1248. Count Number of Nice Subarrays](https://leetcode.com/problems/count-number-of-nice-subarrays/)
+
+**Difficulty:** Medium  |  **Pattern:** Variable-size sliding window / at-most subtraction
+
+## Problem statement
+
+Count contiguous subarrays containing exactly `k` odd numbers. A subarray is "nice" when its number of odd values is exactly `k`.
+
+## Examples
+
+1. `nums = [1, 1, 2, 1, 1]`, `k = 3` → `2`.
+2. `nums = [2, 4, 6]`, `k = 1` → `0`.
+3. `nums = [1, 3, 5]`, `k = 2` → `2`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def numberOfSubarrays(self, nums: List[int], k: int) -> int:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def numberOfSubarrays(self, nums: list[int], k: int) -> int:
+        def at_most(limit: int) -> int:
+            left = 0
+            answer = 0
+            for right, value in enumerate(nums):
+                limit -= value % 2
+                while limit < 0:
+                    limit += nums[left] % 2
+                    left += 1
+                answer += right - left + 1
+            return answer
+
+        return at_most(k) - at_most(k - 1)
+```
+
+## Dry run 1
+
+Input: `nums = [1, 1, 2, 1, 1]`, `k = 3`
+
+| `right` | Value | `at_most(3)`: `left`, remaining limit, added, total | `at_most(2)`: `left`, remaining limit, added, total |
+|---:|---:|---|---|
+| - | - | `0, 3, -, 0` | `0, 2, -, 0` |
+| 0 | 1 | `0, 2, 1, 1` | `0, 1, 1, 1` |
+| 1 | 1 | `0, 1, 2, 3` | `0, 0, 2, 3` |
+| 2 | 2 | `0, 1, 3, 6` | `0, 0, 3, 6` |
+| 3 | 1 | `0, 0, 4, 10` | `1, 0, 3, 9` |
+| 4 | 1 | `1, 0, 4, 14` | `2, 0, 3, 12` |
+
+`at_most(3) - at_most(2) = 14 - 12 = 2`.
+
+Result: `2`
+
+## Dry run 2
+
+Input: `nums = [2, 4, 6]`, `k = 1`
+
+| `right` | Value | `at_most(1)`: added, total | `at_most(0)`: added, total |
+|---:|---:|---|---|
+| - | - | `-, 0` | `-, 0` |
+| 0 | 2 | `1, 1` | `1, 1` |
+| 1 | 4 | `2, 3` | `2, 3` |
+| 2 | 6 | `3, 6` | `3, 6` |
+
+Every subarray has zero odd values, so the difference is `6 - 6 = 0`.
+
+Result: `0`
+
+## Dry run 3
+
+Input: `nums = [1, 3, 5]`, `k = 2`
+
+| `right` | Value | `at_most(2)`: added, total | `at_most(1)`: `left`, added, total |
+|---:|---:|---|---|
+| - | - | `-, 0` | `0, -, 0` |
+| 0 | 1 | `1, 1` | `0, 1, 1` |
+| 1 | 3 | `2, 3` | `1, 1, 2` |
+| 2 | 5 | `2, 5` | `2, 1, 3` |
+
+`at_most(2) - at_most(1) = 5 - 3 = 2`.
+
+Result: `2`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each helper pass advances both pointers at most `n` times.
+- **Space:** `O(1)` extra space.
+
+## Intuition
+
+Counting exactly `k` directly is awkward, while counting at most a limit is easy with a sliding window. The number of subarrays with exactly `k` odd values is `at_most(k) - at_most(k - 1)`.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def numberOfSubarrays(self, nums: list[int], k: int) -> int:
+        def at_most(limit: int) -> int:
+            # Start with an empty valid window and no subarrays counted.
+            left = 0
+            answer = 0
+            for right, value in enumerate(nums):
+                # Spend one unit of the odd-number allowance when this value is odd.
+                limit -= value % 2
+                # Restore allowance until the window contains no more than the limit.
+                while limit < 0:
+                    limit += nums[left] % 2
+                    left += 1
+                # Every start from left through right forms a valid subarray ending at right.
+                answer += right - left + 1
+            return answer
+
+        # Remove windows with fewer than k odds from those with at most k odds.
+        return at_most(k) - at_most(k - 1)
+```
+
+# [1358. Number of Substrings Containing All Three Characters](https://leetcode.com/problems/number-of-substrings-containing-all-three-characters/)
+
+**Difficulty:** Medium  |  **Pattern:** Sliding window / last-seen positions
+
+## Problem statement
+
+Given a string containing only `a`, `b`, and `c`, count the non-empty substrings that contain at least one of each character.
+
+## Examples
+
+1. `s = "abcabc"` → `10`.
+2. `s = "aaac"` → `0`.
+3. `s = "aaaa"` → `0`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def numberOfSubstrings(self, s: str) -> int:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def numberOfSubstrings(self, s: str) -> int:
+        last_seen = [-1, -1, -1]
+        answer = 0
+
+        for right, character in enumerate(s):
+            last_seen[ord(character) - ord('a')] = right
+            answer += min(last_seen) + 1
+
+        return answer
+```
+
+## Dry run 1
+
+Input: `s = "abcabc"`
+
+| `right` | Character | `last_seen` (`a`, `b`, `c`) | Added substrings | `answer` |
+|---:|---|---|---:|---:|
+| - | - | `(-1, -1, -1)` | - | 0 |
+| 0 | `a` | `(0, -1, -1)` | 0 | 0 |
+| 1 | `b` | `(0, 1, -1)` | 0 | 0 |
+| 2 | `c` | `(0, 1, 2)` | 1 | 1 |
+| 3 | `a` | `(3, 1, 2)` | 2 | 3 |
+| 4 | `b` | `(3, 4, 2)` | 3 | 6 |
+| 5 | `c` | `(3, 4, 5)` | 4 | 10 |
+
+Result: `10`
+
+## Dry run 2
+
+Input: `s = "aaac"`
+
+| `right` | Character | `last_seen` (`a`, `b`, `c`) | Added substrings | `answer` |
+|---:|---|---|---:|---:|
+| - | - | `(-1, -1, -1)` | - | 0 |
+| 0 | `a` | `(0, -1, -1)` | 0 | 0 |
+| 1 | `a` | `(1, -1, -1)` | 0 | 0 |
+| 2 | `a` | `(2, -1, -1)` | 0 | 0 |
+| 3 | `c` | `(2, -1, 3)` | 0 | 0 |
+
+No `b` occurs, so the string has no valid substring.
+
+Result: `0`
+
+## Dry run 3
+
+Input: `s = "abc"`
+
+| `right` | Character | `last_seen` (`a`, `b`, `c`) | Added substrings | `answer` |
+|---:|---|---|---:|---:|
+| - | - | `(-1, -1, -1)` | - | 0 |
+| 0 | `a` | `(0, -1, -1)` | 0 | 0 |
+| 1 | `b` | `(0, 1, -1)` | 0 | 0 |
+| 2 | `c` | `(0, 1, 2)` | 1 | 1 |
+
+Result: `1`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each character updates one last-seen position.
+- **Space:** `O(1)` for three positions and the running total.
+
+## Intuition
+
+For each ending index, once all three letters have appeared, any start at or before the earliest of their latest positions gives a valid substring. That earliest position determines how many valid starts there are, so add `min(last_seen) + 1` for each character.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def numberOfSubstrings(self, s: str) -> int:
+        # Store each required letter's most recent index; -1 means it has not appeared.
+        last_seen = [-1, -1, -1]
+        # Accumulate valid substrings across all possible right endpoints.
+        answer = 0
+
+        for right, character in enumerate(s):
+            # Map 'a', 'b', or 'c' to its slot and refresh that letter's latest position.
+            last_seen[ord(character) - ord('a')] = right
+            # Every start up to the earliest latest-position includes all three letters.
+            answer += min(last_seen) + 1
+
+        return answer
+```
+
+# [1493. Longest Subarray of 1's After Deleting One Element](https://leetcode.com/problems/longest-subarray-of-1s-after-deleting-one-element/)
+
+**Difficulty:** Medium  |  **Pattern:** Variable-size sliding window / at most one zero
+
+## Problem statement
+
+Given a binary array, delete exactly one element and return the length of the longest non-empty subarray containing only `1`s.
+
+## Examples
+
+1. `nums = [1, 1, 0, 1]` → `3`.
+2. `nums = [1, 1, 1]` → `2`.
+3. `nums = [0, 0, 0]` → `0`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def longestSubarray(self, nums: List[int]) -> int:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def longestSubarray(self, nums: list[int]) -> int:
+        left = 0
+        zeros = 0
+        best = 0
+
+        for right, value in enumerate(nums):
+            zeros += value == 0
+            while zeros > 1:
+                zeros -= nums[left] == 0
+                left += 1
+            best = max(best, right - left)
+
+        return best
+```
+
+## Dry run 1
+
+Input: `nums = [1, 1, 0, 1]`
+
+| `right` | Value | `left` | `zeros` | Valid window | `best` after deleting one |
+|---:|---:|---:|---:|---|---:|
+| - | - | 0 | 0 | - | 0 |
+| 0 | 1 | 0 | 0 | `[1]` | 0 |
+| 1 | 1 | 0 | 0 | `[1, 1]` | 1 |
+| 2 | 0 | 0 | 1 | `[1, 1, 0]` | 2 |
+| 3 | 1 | 0 | 1 | `[1, 1, 0, 1]` | 3 |
+
+Result: `3`
+
+## Dry run 2
+
+Input: `nums = [1, 1, 1]`
+
+| `right` | Value | `left` | `zeros` | Window length | `best = length - 1` |
+|---:|---:|---:|---:|---:|---:|
+| - | - | 0 | 0 | 0 | 0 |
+| 0 | 1 | 0 | 0 | 1 | 0 |
+| 1 | 1 | 0 | 0 | 2 | 1 |
+| 2 | 1 | 0 | 0 | 3 | 2 |
+
+Even when every value is `1`, one element must still be deleted.
+
+Result: `2`
+
+## Dry run 3
+
+Input: `nums = [0, 0, 0]`
+
+| `right` | Value | `left` after shrink | `zeros` | Window after shrink | `best` |
+|---:|---:|---:|---:|---|---:|
+| - | - | 0 | 0 | - | 0 |
+| 0 | 0 | 0 | 1 | `[0]` | 0 |
+| 1 | 0 | 1 | 1 | `[0]` | 0 |
+| 2 | 0 | 2 | 1 | `[0]` | 0 |
+
+Result: `0`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each index enters the window once and leaves at most once.
+- **Space:** `O(1)` extra space.
+
+## Intuition
+
+Keep the window at no more than one zero. Deleting that zero leaves a run of ones; if the window contains no zero, one of its ones still must be deleted. Thus the number of ones after one deletion is `right - left`, which is the window length minus one.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def longestSubarray(self, nums: list[int]) -> int:
+        # Track the current window's left boundary as it moves through the array.
+        left = 0
+        # Keep at most one zero because that zero can be the element we delete.
+        zeros = 0
+        # Store the best post-deletion length; it may be zero for arrays of only zeros.
+        best = 0
+
+        for right, value in enumerate(nums):
+            # Include the new value and account for it if it is the window's zero.
+            zeros += value == 0
+            # More than one zero cannot become all ones with a single deletion.
+            while zeros > 1:
+                zeros -= nums[left] == 0
+                left += 1
+            # One element must be deleted even when the current window has no zero.
+            best = max(best, right - left)
+
+        return best
+```
+
+# [1658. Minimum Operations to Reduce X to Zero](https://leetcode.com/problems/minimum-operations-to-reduce-x-to-zero/)
+
+**Difficulty:** Medium  |  **Pattern:** Variable-size sliding window / longest subarray with target sum
+
+## Problem statement
+
+Given a positive-integer array and `x`, remove elements from either end until their removed sum is exactly `x`. Return the minimum number of removals, or `-1` if it is impossible.
+
+## Examples
+
+1. `nums = [1, 1, 4, 2, 3]`, `x = 5` → `2`.
+2. `nums = [5, 6, 7, 8, 9]`, `x = 4` → `-1`.
+3. `nums = [1, 1]`, `x = 2` → `2`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def minOperations(self, nums: List[int], x: int) -> int:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def minOperations(self, nums: list[int], x: int) -> int:
+        target = sum(nums) - x
+        if target < 0:
+            return -1
+        if target == 0:
+            return len(nums)
+
+        left = 0
+        current = 0
+        longest = -1
+
+        for right, value in enumerate(nums):
+            current += value
+            while current > target:
+                current -= nums[left]
+                left += 1
+            if current == target:
+                longest = max(longest, right - left + 1)
+
+        return -1 if longest == -1 else len(nums) - longest
+```
+
+## Dry run 1
+
+Input: `nums = [1, 1, 4, 2, 3]`, `x = 5`; `target = sum(nums) - x = 6`
+
+| `right` | Value | `left` after shrink | `current` | `longest` | Action |
+|---:|---:|---:|---:|---:|---|
+| - | - | 0 | 0 | -1 | Initialize the search for the longest middle subarray summing to 6 |
+| 0 | 1 | 0 | 1 | -1 | Current sum is below 6 |
+| 1 | 1 | 0 | 2 | -1 | Current sum is below 6 |
+| 2 | 4 | 0 | 6 | 3 | Match `[1, 1, 4]` |
+| 3 | 2 | 2 | 6 | 3 | Shrink past indices 0 and 1; match `[4, 2]` |
+| 4 | 3 | 3 | 5 | 3 | Remove 4 from the left; no new match |
+
+Minimum removals are `len(nums) - longest = 5 - 3 = 2`.
+
+Result: `2`
+
+## Dry run 2
+
+Input: `nums = [5, 6, 7, 8, 9]`, `x = 4`; `target = 31`
+
+| Stage | Value | Explanation |
+|---|---:|---|
+| Initialize | 31 | Total sum is 35, so the middle subarray would need sum 31 |
+| Search | - | No contiguous subarray sums to 31 |
+| Return | -1 | No way to remove elements from the ends to sum to 4 |
+
+Result: `-1`
+
+## Dry run 3
+
+Input: `nums = [1, 1]`, `x = 2`; `target = 0`
+
+| Stage | Value | Explanation |
+|---|---:|---|
+| Initialize | 0 | The desired middle subarray has sum zero |
+| Guard | `len(nums) = 2` | Remove every element; no middle elements need to remain |
+
+Result: `2`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; the sum is computed once and each pointer advances at most `n` times.
+- **Space:** `O(1)` extra space.
+
+## Intuition
+
+Removing a prefix and suffix with total sum `x` leaves a contiguous middle subarray summing to `sum(nums) - x`. To minimize removals, maximize the length of that middle subarray. Positive values make a sliding window valid: shrink whenever its sum exceeds the target.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def minOperations(self, nums: list[int], x: int) -> int:
+        # Removing ends that sum to x leaves a middle segment totaling total minus x.
+        target = sum(nums) - x
+        # A negative remainder cannot be formed by a subarray of positive values.
+        if target < 0:
+            return -1
+        # A zero remainder means every array element must be removed from the ends.
+        if target == 0:
+            return len(nums)
+
+        # Mark the left edge of the candidate middle subarray.
+        left = 0
+        # Track the sum of the current middle-subarray candidate.
+        current = 0
+        # Use -1 to indicate that no subarray matching the target has been found yet.
+        longest = -1
+
+        for right, value in enumerate(nums):
+            # Expand the candidate with the next value.
+            current += value
+            # Positive values make the sum decrease safely as the left edge advances.
+            while current > target:
+                current -= nums[left]
+                left += 1
+            if current == target:
+                # A longer kept middle segment means fewer removals from the two ends.
+                longest = max(longest, right - left + 1)
+
+        # Convert the longest kept middle segment into the fewest end removals.
+        return -1 if longest == -1 else len(nums) - longest
+```
