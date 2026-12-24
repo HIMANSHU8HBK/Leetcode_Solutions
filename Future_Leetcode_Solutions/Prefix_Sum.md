@@ -621,23 +621,23 @@ class Solution:
 
 Input: `nums = [23, 2, 4, 6, 7]`, `k = 6`
 
-| `index` | `value` | `remainder` | `first_index[remainder]` before | Distance | Action |
-|---:|---:|---:|---:|---:|---|
-| - | - | 0 | `{0: -1}` | - | Initialize |
-| 0 | 23 | 5 | - | - | Store remainder `5` at index 0 |
-| 1 | 2 | 1 | - | - | Store remainder `1` at index 1 |
-| 2 | 4 | 5 | 0 | 2 | Distance is at least 2; return `True` |
+| `index` | `value` | `remainder` | `first_index[remainder]` before | Distance | `first_index` after iteration | Action |
+|---:|---:|---:|---:|---:|---|---|
+| - | - | 0 | `{0: -1}` | - | `{0: -1}` | Initialize |
+| 0 | 23 | 5 | - | - | `{0: -1, 5: 0}` | Store remainder `5` at index 0 |
+| 1 | 2 | 1 | - | - | `{0: -1, 5: 0, 1: 1}` | Store remainder `1` at index 1 |
+| 2 | 4 | 5 | 0 | 2 | `{0: -1, 5: 0, 1: 1}` | Distance is at least 2; return `True` |
 
 ## Dry run 2
 
 Input: `nums = [1, 2, 3]`, `k = 7`
 
-| `index` | `value` | `remainder` | `first_index[remainder]` before | Distance | Action |
-|---:|---:|---:|---:|---:|---|
-| - | - | 0 | `{0: -1}` | - | Initialize |
-| 0 | 1 | 1 | - | - | Store remainder `1` at index 0 |
-| 1 | 2 | 3 | - | - | Store remainder `3` at index 1 |
-| 2 | 3 | 6 | - | - | Store remainder `6` at index 2 |
+| `index` | `value` | `remainder` | `first_index[remainder]` before | Distance | `first_index` after iteration | Action |
+|---:|---:|---:|---:|---:|---|---|
+| - | - | 0 | `{0: -1}` | - | `{0: -1}` | Initialize |
+| 0 | 1 | 1 | - | - | `{0: -1, 1: 0}` | Store remainder `1` at index 0 |
+| 1 | 2 | 3 | - | - | `{0: -1, 1: 0, 3: 1}` | Store remainder `3` at index 1 |
+| 2 | 3 | 6 | - | - | `{0: -1, 1: 0, 3: 1, 6: 2}` | Store remainder `6` at index 2 |
 
 Result: `False`
 
@@ -645,12 +645,12 @@ Result: `False`
 
 Input: `nums = [5, 0, 0]`, `k = 3`
 
-| `index` | `value` | `remainder` | `first_index[remainder]` before | Distance | Action |
-|---:|---:|---:|---:|---:|---|
-| - | - | 0 | `{0: -1}` | - | Initialize |
-| 0 | 5 | 2 | - | - | Store remainder `2` at index 0 |
-| 1 | 0 | 2 | 0 | 1 | Too short; keep earliest index 0 |
-| 2 | 0 | 2 | 0 | 2 | Length is at least 2; return `True` |
+| `index` | `value` | `remainder` | `first_index[remainder]` before | Distance | `first_index` after iteration | Action |
+|---:|---:|---:|---:|---:|---|---|
+| - | - | 0 | `{0: -1}` | - | `{0: -1}` | Initialize |
+| 0 | 5 | 2 | - | - | `{0: -1, 2: 0}` | Store remainder `2` at index 0 |
+| 1 | 0 | 2 | 0 | 1 | `{0: -1, 2: 0}` | Too short; keep earliest index 0 |
+| 2 | 0 | 2 | 0 | 2 | `{0: -1, 2: 0}` | Length is at least 2; return `True` |
 
 ## Time and space complexity
 
@@ -704,12 +704,12 @@ class Solution:
 
 Input: `nums = [0, 1, 0]`
 
-| `index` | `value` | `balance` after | `first_index[balance]` | Candidate length | `best` after |
-|---:|---:|---:|---:|---:|---:|
-| - | - | 0 | `{0: -1}` | - | 0; initialize |
-| 0 | 0 | -1 | - | - | 0; store `-1: 0` |
-| 1 | 1 | 0 | -1 | 2 | 2 |
-| 2 | 0 | -1 | 0 | 2 | 2 |
+| `index` | `value` | `balance` after | `first_index[balance]` | Candidate length | `best` after | `first_index` after iteration |
+|---:|---:|---:|---:|---:|---:|---|
+| - | - | 0 | `{0: -1}` | - | 0 | `{0: -1}`; initialize |
+| 0 | 0 | -1 | - | - | 0 | `{0: -1, -1: 0}`; store new balance |
+| 1 | 1 | 0 | -1 | 2 | 2 | `{0: -1, -1: 0}` |
+| 2 | 0 | -1 | 0 | 2 | 2 | `{0: -1, -1: 0}` |
 
 Result: `2`
 
@@ -717,13 +717,13 @@ Result: `2`
 
 Input: `nums = [0, 1, 0, 1]`
 
-| `index` | `value` | `balance` after | `first_index[balance]` | Candidate length | `best` after |
-|---:|---:|---:|---:|---:|---:|
-| - | - | 0 | `{0: -1}` | - | 0; initialize |
-| 0 | 0 | -1 | - | - | 0; store `-1: 0` |
-| 1 | 1 | 0 | -1 | 2 | 2 |
-| 2 | 0 | -1 | 0 | 2 | 2 |
-| 3 | 1 | 0 | -1 | 4 | 4 |
+| `index` | `value` | `balance` after | `first_index[balance]` | Candidate length | `best` after | `first_index` after iteration |
+|---:|---:|---:|---:|---:|---:|---|
+| - | - | 0 | `{0: -1}` | - | 0 | `{0: -1}`; initialize |
+| 0 | 0 | -1 | - | - | 0 | `{0: -1, -1: 0}`; store new balance |
+| 1 | 1 | 0 | -1 | 2 | 2 | `{0: -1, -1: 0}` |
+| 2 | 0 | -1 | 0 | 2 | 2 | `{0: -1, -1: 0}` |
+| 3 | 1 | 0 | -1 | 4 | 4 | `{0: -1, -1: 0}` |
 
 Result: `4`
 
@@ -731,12 +731,12 @@ Result: `4`
 
 Input: `nums = [0, 0, 1]`
 
-| `index` | `value` | `balance` after | `first_index[balance]` | Candidate length | `best` after |
-|---:|---:|---:|---:|---:|---:|
-| - | - | 0 | `{0: -1}` | - | 0; initialize |
-| 0 | 0 | -1 | - | - | 0; store `-1: 0` |
-| 1 | 0 | -2 | - | - | 0; store `-2: 1` |
-| 2 | 1 | -1 | 0 | 2 | 2 |
+| `index` | `value` | `balance` after | `first_index[balance]` | Candidate length | `best` after | `first_index` after iteration |
+|---:|---:|---:|---:|---:|---:|---|
+| - | - | 0 | `{0: -1}` | - | 0 | `{0: -1}`; initialize |
+| 0 | 0 | -1 | - | - | 0 | `{0: -1, -1: 0}`; store new balance |
+| 1 | 0 | -2 | - | - | 0 | `{0: -1, -1: 0, -2: 1}`; store new balance |
+| 2 | 1 | -1 | 0 | 2 | 2 | `{0: -1, -1: 0, -2: 1}` |
 
 ## Time and space complexity
 
