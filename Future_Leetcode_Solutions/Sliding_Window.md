@@ -1291,3 +1291,624 @@ class Solution:
         # Convert the longest kept middle segment into the fewest end removals.
         return -1 if longest == -1 else len(nums) - longest
 ```
+
+# [1696. Jump Game VI](https://leetcode.com/problems/jump-game-vi/)
+
+**Difficulty:** Medium  |  **Pattern:** Dynamic programming / monotonic deque
+
+## Problem statement
+
+Start at index `0` and reach the last index. From each index, jump forward between `1` and `k` positions. Return the maximum possible sum of the visited values, including both endpoints.
+
+## Examples
+
+1. `nums = [1, -1, -2, 4, -7, 3]`, `k = 2` → `7`.
+2. `nums = [10, -5, -2, 4, 0, 3]`, `k = 3` → `17`.
+3. `nums = [-1, -2, -3]`, `k = 1` → `-6`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def maxResult(self, nums: List[int], k: int) -> int:
+```
+
+## Interview-grade solution
+
+```python
+from collections import deque
+
+class Solution:
+    def maxResult(self, nums: list[int], k: int) -> int:
+        scores = [0] * len(nums)
+        scores[0] = nums[0]
+        candidates = deque([0])
+
+        for i in range(1, len(nums)):
+            while candidates and candidates[0] < i - k:
+                candidates.popleft()
+            scores[i] = scores[candidates[0]] + nums[i]
+            while candidates and scores[candidates[-1]] <= scores[i]:
+                candidates.pop()
+            candidates.append(i)
+
+        return scores[-1]
+```
+
+## Dry run 1
+
+Input: `nums = [1, -1, -2, 4, -7, 3]`, `k = 2`
+
+| `i` | `nums[i]` | Expired indices | Best predecessor | `scores[i]` | Candidate deque (index: score) |
+|---:|---:|---|---|---:|---|
+| 0 | 1 | - | - | 1 | `[0:1]` |
+| 1 | -1 | - | 0:1 | 0 | `[0:1, 1:0]` |
+| 2 | -2 | - | 0:1 | -1 | `[0:1, 1:0, 2:-1]` |
+| 3 | 4 | 0 | 1:0 | 4 | `[3:4]` |
+| 4 | -7 | - | 3:4 | -3 | `[3:4, 4:-3]` |
+| 5 | 3 | - | 3:4 | 7 | `[5:7]` |
+
+Result: `7`
+
+## Dry run 2
+
+Input: `nums = [10, -5, -2, 4, 0, 3]`, `k = 3`
+
+| `i` | `nums[i]` | Best predecessor | `scores[i]` | Candidate deque (index: score) |
+|---:|---:|---|---:|---|
+| 0 | 10 | - | 10 | `[0:10]` |
+| 1 | -5 | 0:10 | 5 | `[0:10, 1:5]` |
+| 2 | -2 | 0:10 | 8 | `[0:10, 2:8]` |
+| 3 | 4 | 0:10 | 14 | `[3:14]` |
+| 4 | 0 | 3:14 | 14 | `[4:14]` |
+| 5 | 3 | 4:14 | 17 | `[5:17]` |
+
+Result: `17`
+
+## Dry run 3
+
+Input: `nums = [-1, -2, -3]`, `k = 1`
+
+| `i` | `nums[i]` | Expired indices | Best predecessor | `scores[i]` | Candidate deque (index: score) |
+|---:|---:|---|---|---:|---|
+| 0 | -1 | - | - | -1 | `[0:-1]` |
+| 1 | -2 | - | 0:-1 | -3 | `[0:-1, 1:-3]` |
+| 2 | -3 | 0 | 1:-3 | -6 | `[1:-3, 2:-6]` |
+
+Result: `-6`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each index enters and leaves the deque at most once.
+- **Space:** `O(n)` for the score array and candidate deque.
+
+## Intuition
+
+The best score at index `i` is `nums[i]` plus the maximum score among the previous `k` reachable indices. A decreasing deque of score candidates keeps that maximum at the front, while removing expired indices and scores dominated by the new one.
+
+## Fully commented solution
+
+```python
+from collections import deque
+
+class Solution:
+    def maxResult(self, nums: list[int], k: int) -> int:
+        # Store the best achievable score ending at each index for later transitions.
+        scores = [0] * len(nums)
+        # The path starts at index zero, so its score is the first value.
+        scores[0] = nums[0]
+        # Keep candidate indices in decreasing score order, with the best reachable one first.
+        candidates = deque([0])
+
+        for i in range(1, len(nums)):
+            # Discard indices that are now farther than k jumps behind i.
+            while candidates and candidates[0] < i - k:
+                candidates.popleft()
+            # The deque front is the maximum score among the indices still reachable.
+            scores[i] = scores[candidates[0]] + nums[i]
+            # A new higher-or-equal score makes lower-scoring later candidates unnecessary.
+            while candidates and scores[candidates[-1]] <= scores[i]:
+                candidates.pop()
+            candidates.append(i)
+
+        return scores[-1]
+```
+
+# [2024. Maximize the Confusion of an Exam](https://leetcode.com/problems/maximize-the-confusion-of-an-exam/)
+
+**Difficulty:** Medium  |  **Pattern:** Variable-size sliding window / bounded replacements
+
+## Problem statement
+
+Given a string of `T` and `F` answers, change at most `k` answers and return the maximum length of a contiguous run of identical answers.
+
+## Examples
+
+1. `answerKey = "TTFF"`, `k = 2` → `4`.
+2. `answerKey = "TFFT"`, `k = 1` → `3`.
+3. `answerKey = "TFTF"`, `k = 0` → `1`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def maxConsecutiveAnswers(self, answerKey: str, k: int) -> int:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def maxConsecutiveAnswers(self, answerKey: str, k: int) -> int:
+        def longest(target: str) -> int:
+            left = 0
+            changes = 0
+            best = 0
+            for right, answer in enumerate(answerKey):
+                changes += answer != target
+                while changes > k:
+                    changes -= answerKey[left] != target
+                    left += 1
+                best = max(best, right - left + 1)
+            return best
+
+        return max(longest('T'), longest('F'))
+```
+
+## Dry run 1
+
+Input: `answerKey = "TFFT"`, `k = 1`
+
+| `right` | Answer | `longest('T')`: `left`, `changes`, `best` | `longest('F')`: `left`, `changes`, `best` |
+|---:|---|---|---|
+| - | - | `0, 0, 0` | `0, 0, 0` |
+| 0 | `T` | `0, 0, 1` | `0, 1, 1` |
+| 1 | `F` | `0, 1, 2` | `0, 1, 2` |
+| 2 | `F` | `2, 1, 2` | `0, 1, 3` |
+| 3 | `T` | `2, 1, 2` | `1, 1, 3` |
+
+The best run has length `max(2, 3) = 3`.
+
+Result: `3`
+
+## Dry run 2
+
+Input: `answerKey = "TTFF"`, `k = 2`
+
+| Target | Longest window | Changes needed | Best length |
+|---|---|---:|---:|
+| `T` | `"TTFF"` | 2 | 4 |
+| `F` | `"TTFF"` | 2 | 4 |
+
+Result: `4`
+
+## Dry run 3
+
+Input: `answerKey = "TFTF"`, `k = 0`
+
+| Target | Longest window with no changes | Best length |
+|---|---|---:|
+| `T` | `"T"` | 1 |
+| `F` | `"F"` | 1 |
+
+Result: `1`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; scan the answer string once for each target answer.
+- **Space:** `O(1)` extra space.
+
+## Intuition
+
+For a chosen target (`T` or `F`), a window is feasible when it contains at most `k` answers different from that target. Find the longest feasible window for each target; the larger result is the longest run achievable after replacements.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def maxConsecutiveAnswers(self, answerKey: str, k: int) -> int:
+        def longest(target: str) -> int:
+            # Track the current range whose opposite answers can all be changed within the budget.
+            left = 0
+            # Count how many characters in the window differ from the chosen target.
+            changes = 0
+            # Preserve the longest valid range for this target.
+            best = 0
+            for right, answer in enumerate(answerKey):
+                # Spend one change if this answer is not already the target.
+                changes += answer != target
+                # Shrink until no more than k changes are needed in the current window.
+                while changes > k:
+                    changes -= answerKey[left] != target
+                    left += 1
+                best = max(best, right - left + 1)
+            return best
+
+        # Either all T or all F gives the optimal result, so compare both possibilities.
+        return max(longest('T'), longest('F'))
+```
+
+# [2461. Maximum Sum of Distinct Subarrays With Length K](https://leetcode.com/problems/maximum-sum-of-distinct-subarrays-with-length-k/)
+
+**Difficulty:** Medium  |  **Pattern:** Fixed-size sliding window / frequency map
+
+## Problem statement
+
+Given a positive-integer array and `k`, find the maximum sum among contiguous subarrays of length `k` whose elements are all distinct. Return `0` if no such subarray exists.
+
+## Examples
+
+1. `nums = [1, 5, 4, 2, 9, 9, 9]`, `k = 3` → `15`.
+2. `nums = [4, 4, 4]`, `k = 3` → `0`.
+3. `nums = [1, 2, 3, 4]`, `k = 1` → `4`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def maximumSubarraySum(self, nums: List[int], k: int) -> int:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def maximumSubarraySum(self, nums: list[int], k: int) -> int:
+        counts = {}
+        window_sum = 0
+        best = 0
+
+        for right, value in enumerate(nums):
+            counts[value] = counts.get(value, 0) + 1
+            window_sum += value
+
+            if right >= k:
+                outgoing = nums[right - k]
+                window_sum -= outgoing
+                counts[outgoing] -= 1
+                if counts[outgoing] == 0:
+                    del counts[outgoing]
+
+            if right >= k - 1 and len(counts) == k:
+                best = max(best, window_sum)
+
+        return best
+```
+
+## Dry run 1
+
+Input: `nums = [1, 5, 4, 2, 9, 9, 9]`, `k = 3`
+
+| `right` | Added | Removed | `window_sum` | `counts` after iteration | `best` |
+|---:|---:|---|---:|---|---:|
+| - | - | - | 0 | `{}` | 0 |
+| 0 | 1 | - | 1 | `{1: 1}` | 0 |
+| 1 | 5 | - | 6 | `{1: 1, 5: 1}` | 0 |
+| 2 | 4 | - | 10 | `{1: 1, 5: 1, 4: 1}` | 10 |
+| 3 | 2 | 1 | 11 | `{5: 1, 4: 1, 2: 1}` | 11 |
+| 4 | 9 | 5 | 15 | `{4: 1, 2: 1, 9: 1}` | 15 |
+| 5 | 9 | 4 | 20 | `{2: 1, 9: 2}` | 15 |
+| 6 | 9 | 2 | 27 | `{9: 3}` | 15 |
+
+Result: `15`
+
+## Dry run 2
+
+Input: `nums = [4, 4, 4]`, `k = 3`
+
+| `right` | Added | Removed | `window_sum` | `counts` | Distinct length-3 window? | `best` |
+|---:|---:|---|---:|---|---|---:|
+| - | - | - | 0 | `{}` | - | 0 |
+| 0 | 4 | - | 4 | `{4: 1}` | No full window | 0 |
+| 1 | 4 | - | 8 | `{4: 2}` | No full window | 0 |
+| 2 | 4 | - | 12 | `{4: 3}` | No | 0 |
+
+Result: `0`
+
+## Dry run 3
+
+Input: `nums = [1, 2, 3, 4]`, `k = 1`
+
+| `right` | Added | Removed | `window_sum` | `counts` | `best` |
+|---:|---:|---|---:|---|---:|
+| - | - | - | 0 | `{}` | 0 |
+| 0 | 1 | - | 1 | `{1: 1}` | 1 |
+| 1 | 2 | 1 | 2 | `{2: 1}` | 2 |
+| 2 | 3 | 2 | 3 | `{3: 1}` | 3 |
+| 3 | 4 | 3 | 4 | `{4: 1}` | 4 |
+
+Result: `4`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; update the sum and frequency map once per element.
+- **Space:** `O(k)` for the current fixed-size window's frequency map.
+
+## Intuition
+
+Maintain a length-`k` window with a running sum and frequency map. A full window is valid exactly when it has `k` distinct keys. Update the best sum only for valid windows; positive values make `0` the right fallback when none qualifies.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def maximumSubarraySum(self, nums: list[int], k: int) -> int:
+        # Track each value's frequency so a full window can be checked for distinctness.
+        counts = {}
+        # Maintain the sum of the current at-most-k-element window.
+        window_sum = 0
+        # No valid window may exist, so start with the required zero fallback.
+        best = 0
+
+        for right, value in enumerate(nums):
+            # Add the incoming value to both pieces of window state.
+            counts[value] = counts.get(value, 0) + 1
+            window_sum += value
+
+            if right >= k:
+                # Remove the value that now lies just outside the length-k window.
+                outgoing = nums[right - k]
+                window_sum -= outgoing
+                counts[outgoing] -= 1
+                # Delete zero-frequency keys so map size equals the distinct count.
+                if counts[outgoing] == 0:
+                    del counts[outgoing]
+
+            # A full window with k distinct keys contains no repeated values.
+            if right >= k - 1 and len(counts) == k:
+                best = max(best, window_sum)
+
+        return best
+```
+
+# [2958. Length of Longest Subarray With at Most K Frequency](https://leetcode.com/problems/length-of-longest-subarray-with-at-most-k-frequency/)
+
+**Difficulty:** Medium  |  **Pattern:** Variable-size sliding window / frequency cap
+
+## Problem statement
+
+Given an integer array and `k`, return the maximum length of a contiguous subarray in which no value appears more than `k` times.
+
+## Examples
+
+1. `nums = [1, 2, 3, 1, 2, 3, 1, 2]`, `k = 2` → `6`.
+2. `nums = [1, 2, 1, 2, 1, 2, 1, 2]`, `k = 1` → `2`.
+3. `nums = [7, 7, 7]`, `k = 1` → `1`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def maxSubarrayLength(self, nums: List[int], k: int) -> int:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def maxSubarrayLength(self, nums: list[int], k: int) -> int:
+        counts = {}
+        left = 0
+        best = 0
+
+        for right, value in enumerate(nums):
+            counts[value] = counts.get(value, 0) + 1
+            while counts[value] > k:
+                outgoing = nums[left]
+                counts[outgoing] -= 1
+                left += 1
+            best = max(best, right - left + 1)
+
+        return best
+```
+
+## Dry run 1
+
+Input: `nums = [1, 2, 3, 1, 2, 3, 1, 2]`, `k = 2`
+
+| `right` | Added | `left` after shrink | `counts` after iteration | `window` | `best` |
+|---:|---:|---:|---|---|---:|
+| - | - | 0 | `{}` | - | 0 |
+| 0 | 1 | 0 | `{1: 1}` | `[1]` | 1 |
+| 1 | 2 | 0 | `{1: 1, 2: 1}` | `[1, 2]` | 2 |
+| 2 | 3 | 0 | `{1: 1, 2: 1, 3: 1}` | `[1, 2, 3]` | 3 |
+| 3 | 1 | 0 | `{1: 2, 2: 1, 3: 1}` | `[1, 2, 3, 1]` | 4 |
+| 4 | 2 | 0 | `{1: 2, 2: 2, 3: 1}` | `[1, 2, 3, 1, 2]` | 5 |
+| 5 | 3 | 0 | `{1: 2, 2: 2, 3: 2}` | `[1, 2, 3, 1, 2, 3]` | 6 |
+| 6 | 1 | 1 | `{1: 2, 2: 2, 3: 2}` | `[2, 3, 1, 2, 3, 1]` | 6 |
+| 7 | 2 | 2 | `{1: 2, 2: 2, 3: 2}` | `[3, 1, 2, 3, 1, 2]` | 6 |
+
+Result: `6`
+
+## Dry run 2
+
+Input: `nums = [1, 2, 1, 2, 1, 2]`, `k = 1`
+
+| `right` | Added | `left` after shrink | `counts` after iteration | `window` | `best` |
+|---:|---:|---:|---|---|---:|
+| - | - | 0 | `{}` | - | 0 |
+| 0 | 1 | 0 | `{1: 1}` | `[1]` | 1 |
+| 1 | 2 | 0 | `{1: 1, 2: 1}` | `[1, 2]` | 2 |
+| 2 | 1 | 1 | `{2: 1, 1: 1}` | `[2, 1]` | 2 |
+| 3 | 2 | 2 | `{1: 1, 2: 1}` | `[1, 2]` | 2 |
+| 4 | 1 | 3 | `{2: 1, 1: 1}` | `[2, 1]` | 2 |
+| 5 | 2 | 4 | `{1: 1, 2: 1}` | `[1, 2]` | 2 |
+
+Result: `2`
+
+## Dry run 3
+
+Input: `nums = [7, 7, 7]`, `k = 1`
+
+| `right` | Added | `left` after shrink | `counts` after iteration | `window` | `best` |
+|---:|---:|---:|---|---|---:|
+| - | - | 0 | `{}` | - | 0 |
+| 0 | 7 | 0 | `{7: 1}` | `[7]` | 1 |
+| 1 | 7 | 1 | `{7: 1}` | `[7]` | 1 |
+| 2 | 7 | 2 | `{7: 1}` | `[7]` | 1 |
+
+Result: `1`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each element enters the window once and leaves at most once.
+- **Space:** `O(n)` in the worst case for the frequency map.
+
+## Intuition
+
+After adding a value, only that value's frequency can have newly exceeded `k`. Shrink from the left until its count is back within the limit. The resulting window is valid, so its length can update the maximum.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def maxSubarrayLength(self, nums: list[int], k: int) -> int:
+        # Track frequencies for the current range so any over-limit value is visible.
+        counts = {}
+        # Mark the left edge of the current valid-or-being-repaired window.
+        left = 0
+        # Store the longest valid window encountered so far.
+        best = 0
+
+        for right, value in enumerate(nums):
+            # Include the new value; this is the only frequency that can newly exceed k.
+            counts[value] = counts.get(value, 0) + 1
+            # Remove leftmost values until the newly overfull value fits the frequency cap.
+            while counts[value] > k:
+                outgoing = nums[left]
+                counts[outgoing] -= 1
+                left += 1
+            best = max(best, right - left + 1)
+
+        return best
+```
+
+# [862. Shortest Subarray with Sum at Least K](https://leetcode.com/problems/shortest-subarray-with-sum-at-least-k/)
+
+**Difficulty:** Hard  |  **Pattern:** Prefix sum / monotonic deque
+
+## Problem statement
+
+Given an integer array that may contain negative values and an integer `k`, return the length of the shortest non-empty contiguous subarray whose sum is at least `k`. Return `-1` if no such subarray exists.
+
+## Examples
+
+1. `nums = [1]`, `k = 1` → `1`.
+2. `nums = [1, 2]`, `k = 4` → `-1`.
+3. `nums = [2, -1, 2]`, `k = 3` → `3`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def shortestSubarray(self, nums: List[int], k: int) -> int:
+```
+
+## Interview-grade solution
+
+```python
+from collections import deque
+
+class Solution:
+    def shortestSubarray(self, nums: list[int], k: int) -> int:
+        prefix = [0]
+        for value in nums:
+            prefix.append(prefix[-1] + value)
+
+        candidates = deque()
+        best = len(nums) + 1
+
+        for right, total in enumerate(prefix):
+            while candidates and total - prefix[candidates[0]] >= k:
+                best = min(best, right - candidates.popleft())
+            while candidates and prefix[candidates[-1]] >= total:
+                candidates.pop()
+            candidates.append(right)
+
+        return -1 if best == len(nums) + 1 else best
+```
+
+## Dry run 1
+
+Input: `nums = [2, -1, 2]`, `k = 3`; `prefix = [0, 2, 1, 3]`
+
+| `right` | Prefix total | Valid start removed / `best` | Dominated index removed | Deque after iteration (index: prefix) |
+|---:|---:|---|---|---|
+| - | - | - / 4 | - | `[]` |
+| 0 | 0 | - / 4 | - | `[0:0]` |
+| 1 | 2 | - / 4 | - | `[0:0, 1:2]` |
+| 2 | 1 | - / 4 | `1` | `[0:0, 2:1]` |
+| 3 | 3 | `0` / 3 | - | `[2:1, 3:3]` |
+
+Result: `3`
+
+## Dry run 2
+
+Input: `nums = [1, 2]`, `k = 4`; `prefix = [0, 1, 3]`
+
+| `right` | Prefix total | Valid start removed? | Deque after iteration (index: prefix) |
+|---:|---:|---|---|
+| - | - | - | `[]` |
+| 0 | 0 | No | `[0:0]` |
+| 1 | 1 | No | `[0:0, 1:1]` |
+| 2 | 3 | No | `[0:0, 1:1, 2:3]` |
+
+No prefix difference reaches `4`, so the sentinel remains unchanged.
+
+Result: `-1`
+
+## Dry run 3
+
+Input: `nums = [1, -1, 5]`, `k = 5`; `prefix = [0, 1, 0, 5]`
+
+| `right` | Prefix total | Valid start removed / `best` | Dominated indices removed | Deque after iteration (index: prefix) |
+|---:|---:|---|---|---|
+| - | - | - / 4 | - | `[]` |
+| 0 | 0 | - / 4 | - | `[0:0]` |
+| 1 | 1 | - / 4 | - | `[0:0, 1:1]` |
+| 2 | 0 | - / 4 | `1, 0` | `[2:0]` |
+| 3 | 5 | `2` / 1 | - | `[3:5]` |
+
+The one-element subarray `[5]` reaches the target.
+
+Result: `1`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each prefix index is appended and removed from the deque at most once.
+- **Space:** `O(n)` for prefix sums and deque candidates.
+
+## Intuition
+
+Prefix sums turn each subarray sum into a difference of two prefix values. The deque keeps candidate starting prefixes in increasing order: a later prefix with a smaller or equal sum dominates an earlier one, while a front prefix that already reaches the target gives a candidate length to record and remove. This handles negative numbers, where a standard sliding window is not reliable.
+
+## Fully commented solution
+
+```python
+from collections import deque
+
+class Solution:
+    def shortestSubarray(self, nums: list[int], k: int) -> int:
+        # Prefix differences let each contiguous subarray sum be checked in constant time.
+        prefix = [0]
+        for value in nums:
+            prefix.append(prefix[-1] + value)
+
+        # Keep prefix indices in increasing prefix-sum order as possible subarray starts.
+        candidates = deque()
+        # Larger than any valid answer, signaling that no qualifying subarray is known yet.
+        best = len(nums) + 1
+
+        for right, total in enumerate(prefix):
+            # A front prefix that reaches the target gives a candidate length; later starts
+            # can only be shorter for this same right endpoint.
+            while candidates and total - prefix[candidates[0]] >= k:
+                best = min(best, right - candidates.popleft())
+            # A lower-or-equal current prefix dominates larger earlier prefixes as a start.
+            while candidates and prefix[candidates[-1]] >= total:
+                candidates.pop()
+            candidates.append(right)
+
+        # Convert the untouched sentinel to the required no-solution result.
+        return -1 if best == len(nums) + 1 else best
+```
