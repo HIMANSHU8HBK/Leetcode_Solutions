@@ -1,4 +1,6 @@
-## [1. Two Sum](https://leetcode.com/problems/two-sum/) · Easy · Hash map / complement lookup
+## [1. Two Sum](https://leetcode.com/problems/two-sum/)
+
+**Difficulty:** Easy  |  **Pattern:** Hash map / complement lookup
 
 ## Problem statement
 
@@ -74,7 +76,9 @@ Input: `nums = [5, 1, 8, 3, 10, 4]`, `target = 14`
 
 For each value `x`, its partner must be `target - x`. A map lets us check in average `O(1)` time whether that complement appeared earlier. Looking up before inserting guarantees the two indices are distinct. Brute force checks every pair in `O(n^2)` time; this single pass reduces the time to `O(n)`.
 
-## [167. Two Sum II - Input Array Is Sorted](https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/) · Easy · Two pointers on a sorted array
+## [167. Two Sum II - Input Array Is Sorted](https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/)
+
+**Difficulty:** Easy  |  **Pattern:** Two pointers on a sorted array
 
 ## Problem statement
 
