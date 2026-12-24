@@ -1568,6 +1568,1222 @@ class Solution:
         return result
 ```
 
+# [47. Permutations II](https://leetcode.com/problems/permutations-ii/)
+
+**Difficulty:** Medium  |  **Pattern:** Backtracking / duplicate-aware permutations
+
+## Problem statement
+
+Return every unique permutation of `nums`, which may contain duplicate values.
+
+## Examples
+
+1. `nums = [1, 1, 2]` → `[[1,1,2],[1,2,1],[2,1,1]]`.
+2. `nums = [0, 1, 0]` → `[[0,0,1],[0,1,0],[1,0,0]]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def permuteUnique(self, nums: List[int]) -> List[List[int]]:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def permuteUnique(self, nums: list[int]) -> list[list[int]]:
+        nums.sort()
+        result = []
+
+        def backtrack(path: list[int], used: list[bool]) -> None:
+            if len(path) == len(nums):
+                result.append(path[:])
+                return
+
+            for index, value in enumerate(nums):
+                if used[index]:
+                    continue
+                if index > 0 and nums[index] == nums[index - 1] and not used[index - 1]:
+                    continue
+
+                used[index] = True
+                path.append(value)
+                backtrack(path, used)
+                path.pop()
+                used[index] = False
+
+        backtrack([], [False] * len(nums))
+        return result
+```
+
+## Dry run 1
+
+Input: `nums = [1, 1, 2]`
+
+| Choice | `path` | Action |
+|---|---|---|
+| Index 0 (`1`) | `[1]` | Start the first branch |
+| Index 1 (`1`), then index 2 (`2`) | `[1, 1, 2]` | Add the completed permutation |
+| Backtrack; choose index 2 (`2`), then index 1 (`1`) | `[1, 2, 1]` | Add the second unique ordering |
+| Return to root; index 1 (`1`) | `[]` | Skip: the equal previous index is unused at this depth |
+| Index 2 (`2`), then indices 0 and 1 | `[2, 1, 1]` | Add the final unique ordering |
+
+Result: `[[1,1,2],[1,2,1],[2,1,1]]`
+
+## Dry run 2
+
+Input: `nums = [0, 1, 0]`
+
+After sorting, `nums = [0, 0, 1]`. At each depth, the second unused zero is skipped if the first zero has not been chosen for that path.
+
+Result: `[[0,0,1],[0,1,0],[1,0,0]]`
+
+## Dry run 3
+
+Input: `nums = [1, 1]`
+
+| Recursion depth | Choice | Completed result |
+|---:|---|---|
+| 1 | Use the first `1` | - |
+| 2 | Use the second `1` | `[[1,1]]` |
+| 1 | Try the second `1` as the first choice | Skip duplicate branch |
+
+Result: `[[1,1]]`
+
+## Time and space complexity
+
+- **Time:** `O(n * P)` where `P` is the number of unique permutations; worst case `O(n * n!)`.
+- **Space:** `O(n)` auxiliary space for the path, used flags, and recursion, excluding output.
+
+## Intuition
+
+Sort equal values together and track which input indices are already in the current path. At a recursion depth, only allow the first unused copy of a value to start a branch. If the preceding equal copy is unused, that branch would produce the same permutations as the preceding copy.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def permuteUnique(self, nums: list[int]) -> list[list[int]]:
+        nums.sort()
+        result = []
+
+        def backtrack(path: list[int], used: list[bool]) -> None:
+            if len(path) == len(nums):
+                result.append(path[:])
+                return
+
+            for index, value in enumerate(nums):
+                if used[index]:
+                    continue
+                # Equal values are interchangeable at one depth; use their first available index.
+                if index > 0 and nums[index] == nums[index - 1] and not used[index - 1]:
+                    continue
+
+                used[index] = True
+                path.append(value)
+                backtrack(path, used)
+                # Undo the choice so the next branch starts from the same state.
+                path.pop()
+                used[index] = False
+
+        backtrack([], [False] * len(nums))
+        return result
+```
+
+# [78. Subsets](https://leetcode.com/problems/subsets/)
+
+**Difficulty:** Medium  |  **Pattern:** Backtracking / include-or-exclude recursion
+
+## Problem statement
+
+Return all possible subsets of the distinct values in `nums`, including the empty subset.
+
+## Examples
+
+1. `nums = [1, 2, 3]` → `[[],[3],[2],[2,3],[1],[1,3],[1,2],[1,2,3]]` (any order).
+2. `nums = [0]` → `[[],[0]]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def subsets(self, nums: List[int]) -> List[List[int]]:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def subsets(self, nums: list[int]) -> list[list[int]]:
+        result = []
+
+        def backtrack(index: int, path: list[int]) -> None:
+            if index == len(nums):
+                result.append(path[:])
+                return
+
+            # First explore the branch that excludes this value.
+            backtrack(index + 1, path)
+            path.append(nums[index])
+            backtrack(index + 1, path)
+            path.pop()
+
+        backtrack(0, [])
+        return result
+```
+
+## Dry run 1
+
+Input: `nums = [1, 2]`
+
+| `index` | `path` | Action |
+|---:|---|---|
+| 0 | `[]` | Exclude 1 and recurse |
+| 1 | `[]` | Exclude 2; record `[]` |
+| 1 | `[2]` | Include 2; record `[2]` |
+| 0 | `[1]` | Include 1, then explore both choices for 2 |
+
+Result: `[[],[2],[1],[1,2]]`
+
+## Dry run 2
+
+Input: `nums = [0]`
+
+| Branch | `path` at the base case | Subset recorded |
+|---|---|---|
+| Exclude 0 | `[]` | `[]` |
+| Include 0 | `[0]` | `[0]` |
+
+Result: `[[],[0]]`
+
+## Dry run 3
+
+Input: `nums = []`
+
+| State | Action |
+|---|---|
+| `index = 0`, `len(nums) = 0`, `path = []` | Base case records the empty subset |
+
+Result: `[[]]`
+
+## Time and space complexity
+
+- **Time:** `O(n * 2^n)` including copying every subset.
+- **Space:** `O(n)` auxiliary space for the path and recursion, excluding output.
+
+## Intuition
+
+For each value, make exactly two choices: leave it out or include it. After processing all indices, copy the chosen path into the result. The recursion tree has one leaf for every subset.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def subsets(self, nums: list[int]) -> list[list[int]]:
+        result = []
+
+        def backtrack(index: int, path: list[int]) -> None:
+            if index == len(nums):
+                # Copy the path because it will be changed while backtracking.
+                result.append(path[:])
+                return
+
+            # Every value has one branch where it is absent.
+            backtrack(index + 1, path)
+            # The other branch includes it, then restores the path for its sibling.
+            path.append(nums[index])
+            backtrack(index + 1, path)
+            path.pop()
+
+        backtrack(0, [])
+        return result
+```
+
+# [90. Subsets II](https://leetcode.com/problems/subsets-ii/)
+
+**Difficulty:** Medium  |  **Pattern:** Backtracking / duplicate-aware subsets
+
+## Problem statement
+
+Return all unique subsets of `nums`, which may contain duplicate values.
+
+## Examples
+
+1. `nums = [1, 2, 2]` → `[[],[1],[1,2],[1,2,2],[2],[2,2]]`.
+2. `nums = [0]` → `[[],[0]]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def subsetsWithDup(self, nums: List[int]) -> List[List[int]]:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def subsetsWithDup(self, nums: list[int]) -> list[list[int]]:
+        nums.sort()
+        result = []
+
+        def backtrack(start: int, path: list[int]) -> None:
+            result.append(path[:])
+
+            for index in range(start, len(nums)):
+                # Skip only duplicates at this depth; deeper calls may use another copy.
+                if index > start and nums[index] == nums[index - 1]:
+                    continue
+                path.append(nums[index])
+                backtrack(index + 1, path)
+                path.pop()
+
+        backtrack(0, [])
+        return result
+```
+
+## Dry run 1
+
+Input: `nums = [1, 2, 2]`
+
+| `path` | Choice | Action |
+|---|---|---|
+| `[]` | Record empty subset | Try first `1`, then each unique choice for `2` |
+| `[1]` | First `2` | Record `[1,2]` |
+| `[1,2]` | Second `2` at deeper depth | Record `[1,2,2]` |
+| `[]` | First `2` at root | Record `[2]` and `[2,2]` below it |
+| `[]` | Second `2` at root | Skip duplicate branch |
+
+Result: `[[],[1],[1,2],[1,2,2],[2],[2,2]]`
+
+## Dry run 2
+
+Input: `nums = [0]`
+
+| `path` | Subset recorded |
+|---|---|
+| `[]` | `[]` |
+| `[0]` | `[0]` |
+
+Result: `[[],[0]]`
+
+## Dry run 3
+
+Input: `nums = [2, 1, 2]`
+
+After sorting, `nums = [1, 2, 2]`. Equal values are skipped only when another equal value has already started a branch at the same recursion depth; both copies can still appear in `[2,2]`.
+
+Result: `[[],[1],[1,2],[1,2,2],[2],[2,2]]`
+
+## Time and space complexity
+
+- **Time:** `O(n * 2^n)` in the worst case, including copying subsets.
+- **Space:** `O(n)` auxiliary space for the path and recursion, excluding output.
+
+## Intuition
+
+Sorting groups duplicate values together. At each recursion level, skip an equal value if its previous copy has already been considered at that same level. This removes duplicate branches while still allowing multiple copies in a subset through deeper recursive calls.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def subsetsWithDup(self, nums: list[int]) -> list[list[int]]:
+        nums.sort()
+        result = []
+
+        def backtrack(start: int, path: list[int]) -> None:
+            # Every current path is one valid subset, including the empty one.
+            result.append(path[:])
+
+            for index in range(start, len(nums)):
+                if index > start and nums[index] == nums[index - 1]:
+                    continue
+                path.append(nums[index])
+                backtrack(index + 1, path)
+                # Restore the current subset before considering its next extension.
+                path.pop()
+
+        backtrack(0, [])
+        return result
+```
+
+# [79. Word Search](https://leetcode.com/problems/word-search/)
+
+**Difficulty:** Medium  |  **Pattern:** Backtracking / grid DFS with path-local visited state
+
+## Problem statement
+
+Given a character grid and a word, determine whether the word can be formed by adjacent horizontal or vertical cells. A cell cannot be reused in the same path.
+
+## Examples
+
+1. `board = [["A","B","C","E"],["S","F","C","S"],["A","D","E","E"]]`, `word = "ABCCED"` → `True`.
+2. Same board, `word = "SEE"` → `True`.
+3. Same board, `word = "ABCB"` → `False`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def exist(self, board: List[List[str]], word: str) -> bool:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def exist(self, board: list[list[str]], word: str) -> bool:
+        if not word:
+            return True
+        if not board or not board[0]:
+            return False
+
+        rows, columns = len(board), len(board[0])
+
+        def search(row: int, column: int, index: int) -> bool:
+            if index == len(word):
+                return True
+            if not (0 <= row < rows and 0 <= column < columns):
+                return False
+            if board[row][column] != word[index]:
+                return False
+
+            saved = board[row][column]
+            board[row][column] = '#'
+            found = False
+            for row_step, column_step in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                if search(row + row_step, column + column_step, index + 1):
+                    found = True
+                    break
+            board[row][column] = saved
+            return found
+
+        return any(
+            search(row, column, 0)
+            for row in range(rows)
+            for column in range(columns)
+        )
+```
+
+## Dry run 1
+
+Input: `word = "ABCCED"` on the example board.
+
+| Index | Cell | Action |
+|---:|---|---|
+| 0 | `(0,0) = A` | Start a matching path |
+| 1 | `(0,1) = B` | Move right |
+| 2 | `(0,2) = C` | Move right |
+| 3 | `(1,2) = C` | Move down |
+| 4 | `(2,2) = E` | Move down |
+| 5 | `(2,1) = D` | Move left; all letters matched |
+
+Result: `True`
+
+## Dry run 2
+
+Input: `word = "SEE"` on the example board.
+
+| Index | Cell | Action |
+|---:|---|---|
+| 0 | `(1,3) = S` | Start at the matching `S` |
+| 1 | `(2,3) = E` | Move down |
+| 2 | `(2,2) = E` | Move left; all letters matched |
+
+Result: `True`
+
+## Dry run 3
+
+Input: `word = "ABCB"` on the example board.
+
+The path can match `A`, `B`, and `C`, but its only adjacent `B` is already marked as part of the current path. Backtracking cannot reuse that cell, and all other branches fail.
+
+Result: `False`
+
+## Time and space complexity
+
+- **Time:** `O(R * C * 3^L)` worst case, where `L` is the word length; after the first step, each cell has at most three unvisited neighbors.
+- **Space:** `O(L)` for the recursion path.
+
+## Intuition
+
+Try each matching cell as a starting point. At each recursive step, match the next character in one of four directions, temporarily marking the current cell so the path cannot reuse it. Restore the cell before returning so other search branches can use it.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def exist(self, board: list[list[str]], word: str) -> bool:
+        if not word:
+            return True
+        if not board or not board[0]:
+            return False
+
+        rows, columns = len(board), len(board[0])
+
+        def search(row: int, column: int, index: int) -> bool:
+            if index == len(word):
+                return True
+            if not (0 <= row < rows and 0 <= column < columns):
+                return False
+            if board[row][column] != word[index]:
+                return False
+
+            # Mark this cell only for the current path to prevent revisiting it.
+            saved = board[row][column]
+            board[row][column] = '#'
+            found = False
+            for row_step, column_step in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                if search(row + row_step, column + column_step, index + 1):
+                    found = True
+                    break
+            # Always restore before returning so sibling paths see the original board.
+            board[row][column] = saved
+            return found
+
+        return any(
+            search(row, column, 0)
+            for row in range(rows)
+            for column in range(columns)
+        )
+```
+
+# [53. Maximum Subarray](https://leetcode.com/problems/maximum-subarray/)
+
+**Difficulty:** Medium  |  **Pattern:** Divide and conquer / prefix-suffix summaries
+
+## Problem statement
+
+Given an integer array, find the contiguous non-empty subarray with the largest sum and return that sum.
+
+## Examples
+
+1. `nums = [-2,1,-3,4,-1,2,1,-5,4]` → `6`.
+2. `nums = [1]` → `1`.
+3. `nums = [-2,-1]` → `-1`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def maxSubArray(self, nums: List[int]) -> int:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def maxSubArray(self, nums: list[int]) -> int:
+        if not nums:
+            return 0
+
+        def divide(left: int, right: int) -> tuple[int, int, int, int]:
+            if left == right:
+                value = nums[left]
+                return value, value, value, value
+
+            middle = (left + right) // 2
+            left_sum, left_prefix, left_suffix, left_best = divide(left, middle)
+            right_sum, right_prefix, right_suffix, right_best = divide(middle + 1, right)
+
+            total = left_sum + right_sum
+            prefix = max(left_prefix, left_sum + right_prefix)
+            suffix = max(right_suffix, right_sum + left_suffix)
+            best = max(left_best, right_best, left_suffix + right_prefix)
+            return total, prefix, suffix, best
+
+        return divide(0, len(nums) - 1)[3]
+```
+
+## Dry run 1
+
+Input: `nums = [-2,1,-3,4,-1,2,1,-5,4]`
+
+At the top-level split, the left segment is `[-2,1,-3,4,-1]` and the right segment is `[2,1,-5,4]`.
+
+| Summary | Left segment | Right segment |
+|---|---:|---:|
+| Total sum | -1 | 2 |
+| Best prefix sum | 0 | 3 |
+| Best suffix sum | 3 | 4 |
+| Best subarray sum | 4 | 4 |
+
+The best crossing sum is `3 + 3 = 6`, which is larger than either side's best.
+
+Result: `6`
+
+## Dry run 2
+
+Input: `nums = [1]`
+
+| Recursive range | Total | Prefix | Suffix | Best |
+|---|---:|---:|---:|---:|
+| `[0, 0]` | 1 | 1 | 1 | 1 |
+
+Result: `1`
+
+## Dry run 3
+
+Input: `nums = [-2, -1]`
+
+| Segment | Best subarray |
+|---|---:|
+| Left `[-2]` | -2 |
+| Right `[-1]` | -1 |
+| Crossing `[-2,-1]` | -3 |
+
+The maximum is the right segment's `-1`; the non-empty constraint prevents returning zero.
+
+Result: `-1`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each segment is combined once.
+- **Space:** `O(log n)` for the recursion stack.
+
+## Intuition
+
+The maximum subarray lies entirely in the left half, entirely in the right half, or crosses the midpoint. To combine halves in constant time, each recursive call returns the segment sum, best prefix, best suffix, and best subarray. The crossing candidate is the left best suffix plus the right best prefix.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def maxSubArray(self, nums: list[int]) -> int:
+        if not nums:
+            return 0
+
+        def divide(left: int, right: int) -> tuple[int, int, int, int]:
+            if left == right:
+                value = nums[left]
+                return value, value, value, value
+
+            middle = (left + right) // 2
+            left_sum, left_prefix, left_suffix, left_best = divide(left, middle)
+            right_sum, right_prefix, right_suffix, right_best = divide(middle + 1, right)
+
+            total = left_sum + right_sum
+            # A prefix either stays in the left half or consumes all of it and extends right.
+            prefix = max(left_prefix, left_sum + right_prefix)
+            # A suffix either stays right or joins the left suffix to all of the right half.
+            suffix = max(right_suffix, right_sum + left_suffix)
+            # A crossing subarray must use a suffix of the left and a prefix of the right.
+            best = max(left_best, right_best, left_suffix + right_prefix)
+            return total, prefix, suffix, best
+
+        return divide(0, len(nums) - 1)[3]
+```
+
+# [108. Convert Sorted Array to Binary Search Tree](https://leetcode.com/problems/convert-sorted-array-to-binary-search-tree/)
+
+**Difficulty:** Easy  |  **Pattern:** Recursion / balanced divide and conquer
+
+## Problem statement
+
+Given an ascending sorted array, construct a height-balanced binary search tree.
+
+## Examples
+
+1. `nums = [-10,-3,0,5,9]` → A height-balanced BST with root `0`.
+2. `nums = [1,3]` → A height-balanced BST with root `1` or `3`.
+3. `nums = []` → `None`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def sortedArrayToBST(self, nums: List[int]) -> Optional[TreeNode]:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def sortedArrayToBST(self, nums: list[int]) -> Optional[TreeNode]:
+        def build(left: int, right: int) -> Optional[TreeNode]:
+            if left > right:
+                return None
+
+            middle = (left + right) // 2
+            node = TreeNode(nums[middle])
+            node.left = build(left, middle - 1)
+            node.right = build(middle + 1, right)
+            return node
+
+        return build(0, len(nums) - 1)
+```
+
+## Dry run 1
+
+Input: `nums = [-10,-3,0,5,9]`
+
+| Range | Middle value | Recursive children |
+|---|---:|---|
+| `0..4` | 0 | Left `0..1`, right `3..4` |
+| `0..1` | -10 | Left empty, right contains -3 |
+| `3..4` | 5 | Left empty, right contains 9 |
+
+Resulting tree: root `0`, left child `-10` with right child `-3`, right child `5` with right child `9`.
+
+## Dry run 2
+
+Input: `nums = [1, 3]`
+
+| Range | Middle value | Children |
+|---|---:|---|
+| `0..1` | 1 | Left empty; right contains 3 |
+
+Result: A balanced BST with root `1` and right child `3`.
+
+## Dry run 3
+
+Input: `nums = []`
+
+| Range | Action |
+|---|---|
+| `0..-1` | Empty range returns `None` |
+
+Result: `None`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each array value creates one tree node.
+- **Space:** `O(log n)` recursion depth because the tree is balanced, excluding the output tree.
+
+## Intuition
+
+The middle element is a root whose left and right sides contain nearly equal numbers of values. Recursively use the middle of each side for its subtree root. This preserves the search-tree ordering and keeps the tree height balanced.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def sortedArrayToBST(self, nums: list[int]) -> Optional[TreeNode]:
+        def build(left: int, right: int) -> Optional[TreeNode]:
+            if left > right:
+                return None
+
+            middle = (left + right) // 2
+            node = TreeNode(nums[middle])
+            # Values left of the middle belong only in the left subtree.
+            node.left = build(left, middle - 1)
+            # Values right of the middle belong only in the right subtree.
+            node.right = build(middle + 1, right)
+            return node
+
+        return build(0, len(nums) - 1)
+```
+
+# [148. Sort List](https://leetcode.com/problems/sort-list/)
+
+**Difficulty:** Medium  |  **Pattern:** Divide and conquer / linked-list merge sort
+
+## Problem statement
+
+Sort a singly linked list in ascending order and return its head.
+
+## Examples
+
+1. `head = [4,2,1,3]` → `[1,2,3,4]`.
+2. `head = [-1,5,3,4,0]` → `[-1,0,3,4,5]`.
+3. `head = []` → `[]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def sortList(self, head: Optional[ListNode]) -> Optional[ListNode]:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def sortList(self, head: Optional[ListNode]) -> Optional[ListNode]:
+        if not head or not head.next:
+            return head
+
+        # Find the end of the left half, then sever the list into two smaller lists.
+        slow, fast = head, head.next
+        while fast and fast.next:
+            slow = slow.next
+            fast = fast.next.next
+        second = slow.next
+        slow.next = None
+
+        left = self.sortList(head)
+        right = self.sortList(second)
+        return self._merge(left, right)
+
+    def _merge(
+        self, left: Optional[ListNode], right: Optional[ListNode]
+    ) -> Optional[ListNode]:
+        dummy = ListNode(0)
+        tail = dummy
+
+        while left and right:
+            if left.val <= right.val:
+                tail.next = left
+                left = left.next
+            else:
+                tail.next = right
+                right = right.next
+            tail = tail.next
+
+        tail.next = left or right
+        return dummy.next
+```
+
+## Dry run 1
+
+Input: `head = [4,2,1,3]`
+
+| Stage | Left list | Right list | Result |
+|---|---|---|---|
+| Split | `[4,2]` | `[1,3]` | - |
+| Sort halves | `[2,4]` | `[1,3]` | - |
+| Merge | `[2,4]` | `[1,3]` | `[1,2,3,4]` |
+
+Result: `[1,2,3,4]`
+
+## Dry run 2
+
+Input: `head = [-1,5,3,4,0]`
+
+| Operation | Lists |
+|---|---|
+| Split | `[-1,5,3]` and `[4,0]` |
+| Sort and split recursively | `[-1,3,5]` and `[0,4]` |
+| Merge sorted halves | `[-1,0,3,4,5]` |
+
+Result: `[-1,0,3,4,5]`
+
+## Dry run 3
+
+Input: `head = []`
+
+| State | Action |
+|---|---|
+| `head is None` | Base case returns `None` |
+
+Result: `[]`
+
+## Time and space complexity
+
+- **Time:** `O(n log n)`; each merge level processes all nodes once.
+- **Space:** `O(log n)` for recursive calls; list nodes are relinked in place.
+
+## Intuition
+
+Use slow and fast pointers to split the linked list into halves. Recursively sort each half until it contains at most one node, then merge the two sorted lists with a dummy head. The midpoint split keeps the recursion balanced, giving `O(n log n)` time without allocating an array of node values.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def sortList(self, head: Optional[ListNode]) -> Optional[ListNode]:
+        if not head or not head.next:
+            return head
+
+        # Start fast one node ahead so slow stops at the last node of the left half.
+        slow, fast = head, head.next
+        while fast and fast.next:
+            slow = slow.next
+            fast = fast.next.next
+        second = slow.next
+        slow.next = None
+
+        left = self.sortList(head)
+        right = self.sortList(second)
+        return self._merge(left, right)
+
+    def _merge(
+        self, left: Optional[ListNode], right: Optional[ListNode]
+    ) -> Optional[ListNode]:
+        dummy = ListNode(0)
+        tail = dummy
+
+        while left and right:
+            if left.val <= right.val:
+                tail.next = left
+                left = left.next
+            else:
+                tail.next = right
+                right = right.next
+            tail = tail.next
+
+        # Append the remaining sorted suffix; at most one side is non-empty.
+        tail.next = left or right
+        return dummy.next
+```
+
+# [912. Sort an Array](https://leetcode.com/problems/sort-an-array/)
+
+**Difficulty:** Medium  |  **Pattern:** Divide and conquer / merge sort
+
+## Problem statement
+
+Given an integer array, return its values sorted in ascending order.
+
+## Examples
+
+1. `nums = [5,2,3,1]` → `[1,2,3,5]`.
+2. `nums = [5,1,1,2,0,0]` → `[0,0,1,1,2,5]`.
+3. `nums = []` → `[]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def sortArray(self, nums: List[int]) -> List[int]:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def sortArray(self, nums: list[int]) -> list[int]:
+        if len(nums) <= 1:
+            return nums
+
+        middle = len(nums) // 2
+        left = self.sortArray(nums[:middle])
+        right = self.sortArray(nums[middle:])
+        result = []
+        left_index = right_index = 0
+
+        while left_index < len(left) and right_index < len(right):
+            if left[left_index] <= right[right_index]:
+                result.append(left[left_index])
+                left_index += 1
+            else:
+                result.append(right[right_index])
+                right_index += 1
+
+        result.extend(left[left_index:])
+        result.extend(right[right_index:])
+        return result
+```
+
+## Dry run 1
+
+Input: `nums = [5,2,3,1]`
+
+| Stage | Left half | Right half | Merged result |
+|---|---|---|---|
+| Split | `[5,2]` | `[3,1]` | - |
+| Recursively sort | `[2,5]` | `[1,3]` | - |
+| Merge | `[2,5]` | `[1,3]` | `[1,2,3,5]` |
+
+Result: `[1,2,3,5]`
+
+## Dry run 2
+
+Input: `nums = [5,1,1,2,0,0]`
+
+| Merge | Result |
+|---|---|
+| Sort left half `[5,1,1]` | `[1,1,5]` |
+| Sort right half `[2,0,0]` | `[0,0,2]` |
+| Merge both sorted halves | `[0,0,1,1,2,5]` |
+
+Result: `[0,0,1,1,2,5]`
+
+## Dry run 3
+
+Input: `nums = []`
+
+| State | Action |
+|---|---|
+| Length is 0 | Base case returns the empty list |
+
+Result: `[]`
+
+## Time and space complexity
+
+- **Time:** `O(n log n)`; every recursion level merges `n` values.
+- **Space:** `O(n)` for temporary lists and recursive results.
+
+## Intuition
+
+Split the array until each piece contains at most one value, then merge sorted halves by repeatedly taking the smaller front value. The merge work is linear per level, and the number of levels is logarithmic.
+
+## Fully commented solution
+
+```python
+class Solution:
+    def sortArray(self, nums: list[int]) -> list[int]:
+        if len(nums) <= 1:
+            return nums
+
+        middle = len(nums) // 2
+        left = self.sortArray(nums[:middle])
+        right = self.sortArray(nums[middle:])
+        result = []
+        left_index = right_index = 0
+
+        # Merge by taking the smallest unconsumed value from either sorted half.
+        while left_index < len(left) and right_index < len(right):
+            if left[left_index] <= right[right_index]:
+                result.append(left[left_index])
+                left_index += 1
+            else:
+                result.append(right[right_index])
+                right_index += 1
+
+        # Only one half can have unconsumed values after the main loop.
+        result.extend(left[left_index:])
+        result.extend(right[right_index:])
+        return result
+```
+
+# [215. Kth Largest Element in an Array](https://leetcode.com/problems/kth-largest-element-in-an-array/)
+
+**Difficulty:** Medium  |  **Pattern:** Recursive quickselect / partition
+
+## Problem statement
+
+Return the kth largest value in an unsorted array. Duplicate values count as separate positions in sorted order.
+
+## Examples
+
+1. `nums = [3,2,1,5,6,4]`, `k = 2` → `5`.
+2. `nums = [3,2,3,1,2,4,5,5,6]`, `k = 4` → `4`.
+3. `nums = [2,2,2,1]`, `k = 2` → `2`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def findKthLargest(self, nums: List[int], k: int) -> int:
+```
+
+## Interview-grade solution
+
+```python
+import random
+
+
+class Solution:
+    def findKthLargest(self, nums: list[int], k: int) -> int:
+        target = len(nums) - k
+
+        def select(left: int, right: int) -> int:
+            pivot_index = random.randrange(left, right + 1)
+            pivot = nums[pivot_index]
+            lower = current = left
+            upper = right
+
+            # Group equal values together so duplicate-heavy inputs do not shrink by one.
+            while current <= upper:
+                if nums[current] < pivot:
+                    nums[lower], nums[current] = nums[current], nums[lower]
+                    lower += 1
+                    current += 1
+                elif nums[current] > pivot:
+                    nums[current], nums[upper] = nums[upper], nums[current]
+                    upper -= 1
+                else:
+                    current += 1
+
+            if target < lower:
+                return select(left, lower - 1)
+            if target > upper:
+                return select(upper + 1, right)
+            return pivot
+
+        return select(0, len(nums) - 1)
+```
+
+## Dry run 1
+
+Input: `nums = [3,2,1,5,6,4]`, `k = 2`; the target sorted index is `6 - 2 = 4`.
+
+| Chosen pivot | Array after partition | Equal-value range | Next action |
+|---:|---|---|---|
+| 4 | `[3,2,1,4,6,5]` | `3..3` | Target 4 lies to the right |
+| 5 | `[3,2,1,4,5,6]` | `4..4` | Target lies in the pivot's equal-value range |
+
+Result: `5`
+
+## Dry run 2
+
+Input: `nums = [3,2,3,1,2,4,5,5,6]`, `k = 4`; the target index is `9 - 4 = 5`.
+
+Quickselect partitions around random pivots and recurses only into the side containing index 5. Once index 5 falls in a pivot's equal-value range, that pivot value is the answer.
+
+Result: `4`
+
+## Dry run 3
+
+Input: `nums = [2,2,2,1]`, `k = 2`; the target index is `4 - 2 = 2`.
+
+Duplicates occupy distinct sorted positions. Partitioning places a `2` at index 2, so the kth largest is `2`.
+
+Result: `2`
+
+## Time and space complexity
+
+- **Time:** Expected `O(n)` with randomized pivots; worst case `O(n^2)`.
+- **Space:** Expected `O(log n)` recursion depth; worst case `O(n)`.
+
+## Intuition
+
+The kth largest value is at sorted index `len(nums) - k`. Three-way partition around a pivot so values smaller than it, equal to it, and larger than it occupy separate regions. Return the pivot if the target is in the equal region; otherwise recurse only into the one region containing the target. Randomizing the pivot avoids repeatedly choosing a poor boundary, and grouping duplicates prevents repeated equal values from creating one-element progress.
+
+## Fully commented solution
+
+```python
+import random
+
+
+class Solution:
+    def findKthLargest(self, nums: list[int], k: int) -> int:
+        target = len(nums) - k
+
+        def select(left: int, right: int) -> int:
+            # Random pivot selection gives expected linear work across partitions.
+            pivot_index = random.randrange(left, right + 1)
+            pivot = nums[pivot_index]
+            lower = current = left
+            upper = right
+
+            # Partition into less-than, equal-to, and greater-than regions.
+            while current <= upper:
+                if nums[current] < pivot:
+                    nums[lower], nums[current] = nums[current], nums[lower]
+                    lower += 1
+                    current += 1
+                elif nums[current] > pivot:
+                    nums[current], nums[upper] = nums[upper], nums[current]
+                    upper -= 1
+                else:
+                    current += 1
+
+            if target < lower:
+                return select(left, lower - 1)
+            if target > upper:
+                return select(upper + 1, right)
+            return pivot
+
+        return select(0, len(nums) - 1)
+```
+
+# [198. House Robber](https://leetcode.com/problems/house-robber/)
+
+**Difficulty:** Medium  |  **Pattern:** Memoized recursion / choose or skip
+
+## Problem statement
+
+Given non-negative house values in a row, choose houses to rob without taking two adjacent houses. Return the maximum amount.
+
+## Examples
+
+1. `nums = [1,2,3,1]` → `4`.
+2. `nums = [2,7,9,3,1]` → `12`.
+3. `nums = [2,1,1,2]` → `4`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def rob(self, nums: List[int]) -> int:
+```
+
+## Interview-grade solution
+
+```python
+from functools import lru_cache
+
+
+class Solution:
+    def rob(self, nums: list[int]) -> int:
+        @lru_cache(maxsize=None)
+        def best(index: int) -> int:
+            if index >= len(nums):
+                return 0
+            skip = best(index + 1)
+            take = nums[index] + best(index + 2)
+            return max(skip, take)
+
+        return best(0)
+```
+
+## Dry run 1
+
+Input: `nums = [1,2,3,1]`
+
+| State | Skip option | Take option | `best(index)` |
+|---:|---:|---:|---:|
+| 4 and beyond | 0 | 0 | 0 |
+| 3 | `best(4) = 0` | `1 + best(5) = 1` | 1 |
+| 2 | `best(3) = 1` | `3 + best(4) = 3` | 3 |
+| 1 | `best(2) = 3` | `2 + best(3) = 3` | 3 |
+| 0 | `best(1) = 3` | `1 + best(2) = 4` | 4 |
+
+Result: `4`
+
+## Dry run 2
+
+Input: `nums = [2,7,9,3,1]`
+
+| Index | Best from this index |
+|---:|---:|
+| 4 | 1 |
+| 3 | 3 |
+| 2 | 10 |
+| 1 | 10 |
+| 0 | 12 |
+
+Result: `12`
+
+## Dry run 3
+
+Input: `nums = [2,1,1,2]`
+
+| Choice | Amount |
+|---|---:|
+| Rob indices 0 and 3 | 4 |
+| Rob indices 0 and 2 | 3 |
+| Rob indices 1 and 3 | 3 |
+
+The recurrence chooses the best valid combination.
+
+Result: `4`
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each index state is computed once.
+- **Space:** `O(n)` for memoized states and recursion.
+
+## Intuition
+
+At each index, either skip the current house and solve from the next index, or rob it and continue two indices later. Memoization ensures each suffix state is computed once rather than exploring the same choices exponentially many times.
+
+## Fully commented solution
+
+```python
+from functools import lru_cache
+
+
+class Solution:
+    def rob(self, nums: list[int]) -> int:
+        @lru_cache(maxsize=None)
+        def best(index: int) -> int:
+            if index >= len(nums):
+                return 0
+
+            # Skipping keeps the next house available to the recursive decision.
+            skip = best(index + 1)
+            # Taking this house forces the next choice to start two positions later.
+            take = nums[index] + best(index + 2)
+            return max(skip, take)
+
+        return best(0)
+```
+
 ## Backlog: needs parent solution review
 
 - [70. Climbing Stairs](https://leetcode.com/problems/climbing-stairs/) — The parent uses uncached branching recursion, which has exponential runtime and is infeasible for the problem's `n` up to 45. Holding off on copying it because it is not suitable for LeetCode constraints.
