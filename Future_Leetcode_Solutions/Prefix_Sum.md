@@ -399,3 +399,433 @@ Input: `nums = [2, 5]`, `total = 7`
 ## Intuition
 
 At each index, the right-side sum is `total - left_sum - value`. Compare it with the running sum before the current index. This checks both sides in one pass without storing separate prefix arrays.
+
+# [2389. Longest Subsequence With Limited Sum](https://leetcode.com/problems/longest-subsequence-with-limited-sum/)
+
+**Difficulty:** Easy  |  **Pattern:** Sorting + prefix sums + binary search
+
+## Problem statement
+
+For each query, return the maximum length of a subsequence whose sum is at most that query. The chosen values need not be contiguous.
+
+## Examples
+
+1. `nums = [4, 5, 2, 1]`, `queries = [3, 10, 21]` → `[2, 3, 4]`.
+2. `nums = [2, 3, 4, 5]`, `queries = [1]` → `[0]`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def answerQueries(self, nums: List[int], queries: List[int]) -> List[int]:
+```
+
+## Interview-grade solution
+
+```python
+from bisect import bisect_right
+
+
+class Solution:
+    def answerQueries(self, nums: list[int], queries: list[int]) -> list[int]:
+        nums.sort()
+        prefix = [0]
+        for value in nums:
+            prefix.append(prefix[-1] + value)
+
+        return [bisect_right(prefix, query) - 1 for query in queries]
+```
+
+## Dry run 1
+
+Input: `nums = [4, 5, 2, 1]`, sorted to `[1, 2, 4, 5]`, `queries = [3, 10, 21]`
+
+| `value` | `prefix` before | `prefix` after |
+|---:|---|---|
+| - | `[0]` | Initialize |
+| 1 | `[0]` | `[0, 1]` |
+| 2 | `[0, 1]` | `[0, 1, 3]` |
+| 4 | `[0, 1, 3]` | `[0, 1, 3, 7]` |
+| 5 | `[0, 1, 3, 7]` | `[0, 1, 3, 7, 12]` |
+
+| `query` | `bisect_right(prefix, query)` | Answer |
+|---:|---:|---:|
+| - | - | Initialize query search |
+| 3 | 3 | `3 - 1 = 2` |
+| 10 | 4 | `4 - 1 = 3` |
+| 21 | 5 | `5 - 1 = 4` |
+
+## Dry run 2
+
+Input: `nums = [5, 2]`, sorted to `[2, 5]`, `queries = [1]`
+
+| `value` | `prefix` before | `prefix` after |
+|---:|---|---|
+| - | `[0]` | Initialize |
+| 2 | `[0]` | `[0, 2]` |
+| 5 | `[0, 2]` | `[0, 2, 7]` |
+
+| `query` | `bisect_right(prefix, query)` | Answer |
+|---:|---:|---:|
+| - | - | Initialize query search |
+| 1 | 1 | `1 - 1 = 0`; no non-empty subsequence fits |
+
+## Dry run 3
+
+Input: `nums = [2, 2, 2, 2]`, sorted unchanged, `queries = [4, 5]`
+
+| `value` | `prefix` before | `prefix` after |
+|---:|---|---|
+| - | `[0]` | Initialize |
+| 2 | `[0]` | `[0, 2]` |
+| 2 | `[0, 2]` | `[0, 2, 4]` |
+| 2 | `[0, 2, 4]` | `[0, 2, 4, 6]` |
+| 2 | `[0, 2, 4, 6]` | `[0, 2, 4, 6, 8]` |
+
+| `query` | `bisect_right(prefix, query)` | Answer |
+|---:|---:|---:|
+| - | - | Initialize query search |
+| 4 | 3 | `3 - 1 = 2` |
+| 5 | 3 | `3 - 1 = 2` |
+
+## Time and space complexity
+
+- **Time:** `O(n log n + q log n)` for sorting `n` values and answering `q` queries.
+- **Space:** `O(n)` for the prefix array.
+
+## Intuition
+
+For any length, the smallest possible subsequence sum comes from choosing the smallest values. Sort once, build cumulative sums, then use `bisect_right` to find how many prefix sums fit each query. Subtract one because the prefix array includes the initial zero.
+
+# [560. Subarray Sum Equals K](https://leetcode.com/problems/subarray-sum-equals-k/)
+
+**Difficulty:** Medium  |  **Pattern:** Prefix sum + frequency map
+
+## Problem statement
+
+Count the non-empty contiguous subarrays whose sum equals `k`. Values may be negative, so a sliding window is not generally valid.
+
+## Examples
+
+1. `nums = [1, 1, 1]`, `k = 2` → `2`.
+2. `nums = [1, 2, 3]`, `k = 3` → `2`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def subarraySum(self, nums: List[int], k: int) -> int:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def subarraySum(self, nums: list[int], k: int) -> int:
+        counts = {0: 1}
+        prefix = 0
+        answer = 0
+
+        for value in nums:
+            prefix += value
+            answer += counts.get(prefix - k, 0)
+            counts[prefix] = counts.get(prefix, 0) + 1
+
+        return answer
+```
+
+## Dry run 1
+
+Input: `nums = [1, 1, 1]`, `k = 2`
+
+| `value` | `prefix` | `prefix - k` | `counts[prefix - k]` | `answer` after check | `counts` after update |
+|---:|---:|---:|---:|---:|---|
+| - | 0 | - | - | 0 | Initialize `counts = {0: 1}` |
+| 1 | 1 | -1 | 0 | 0 | `{0: 1, 1: 1}` |
+| 1 | 2 | 0 | 1 | 1 | `{0: 1, 1: 1, 2: 1}` |
+| 1 | 3 | 1 | 1 | 2 | `{0: 1, 1: 1, 2: 1, 3: 1}` |
+
+## Dry run 2
+
+Input: `nums = [1, 2, 3]`, `k = 3`
+
+| `value` | `prefix` | `prefix - k` | `counts[prefix - k]` | `answer` after check | `counts` after update |
+|---:|---:|---:|---:|---:|---|
+| - | 0 | - | - | 0 | Initialize `counts = {0: 1}` |
+| 1 | 1 | -2 | 0 | 0 | `{0: 1, 1: 1}` |
+| 2 | 3 | 0 | 1 | 1 | `{0: 1, 1: 1, 3: 1}` |
+| 3 | 6 | 3 | 1 | 2 | `{0: 1, 1: 1, 3: 1, 6: 1}` |
+
+## Dry run 3
+
+Input: `nums = [1, -1, 0]`, `k = 0`
+
+| `value` | `prefix` | `prefix - k` | `counts[prefix - k]` | `answer` after check | `counts` after update |
+|---:|---:|---:|---:|---:|---|
+| - | 0 | - | - | 0 | Initialize `counts = {0: 1}` |
+| 1 | 1 | 1 | 0 | 0 | `{0: 1, 1: 1}` |
+| -1 | 0 | 0 | 1 | 1 | `{0: 2, 1: 1}` |
+| 0 | 0 | 0 | 2 | 3 | `{0: 3, 1: 1}` |
+
+Result: `3`
+
+## Time and space complexity
+
+- **Time:** `O(n)` average; each prefix state uses constant-time hash-map operations.
+- **Space:** `O(n)` for prefix frequencies.
+
+## Intuition
+
+If the current prefix sum is `prefix`, a subarray ending here sums to `k` whenever an earlier prefix was `prefix - k`. Add the frequency of that earlier state to the answer, then record the current prefix. Seed `{0: 1}` so subarrays starting at index zero are counted.
+
+# [523. Continuous Subarray Sum](https://leetcode.com/problems/continuous-subarray-sum/)
+
+**Difficulty:** Medium  |  **Pattern:** Prefix remainder + earliest index
+
+## Problem statement
+
+Return `True` if a contiguous subarray of length at least two has a sum that is a multiple of `k`; otherwise, return `False`.
+
+## Examples
+
+1. `nums = [23, 2, 4, 6, 7]`, `k = 6` → `True`; `[2, 4]` sums to `6`.
+2. `nums = [1, 2, 3]`, `k = 7` → `False`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def checkSubarraySum(self, nums: List[int], k: int) -> bool:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def checkSubarraySum(self, nums: list[int], k: int) -> bool:
+        first_index = {0: -1}
+        remainder = 0
+
+        for index, value in enumerate(nums):
+            remainder = (remainder + value) % k
+            if remainder in first_index:
+                if index - first_index[remainder] >= 2:
+                    return True
+            else:
+                first_index[remainder] = index
+
+        return False
+```
+
+## Dry run 1
+
+Input: `nums = [23, 2, 4, 6, 7]`, `k = 6`
+
+| `index` | `value` | `remainder` | `first_index[remainder]` before | Distance | Action |
+|---:|---:|---:|---:|---:|---|
+| - | - | 0 | `{0: -1}` | - | Initialize |
+| 0 | 23 | 5 | - | - | Store remainder `5` at index 0 |
+| 1 | 2 | 1 | - | - | Store remainder `1` at index 1 |
+| 2 | 4 | 5 | 0 | 2 | Distance is at least 2; return `True` |
+
+## Dry run 2
+
+Input: `nums = [1, 2, 3]`, `k = 7`
+
+| `index` | `value` | `remainder` | `first_index[remainder]` before | Distance | Action |
+|---:|---:|---:|---:|---:|---|
+| - | - | 0 | `{0: -1}` | - | Initialize |
+| 0 | 1 | 1 | - | - | Store remainder `1` at index 0 |
+| 1 | 2 | 3 | - | - | Store remainder `3` at index 1 |
+| 2 | 3 | 6 | - | - | Store remainder `6` at index 2 |
+
+Result: `False`
+
+## Dry run 3
+
+Input: `nums = [5, 0, 0]`, `k = 3`
+
+| `index` | `value` | `remainder` | `first_index[remainder]` before | Distance | Action |
+|---:|---:|---:|---:|---:|---|
+| - | - | 0 | `{0: -1}` | - | Initialize |
+| 0 | 5 | 2 | - | - | Store remainder `2` at index 0 |
+| 1 | 0 | 2 | 0 | 1 | Too short; keep earliest index 0 |
+| 2 | 0 | 2 | 0 | 2 | Length is at least 2; return `True` |
+
+## Time and space complexity
+
+- **Time:** `O(n)`; each value is processed once.
+- **Space:** `O(min(n, k))` distinct remainders, bounded by `O(n)`.
+
+## Intuition
+
+Two prefixes with the same remainder modulo `k` differ by a multiple of `k`. Store the earliest index for each remainder so the distance is as large as possible; require a distance of at least two for the subarray length.
+
+# [525. Contiguous Array](https://leetcode.com/problems/contiguous-array/)
+
+**Difficulty:** Medium  |  **Pattern:** Prefix balance + earliest index
+
+## Problem statement
+
+Return the maximum length of a contiguous subarray containing an equal number of `0`s and `1`s.
+
+## Examples
+
+1. `nums = [0, 1]` → `2`.
+2. `nums = [0, 1, 0]` → `2`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def findMaxLength(self, nums: List[int]) -> int:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def findMaxLength(self, nums: list[int]) -> int:
+        first_index = {0: -1}
+        balance = 0
+        best = 0
+
+        for index, value in enumerate(nums):
+            balance += 1 if value == 1 else -1
+            if balance in first_index:
+                best = max(best, index - first_index[balance])
+            else:
+                first_index[balance] = index
+
+        return best
+```
+
+## Dry run 1
+
+Input: `nums = [0, 1, 0]`
+
+| `index` | `value` | `balance` after | `first_index[balance]` | Candidate length | `best` after |
+|---:|---:|---:|---:|---:|---:|
+| - | - | 0 | `{0: -1}` | - | 0; initialize |
+| 0 | 0 | -1 | - | - | 0; store `-1: 0` |
+| 1 | 1 | 0 | -1 | 2 | 2 |
+| 2 | 0 | -1 | 0 | 2 | 2 |
+
+Result: `2`
+
+## Dry run 2
+
+Input: `nums = [0, 1, 0, 1]`
+
+| `index` | `value` | `balance` after | `first_index[balance]` | Candidate length | `best` after |
+|---:|---:|---:|---:|---:|---:|
+| - | - | 0 | `{0: -1}` | - | 0; initialize |
+| 0 | 0 | -1 | - | - | 0; store `-1: 0` |
+| 1 | 1 | 0 | -1 | 2 | 2 |
+| 2 | 0 | -1 | 0 | 2 | 2 |
+| 3 | 1 | 0 | -1 | 4 | 4 |
+
+Result: `4`
+
+## Dry run 3
+
+Input: `nums = [0, 0, 1]`
+
+| `index` | `value` | `balance` after | `first_index[balance]` | Candidate length | `best` after |
+|---:|---:|---:|---:|---:|---:|
+| - | - | 0 | `{0: -1}` | - | 0; initialize |
+| 0 | 0 | -1 | - | - | 0; store `-1: 0` |
+| 1 | 0 | -2 | - | - | 0; store `-2: 1` |
+| 2 | 1 | -1 | 0 | 2 | 2 |
+
+## Time and space complexity
+
+- **Time:** `O(n)`; one pass over the array.
+- **Space:** `O(n)` for the first index of each balance.
+
+## Intuition
+
+Treat each `1` as `+1` and each `0` as `-1`. A subarray has equal counts exactly when its balance change is zero, meaning the same balance appears at both ends. Keep the earliest index for each balance to maximize the length.
+
+# [930. Binary Subarrays With Sum](https://leetcode.com/problems/binary-subarrays-with-sum/)
+
+**Difficulty:** Medium  |  **Pattern:** Prefix sum + frequency map
+
+## Problem statement
+
+Count the non-empty contiguous subarrays of a binary array whose sum equals `goal`.
+
+## Examples
+
+1. `nums = [1, 0, 1, 0, 1]`, `goal = 2` → `4`.
+2. `nums = [0, 0, 0, 0, 0]`, `goal = 0` → `15`.
+
+## Python 3 signature
+
+```python
+class Solution:
+    def numSubarraysWithSum(self, nums: List[int], goal: int) -> int:
+```
+
+## Interview-grade solution
+
+```python
+class Solution:
+    def numSubarraysWithSum(self, nums: list[int], goal: int) -> int:
+        counts = {0: 1}
+        prefix = 0
+        answer = 0
+
+        for value in nums:
+            prefix += value
+            answer += counts.get(prefix - goal, 0)
+            counts[prefix] = counts.get(prefix, 0) + 1
+
+        return answer
+```
+
+## Dry run 1
+
+Input: `nums = [1, 0, 1, 0, 1]`, `goal = 2`
+
+| `value` | `prefix` | `prefix - goal` | `counts[prefix - goal]` | `answer` after check | `counts` after update |
+|---:|---:|---:|---:|---:|---|
+| - | 0 | - | - | 0 | Initialize `counts = {0: 1}` |
+| 1 | 1 | -1 | 0 | 0 | `{0: 1, 1: 1}` |
+| 0 | 1 | -1 | 0 | 0 | `{0: 1, 1: 2}` |
+| 1 | 2 | 0 | 1 | 1 | `{0: 1, 1: 2, 2: 1}` |
+| 0 | 2 | 0 | 1 | 2 | `{0: 1, 1: 2, 2: 2}` |
+| 1 | 3 | 1 | 2 | 4 | `{0: 1, 1: 2, 2: 2, 3: 1}` |
+
+## Dry run 2
+
+Input: `nums = [0, 0, 0, 0, 0]`, `goal = 0`
+
+| `value` | `prefix` | `prefix - goal` | `counts[prefix - goal]` | `answer` after check | `counts` after update |
+|---:|---:|---:|---:|---:|---|
+| - | 0 | - | - | 0 | Initialize `counts = {0: 1}` |
+| 0 | 0 | 0 | 1 | 1 | `{0: 2}` |
+| 0 | 0 | 0 | 2 | 3 | `{0: 3}` |
+| 0 | 0 | 0 | 3 | 6 | `{0: 4}` |
+| 0 | 0 | 0 | 4 | 10 | `{0: 5}` |
+| 0 | 0 | 0 | 5 | 15 | `{0: 6}` |
+
+## Dry run 3
+
+Input: `nums = [1, 1, 1]`, `goal = 2`
+
+| `value` | `prefix` | `prefix - goal` | `counts[prefix - goal]` | `answer` after check | `counts` after update |
+|---:|---:|---:|---:|---:|---|
+| - | 0 | - | - | 0 | Initialize `counts = {0: 1}` |
+| 1 | 1 | -1 | 0 | 0 | `{0: 1, 1: 1}` |
+| 1 | 2 | 0 | 1 | 1 | `{0: 1, 1: 1, 2: 1}` |
+| 1 | 3 | 1 | 1 | 2 | `{0: 1, 1: 2, 2: 1, 3: 1}` |
+
+## Time and space complexity
+
+- **Time:** `O(n)` average; each prefix uses constant-time hash-map operations.
+- **Space:** `O(n)` for prefix frequencies.
+
+## Intuition
+
+When the current prefix is `prefix`, every earlier prefix equal to `prefix - goal` identifies a subarray ending here with sum `goal`. Add that frequency to the answer, then record the current prefix. Starting with `{0: 1}` handles subarrays beginning at index zero.
